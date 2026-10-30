@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DogProfile } from '../types/dog';
 import type { PetState } from '../domain/types';
-import { coatColorAt, coatOf, type CoatPart } from '../domain/coat';
+import { coatColorAt, coatOf, hexToRgb, noise3, type CoatPart } from '../domain/coat';
 import { sound } from '../utils/proceduralAudio';
 import {bodyPoseFor,trainingMotion,type AvatarPose,type BodyPose,type PerformanceProps} from './trainingMotion';
 export type {AvatarPose} from './trainingMotion';
@@ -478,6 +478,14 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
 
     // Solid cel surfaces: no alpha-tested fur shells or procedural strand texture.
     const skinMat = new THREE.MeshToonMaterial({ vertexColors: true });
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x5a4232, side: THREE.BackSide });
+    outlineMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n transformed += normal * 0.012;'
+      );
+    };
+    const palette = [colors.base, colors.light, colors.dark, colors.point].map(hexToRgb);
     const compact = /French Bulldog|Pug/i.test(dog.breed);
     const pug = /Pug/i.test(dog.breed);
     const frenchie = /French Bulldog/i.test(dog.breed);
@@ -518,20 +526,41 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
         } else if (akita) {
           // A cream Akita, without the former Shiba's russet fox mask.
           tmp.set(part === 'muzzle' || part === 'cheek' || part === 'leg' || part === 'mane' ? colors.light : colors.base);
-        } else
-        tmp.setRGB(r, g, b, THREE.SRGBColorSpace);
+        } else {
+          // Cel coats have hard patch edges, like the drawn dogs: snap each
+          // point to the nearest coat colour instead of airbrushing between them.
+          // Tan only wins where the coat is clearly tan, so the brown tips of a
+          // black saddle do not turn into speckles.
+          let best = palette[0], bestD = Infinity;
+          for (const c of palette) {
+            const d = ((c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2) * (c === palette[3] ? 3 : 1);
+            if (d < bestD) { bestD = d; best = c; }
+          }
+          tmp.setRGB(best[0], best[1], best[2], THREE.SRGBColorSpace);
+        }
         col[i * 3] = tmp.r;
         col[i * 3 + 1] = tmp.g;
         col[i * 3 + 2] = tmp.b;
         len[i] = (typeof fur === 'number' ? fur : fur(pos.getX(i), pos.getY(i), pos.getZ(i))) * fluff;
       }
+      // DRAWN FUR: each point is pushed out along its normal by its fur length
+      // times a peaked noise, so long-coated parts get a ruffled silhouette.
+      // Normals are kept, so the toon shading stays clean.
+      const nrm = geo.getAttribute('normal');
+      if (nrm) for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const peak = Math.pow(noise3(x * 15 + 3.1, y * 15, z * 15), 4);
+        const push = Math.min(0.05, len[i] * (0.1 + 1.1 * peak));
+        pos.setXYZ(i, x + nrm.getX(i) * push, y + nrm.getY(i) * push - push * 0.35, z + nrm.getZ(i) * push);
+      }
+      pos.needsUpdate = true;
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.setAttribute('furLen', new THREE.BufferAttribute(len, 1));
       return geo;
     };
 
-    const blob = (sx: number, sy: number, sz: number, w = 24, h = 16) =>
-      new THREE.SphereGeometry(1, Math.min(w, 24), Math.min(h, 16)).scale(sx, sy, sz);
+    const blob = (sx: number, sy: number, sz: number, w = 40, h = 28) =>
+      new THREE.SphereGeometry(1, Math.min(w, 40), Math.min(h, 28)).scale(sx, sy, sz);
 
     const skins: THREE.Mesh[] = [];
     const furry = (geo: THREE.BufferGeometry, _shells = true, region = 'body') => {
@@ -541,7 +570,10 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
       skin.userData.region = region;
       skins.push(skin);
       group.add(skin);
-      // Sparse ink describes the ruff; the silhouette carries the volume.
+      // THE INK LINE: a back-face hull pushed out along the normals.
+      const hull = new THREE.Mesh(geo, outlineMat);
+      hull.raycast = () => {};
+      group.add(hull);
       return group;
     };
 
@@ -707,7 +739,7 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
       new THREE.Vector3(0, 0.5, 0.15),
       new THREE.Vector3(0, 0.44, 0.32),
     ]);
-    const TAIL_BALLS = compact ? 5 : 7;
+    const TAIL_BALLS = compact ? 5 : 12;
     const tailParts: THREE.BufferGeometry[] = [];
     for (let i = 0; i < TAIL_BALLS; i++) {
       const t = i / (TAIL_BALLS - 1);
@@ -1233,6 +1265,7 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
       });
       ink.dispose();
       skinMat.dispose();
+      outlineMat.dispose();
 
       renderer.dispose();
     };
