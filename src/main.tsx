@@ -1,3 +1,5 @@
+// Set the launch mode before imported stores choose the save key.
+import './utils/homeLaunch';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { flushSync } from 'react-dom';

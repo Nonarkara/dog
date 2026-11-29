@@ -196,6 +196,13 @@ try{
 
  const workerEnv={DB:db,ASSETS:{fetch:async()=>new Response(null,{status:404})},PARK_ROOM:{idFromName(){throw new Error('Invalid room must not allocate an object');},get(){throw new Error('Unexpected object');}}};
  assert.equal((await worker.fetch(new Request(origin+'/api/park/%'),workerEnv)).status,404,'Malformed escape cannot crash park routing');
+ const fallbackEnv={...workerEnv,ASSETS:{fetch:async()=>new Response('<main>Game</main>',{headers:{'Content-Type':'text/html'}})}};
+ const missingApi=await worker.fetch(new Request(origin+'/api/unknown'),fallbackEnv);
+ assert.equal(missingApi.status,404,'Unknown API routes cannot return a successful game page');
+ assert.match(missingApi.headers.get('Content-Type')??'',/^application\/json/);
+ assert.equal(missingApi.headers.get('Cache-Control'),'no-store');
+ assert.equal((await worker.fetch(new Request(origin+'/?mode=own'),fallbackEnv)).status,200,'The game still serves normal entry links');
+
  db.sql.prepare('INSERT INTO park_visits(user_id,dog_id,dog_name,room,arrived_at,snapshot) VALUES(?,?,?,?,?,?)')
   .run(String(db.users[0].id),'expo-2021','Expo','commons',Date.now()-31*86_400_000,'{}');
  const brokenPush={...workerEnv,DB:{batch:db.batch.bind(db),prepare(sql:string){if(sql.startsWith('DELETE FROM push_subs'))throw new Error('fixture push failure');return db.prepare(sql);}}};

@@ -21,7 +21,6 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // API endpoints if needed in the future
     if (url.pathname === "/api/health") {
       return new Response(JSON.stringify({ status: "ok", service: "dog-os", version: "1.0.0" }), {
         headers: { "Content-Type": "application/json" },
@@ -47,6 +46,13 @@ export default {
       const room = live[1];
       if (!validRoom(room)) return new Response('Unknown park', { status: 404 });
       return env.PARK_ROOM.get(env.PARK_ROOM.idFromName(room)).fetch(request);
+    }
+
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      return Response.json({ error: 'Unknown API route' }, {
+        status: 404,
+        headers: { 'Cache-Control': 'no-store' },
+      });
     }
 
     // Try serving asset directly

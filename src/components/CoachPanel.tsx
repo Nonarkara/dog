@@ -85,7 +85,7 @@ const SMALL_BTN = 'min-h-0 h-[26px] px-2 py-0 text-[10px]';
     They hug their words — a 220px slab around "Did it" was five times the
     width of the thing it said — and they share one height, because they are
     the same kind of control and used to be two different sizes. */
-const OUTCOME_BTN = 'min-h-0 h-[32px] px-2.5 text-[11px]';
+const OUTCOME_BTN = 'min-h-[32px] px-2.5 py-1 text-center text-[11px] leading-tight';
 /** The tiny buttons in the head and beside the manual field. */
 const TINY_BTN = 'min-h-0 h-[24px] px-1 py-0 text-[9px] leading-none';
 /** Fields sit in a 22px row so the instrument stays an instrument. */

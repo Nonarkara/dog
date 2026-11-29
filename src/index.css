@@ -1300,6 +1300,8 @@ html {font-synthesis:none;}
    There the title and the word step aside: the selected tab already names the panel. */
 .coach-head {container-type:inline-size;container-name:dog-coach-head;}
 .coach-modes {min-width:0;max-width:100%;flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end;}
+.coach-head[data-mode=practice] {flex-wrap:wrap;row-gap:4px;}
+.coach-head[data-mode=practice] .coach-modes {flex-basis:max-content;}
 @container dog-coach-head (max-width:420px){
  .coach-head[data-mode=log] h2,.coach-head[data-mode=log] .label {display:none;}
 }
