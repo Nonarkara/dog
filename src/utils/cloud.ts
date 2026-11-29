@@ -4,8 +4,8 @@ import {rememberedEmail,rememberEmail,resumeEmail,signOutEmail,emailAuthorizatio
  *
  * Local-first: the game always plays from the browser's own save. When you
  * are signed in, changes are pushed at most once a minute (the
- * newest revision wins there), and on opening "own" mode a newer server copy
- * is pulled in before the game starts. Offline care stays in this browser. After an offline startup, reopen Own
+ * server checks the last acknowledged revision). On opening Own mode,
+ * reconciliation finishes before the game starts. Offline care stays in this browser. After an offline startup, reopen Own
  * mode when connected so account and companion identity are checked first.
  */
 
@@ -94,11 +94,17 @@ export async function pullIfNewer(me: Me): Promise<'restored' | 'kept' | 'none' 
     if(!remoteChanged&&revision>=prior.localRevisionAtAck){bindAccount(me,prior.localRevisionAtAck);return 'kept';}
     // No local edits: a changed account copy can safely replace its local
     // representation, even when restore previously added a local revision.
-  }else if(local&&revision>=me.dog.revision){
-    // Older clients have no acknowledged base. An equal counter with different
-    // bytes is ambiguous: ask, rather than declaring either history newer.
-    if(revision===me.dog.revision&&JSON.stringify(ownedBackup())!==JSON.stringify(remote)){reportSync('conflict');return 'conflict';}
-    bindAccount(me,me.dog.revision);return 'kept';
+  }else if(local&&inspectedSave!==null){
+    // Local and server counters can advance independently. Without a shared
+    // base, only identical progress can be reconciled automatically.
+    const browser=ownedBackup();
+    const comparable={...browser,save:{...browser.save,revision:remote.save.revision}};
+    if(JSON.stringify(comparable)!==JSON.stringify(remote)){
+      reportSync('conflict');
+      return 'conflict';
+    }
+    if(revision>=me.dog.revision){bindAccount(me,revision);return 'kept';}
+    // Match the server counter before the next edit, under the same write lock.
   }
   if(!await restoreOwnedBackup(me.dog.backup,inspectedSave)){
     reportSync('conflict');

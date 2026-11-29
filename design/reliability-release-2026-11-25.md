@@ -73,3 +73,18 @@ room cancellation, purchase, returning to an owned room, insufficient
 funds, and persistence. The remaining account portability and reminder
 checks require dedicated signed-in devices. The wake sound is an in-app
 setting, separate from push delivery.
+
+## Save reconciliation and enlarged text
+
+When the shared save revision is missing, automatic reconciliation requires
+the same companion and identical progress. Counters from two devices cannot
+choose between diverged copies. The browser regression shows the old build
+kept or restored different progress based on the numeric ordering. The
+candidate preserves the original bytes and opens the existing conflict flow.
+
+Home captions now share one row and Care header controls wrap as a group.
+The enlarged-text check opens Coach and requires all three pictured steps
+before measuring them. Independent Chromium review cleared the changed
+surfaces at 390, 1024 and 1440px, including doubled text. Tablet Coach header
+crowding at doubled text still needs a separate pass. Real provider/device
+recovery, reminder delivery and participant playtests remain separate evidence.

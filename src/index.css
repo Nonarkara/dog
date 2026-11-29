@@ -669,7 +669,9 @@
 .dog-daily-status--sick {color:#9b3347;}
 /* A waiting call uses one steady accent; motion belongs to the dog. */
 .dog-daily-status--call>span,.dog-daily-status--call>button {background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent-hover);}
-.dog-ambient-caption {position:absolute;bottom:8px;left:8px;right:95px;font-size:11px;line-height:1.2;pointer-events:none;color:var(--text-muted);}
+.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;color:var(--text-muted);font-size:11px;line-height:1.2;}
+.dog-ambient-caption {flex:1;min-width:0;overflow-wrap:anywhere;}
+.dog-stage-captions .dog-pet-hint {margin-left:auto;max-width:45%;text-align:right;overflow-wrap:anywhere;}
 .illustration-puddle {position:absolute;top:calc(var(--dog-floor,90%) - 12px);padding:2px;min-width:48px;min-height:36px;z-index:4;}
 .illustration-mess {top:calc(var(--dog-floor,90%) - 18px);bottom:auto;z-index:4;}
 .dog-pee-drops {position:absolute;left:62%;top:calc(var(--dog-floor,90%) - 38px);color:#9b7a36;pointer-events:none;animation:wee-drops .65s ease-out infinite;}
@@ -874,7 +876,8 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.care-body .care-summary,
 .care-console:not(.care-detail-view)>.care-body .care-together,
 .care-console:not(.care-detail-view)>.care-body .care-now>.label {display:none;}
-.care-console:not(.care-detail-view)>.panel-head {padding:0 6px;}
+.care-console:not(.care-detail-view)>.panel-head {padding:0 6px;flex-wrap:wrap;row-gap:0;}
+.care-console:not(.care-detail-view)>.panel-head>div:last-child {max-width:100%;flex-wrap:wrap;}
 .care-console:not(.care-detail-view) .care-details-toggle {display:block;font-size:12px;min-height:28px;padding:1px 4px;}
 /* 6px of air under the header rule: at 2px the meter digits touched the
    line above them, which reads as a collision, not as a group. */

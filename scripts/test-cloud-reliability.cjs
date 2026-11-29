@@ -43,10 +43,26 @@ const base=process.env.DOG_URL||'http://127.0.0.1:4190';
   const editedAccount={...account,dog:{...account.dog,revision:11,backup:JSON.stringify(remoteEdit)}};
   const reopenedConflict=await cloud.pullIfNewer(editedAccount),conflictPreserved=localBeforeConflict===localStorage.getItem(key)&&!cloud.cloudOn();
   await cloud.resolveCloudDog(editedAccount);
-  // Migration: same revision and a different history cannot be called newer.
+  // Losing the acknowledged base cannot turn local revision numbers into
+  // an ordering of two independently edited saves.
   localStorage.removeItem('tama_dog_chi_cloud_base_v1');
-  const ambiguous=store.ownedBackup();ambiguous.save.pets['expo-2021'].trust+=1;
-  const migrationConflict=await cloud.pullIfNewer({...account,dog:{...account.dog,revision:ambiguous.save.revision,backup:JSON.stringify(ambiguous)}});
+  const beforeLegacy=localStorage.getItem(key);
+  const ambiguous=store.ownedBackup();
+  const identical=structuredClone(ambiguous);
+  identical.save.revision-=1;
+  const sameHistory=await cloud.pullIfNewer({...account,dog:{...account.dog,revision:identical.save.revision,backup:JSON.stringify(identical)}});
+  localStorage.removeItem('tama_dog_chi_cloud_base_v1');
+  ambiguous.save.pets['expo-2021'].trust+=1;
+  const migrationConflicts=[];
+  for(const offset of [-1,0,1]){
+   const candidate=structuredClone(ambiguous);
+   candidate.save.revision+=offset;
+   migrationConflicts.push(await cloud.pullIfNewer({...account,dog:{...account.dog,revision:candidate.save.revision,backup:JSON.stringify(candidate)}}));
+   // Keep each comparison independent, even on the broken baseline.
+   localStorage.removeItem('tama_dog_chi_cloud_base_v1');
+   localStorage.setItem(key,beforeLegacy);
+  }
+  const legacyPreserved=localStorage.getItem(key)===beforeLegacy&&!cloud.cloudOn();
   await cloud.resolveCloudDog(editedAccount);
   // Queue another writer ahead of restore. It persists care after cloud
   // reconciliation has read the browser, but before restore gets the lock.
@@ -77,11 +93,11 @@ const base=process.env.DOG_URL||'http://127.0.0.1:4190';
   const waiting=cloud.pushOwnedDog(),overlap=await cloud.pushOwnedDog();
   while(!release)await new Promise(resolve=>setTimeout(resolve,0));release(new Response('{}',{status:401}));await waiting;
   const expired=cloud.readSyncStatus()==='auth-required'&&!cloud.cloudOn();window.fetch=native;
-  return{differentDog,untouched,blocked,resolved,otherAccount,accountBlocked,sameDog,unchanged,unchangedRequests,small,big,calls,overlap,expired,pulled,noEditReopen,keptPulled,reopenedConflict,conflictPreserved,migrationConflict,racedRestore,queuedCarePreserved};
+  return{differentDog,untouched,blocked,resolved,otherAccount,accountBlocked,sameDog,unchanged,unchangedRequests,small,big,calls,overlap,expired,pulled,noEditReopen,keptPulled,reopenedConflict,conflictPreserved,sameHistory,migrationConflicts,legacyPreserved,racedRestore,queuedCarePreserved};
  });
  assert.equal(results.unchanged,'skipped');assert.equal(results.unchangedRequests,0,'Unchanged dog must not make a save request');
  assert.equal(results.racedRestore,'conflict');assert(results.queuedCarePreserved,'Queued local care survives cloud restore');
- assert.equal(results.differentDog,'conflict');assert(results.untouched&&results.blocked&&results.resolved);assert.equal(results.otherAccount,'conflict');assert(results.accountBlocked);assert.equal(results.sameDog,'kept');assert.equal(results.small,'saved');assert.equal(results.big,'saved');assert.equal(results.calls[0].expectedAccountId,'account-B');assert(results.calls[0].keepalive);assert.equal(results.calls[0].baseRevision,1);assert.equal(results.calls[1].baseRevision,results.calls[0].revision);assert(results.calls[1].revision>results.calls[1].baseRevision);assert.equal(results.overlap,'skipped');assert(results.expired);assert.equal(results.pulled,'restored');assert.equal(results.noEditReopen,'kept');assert(results.keptPulled);assert.equal(results.reopenedConflict,'conflict');assert(results.conflictPreserved);assert.equal(results.migrationConflict,'conflict');assert(results.calls[1].bytes>65536&&!results.calls[1].keepalive);
+ assert.equal(results.differentDog,'conflict');assert(results.untouched&&results.blocked&&results.resolved);assert.equal(results.otherAccount,'conflict');assert(results.accountBlocked);assert.equal(results.sameDog,'kept');assert.equal(results.small,'saved');assert.equal(results.big,'saved');assert.equal(results.calls[0].expectedAccountId,'account-B');assert(results.calls[0].keepalive);assert.equal(results.calls[0].baseRevision,1);assert.equal(results.calls[1].baseRevision,results.calls[0].revision);assert(results.calls[1].revision>results.calls[1].baseRevision);assert.equal(results.overlap,'skipped');assert(results.expired);assert.equal(results.pulled,'restored');assert.equal(results.noEditReopen,'kept');assert(results.keptPulled);assert.equal(results.reopenedConflict,'conflict');assert(results.conflictPreserved);assert.deepEqual(results.migrationConflicts,['conflict','conflict','conflict']);assert.equal(results.sameHistory,'kept');assert(results.legacyPreserved);assert(results.calls[1].bytes>65536&&!results.calls[1].keepalive);
  // Exercise the real entry gate with a second account, not only the utility.
  await p.route('**/api/me',r=>r.fulfill({json:{user:{id:'account-C',name:'Owner C',provider:'google'},dog:null,providers:['google']}}));
  await p.reload();await p.getByRole('heading',{name:'Two homes, two dogs'}).waitFor();assert.equal(await p.locator('.region-stage canvas').count(),0);assert(await p.getByRole('button',{name:'Download browser dog'}).isVisible());await p.getByRole('button',{name:'Save this dog to this account'}).click();await p.waitForSelector('.region-stage canvas');
