@@ -1,3 +1,4 @@
+import { portalPlay, publicFile } from '../utils/portal';
 import React,{lazy,Suspense,useEffect,useRef,useState} from 'react';
 import {ArrowRight,Heart,Play,ArrowLeft,Upload,LogIn} from 'lucide-react';
 import {fetchMe,pullIfNewer,signOut,deleteAccount,downloadMyData,resolveCloudDog,type Me} from '../utils/cloud';
@@ -12,14 +13,14 @@ const ParkConsent=lazy(()=>import('./ParkConsent').then(m=>({default:m.ParkConse
 const App=lazy(()=>import('../App').then(m=>({default:m.App})));
 const art:Record<string,string>={'expo-2021':'expo','mali-2022':'mali','oreo-frenchie':'oreo','paolo-pug':'paolo','shiba-chai':'hachiku'};
 export function Entry(){
- const mode=new URLSearchParams(location.search).get('mode'),adoption=readAdoption();
+ const mode=portalPlay?'play':new URLSearchParams(location.search).get('mode'),adoption=readAdoption();
  // A live park invite rides along whichever way in the visitor chooses.
  const park=new URLSearchParams(location.search).get('park'),invite=park&&/^[a-z0-9-]{8,40}$/.test(park)?`&park=${park}`:'';
  // Signed in? A newer copy of your dog in the cloud is brought in before the game opens.
  const [me,setMe]=useState<Me|null|undefined>(undefined),[synced,setSynced]=useState(mode!=='own'),[owned,setOwned]=useState(adoption);
  const [cloudConflict,setCloudConflict]=useState<Me|null>(null),[syncError,setSyncError]=useState('');
  const [dogName,setDogName]=useState(''),[confirmDelete,setConfirmDelete]=useState(false);
- useEffect(()=>{let live=true;fetchMe().then(async m=>{if(!live)return;setMe(m);if(m?.user){try{const result=await pullIfNewer(m);if(result==='restored')setOwned(readAdoption());if(result==='conflict')setCloudConflict(m);}catch{setSyncError('Account sync could not finish. Your browser’s dog is safe here.');}}if(live)setSynced(true);});return()=>{live=false;};},[]);
+ useEffect(()=>{if(portalPlay)return;let live=true;fetchMe().then(async m=>{if(!live)return;setMe(m);if(m?.user){try{const result=await pullIfNewer(m);if(result==='restored')setOwned(readAdoption());if(result==='conflict')setCloudConflict(m);}catch{setSyncError('Account sync could not finish. Your browser’s dog is safe here.');}}if(live)setSynced(true);});return()=>{live=false;};},[]);
  const failed=new URLSearchParams(location.search).get('signin')==='failed';
  const [emailOpen,setEmailOpen]=useState(false);
  const [visitSettings,setVisitSettings]=useState<VisitPermission>();
@@ -41,7 +42,7 @@ export function Entry(){
  const adopt=()=>{try{localStorage.setItem(ADOPTION_KEY,JSON.stringify({dogId:dog.id,at:Date.now(),seed:crypto.randomUUID(),name:cleanDogName(dogName)||dog.name}));location.assign(`/?mode=own${invite}`);}catch{setError('This browser could not save your puppy. Allow browser storage and try again.');}};
  return <main className="entry cockpit" style={dogTheme(selected)} data-study-ready="true">
   <header className="entry-head"><h1>Tama-Dog-Chi</h1><span className="entry-head-tools">{choosing&&<button type="button" className="btn-quiet" onClick={()=>setChoosing(false)}><ArrowLeft size={18}/>Back</button>}<ReadingButton expanded={reading} buttonRef={readingButton} onClick={()=>reading?closeReading():setReading(true)}/></span></header>
-  <div className="entry-dog">{!artReady&&<svg className="entry-dog-skeleton" viewBox="0 0 400 320" aria-hidden="true"><path d="M105 113L83 57L137 81L175 48L185 121Q245 100 300 148Q332 100 348 126Q356 167 314 177L312 271H275L268 212H189L171 276H135L142 195Q84 203 70 159L42 145L67 125Z" fill="var(--stage-ground)" stroke="var(--border-dim)" strokeWidth="3"/></svg>}<img onLoad={()=>setArtReady(true)} onError={()=>setError('The preview could not load. You can still choose a mode or another dog.')} src={`/dogs/${art[selected]}.webp`} alt={`${dog.name}, your illustrated dog companion`} width="768" height="768" fetchPriority="high"/><span>{invite&&!choosing?'A friend invited you to their park. Choose a dog to bring.':choosing?'A little dog. Your own story.':'A little company, whenever you need it.'}</span></div>
+  <div className="entry-dog">{!artReady&&<svg className="entry-dog-skeleton" viewBox="0 0 400 320" aria-hidden="true"><path d="M105 113L83 57L137 81L175 48L185 121Q245 100 300 148Q332 100 348 126Q356 167 314 177L312 271H275L268 212H189L171 276H135L142 195Q84 203 70 159L42 145L67 125Z" fill="var(--stage-ground)" stroke="var(--border-dim)" strokeWidth="3"/></svg>}<img onLoad={()=>setArtReady(true)} onError={()=>setError('The preview could not load. You can still choose a mode or another dog.')} src={publicFile(`dogs/${art[selected]}.webp`)} alt={`${dog.name}, your illustrated dog companion`} width="768" height="768" fetchPriority="high"/><span>{invite&&!choosing?'A friend invited you to their park. Choose a dog to bring.':choosing?'A little dog. Your own story.':'A little company, whenever you need it.'}</span></div>
   <div className="entry-choices">
    {reading?<ReadingMenu onClose={closeReading}/>:choosing?<>
     <div role="group" aria-label="Choose your puppy" className="adoption-dogs">{DEFAULT_DOGS.map(d=><button key={d.id} type="button" aria-pressed={selected===d.id} onClick={()=>{if(selected!==d.id){setArtReady(false);setSelected(d.id);setError('');}}}>{d.name}</button>)}</div>

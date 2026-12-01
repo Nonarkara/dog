@@ -1,4 +1,5 @@
 /** Reminders earn a quiet invitation after the first answered care call. */
+import { portalPlay } from '../utils/portal';
 import React,{useEffect,useState} from 'react';
 import {Bell,BellOff} from 'lucide-react';
 import {enablePush,disablePush,pushEnabled,pushSupported,needsInstall,followupEnabled,setFollowupEnabled,pushProblem} from '../utils/push';
@@ -15,6 +16,7 @@ export const PushOffer:React.FC<{name:string;answered:number;detail:boolean}>=({
     return()=>{live=false;window.removeEventListener('tdc-push-status',refresh);window.removeEventListener('storage',refresh);document.removeEventListener('visibilitychange',visibility);};
   },[]);
   if(on===null||(!answered&&!on&&!note))return null;
+  if(portalPlay)return null;
   if(needsInstall()&&!on)return detail?<p className="push-offer">Calls on iPhone: Share → Add to Home Screen, then open your dog from there.</p>:null;
   if(!pushSupported())return null;
   const change=async()=>{

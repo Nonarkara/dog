@@ -1,3 +1,4 @@
+import { gameStorage, portalPlay, publicFile } from '../utils/portal';
 import {IllustratedPark} from './IllustratedPark';
 import {dogPlayMoment,PLAY_MOMENT_CARDS,SPRITE_GEN_REVIEW,type DogPlayKind,type DogPlayMoment} from '../utils/fluxDogPlay';
 import {growthStage} from '../domain/growth';
@@ -326,7 +327,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const sceneApiRef = useRef<SceneApi | null>(null);
 
   /* ---- LIVE PARK: friends' real dogs, by invite link ------------------- */
-  const [owner,setOwner]=useState(()=>{try{return localStorage.getItem(OWNER_KEY)||'';}catch{return '';}});
+  const [owner,setOwner]=useState(()=>{try{return gameStorage.getItem(OWNER_KEY)||'';}catch{return '';}});
   const ownerName=owner.trim()||`${myDog.name}'s person`;
   const [liveNote,setLiveNote]=useState<string|null>(null);
   const liveNoteTimer=useRef(0);
@@ -518,7 +519,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
     const starter=DEFAULT_DOGS.find(d=>d.id===myDog.id);
     const originalCoat=starter&&(['pattern','baseColor','secondaryColor','maskColor'] as const).every(k=>starter.avatarConfig[k]===myDog.avatarConfig[k]);
     if(artFile&&originalCoat&&!myDog.avatarConfig.customModelUrl){
-      const spriteUrl=SPRITE_GEN_REVIEW?`/dogs/sprites/${artFile}-stand.webp`:`/dogs/${artFile}.webp`;
+      const spriteUrl=publicFile(SPRITE_GEN_REVIEW?`dogs/sprites/${artFile}-stand.webp`:`dogs/${artFile}.webp`);
       new THREE.TextureLoader().load(spriteUrl,texture=>{
         if(disposed){texture.dispose();return;}
         texture.colorSpace=THREE.SRGBColorSpace;textures.push(texture);
@@ -1048,7 +1049,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
 
           <button type="button" aria-label={`${sceneCount} dogs`} aria-expanded={drawer==='dogs'} aria-controls="park-roster" onClick={()=>setDrawer(drawer==='dogs'?null:'dogs')}><Users size={18}/><span>{sceneCount}<span className="park-dogs-word"> dogs</span></span><ChevronDown size={14}/></button>
           <div className="park-selected-inline">{selectedRow&&<><span>{selectedRow.name}</span><button type="button" aria-label={`Pet ${selectedRow.name}`} title={`Pet ${selectedRow.name}`} onClick={()=>sceneApiRef.current?.pet(selectedRow.id)}><HandHeart size={20}/></button>{!petState?.sleep.asleep&&!petState?.sick&&<button type="button" aria-label={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} title={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} onClick={()=>{socialRef.current?.();sceneApiRef.current?.play?.(selectedRow.id===myDogRowId?undefined:selectedRow.id);}}><Volleyball size={20}/></button>}</>}</div>
-          <button type="button" className={liveRoom?'park-live-on':''} aria-expanded={drawer==='live'} aria-controls="park-live" aria-label={liveRoom?'Live park':'Invite a friend to this park'} onClick={invite} title={liveRoom?'Live park':'Invite a friend to this park'}><Link2 size={18}/><span>{liveRoom?(live.status==='live'?`Live · ${friendCount+1}`:'Connecting…'):'Invite'}</span></button>
+          {!portalPlay&&<button type="button" className={liveRoom?'park-live-on':''} aria-expanded={drawer==='live'} aria-controls="park-live" aria-label={liveRoom?'Live park':'Invite a friend to this park'} onClick={invite} title={liveRoom?'Live park':'Invite a friend to this park'}><Link2 size={18}/><span>{liveRoom?(live.status==='live'?`Live · ${friendCount+1}`:'Connecting…'):'Invite'}</span></button>}
           <div className="park-camera" role="group" aria-label="Park camera">
             <button type="button" aria-label="Zoom in" disabled={zoom>=1.5} onClick={()=>changeZoom(zoomRef.current*1.2)}><ZoomIn size={20}/></button>
             <button type="button" aria-label="Zoom out" disabled={zoom<=.85} onClick={()=>changeZoom(zoomRef.current/1.2)}><ZoomOut size={20}/></button>
@@ -1064,7 +1065,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
         <div id="park-live" className="park-live" hidden={drawer!=='live'||!liveRoom}>
           <p>Friends who open this link bring their dog to your park. They see {myDog.name}'s name, look and play — nothing from the record.</p>
           <div className="park-live-row"><input readOnly value={inviteLink} aria-label="Invite link" onFocus={e=>e.currentTarget.select()}/><button type="button" onClick={()=>void shareLink(inviteLink)}><Copy size={16}/><span>Copy</span></button></div>
-          <label className="park-live-row"><span>Shown as</span><input value={owner} maxLength={32} placeholder={`${myDog.name}'s person`} onChange={e=>{setOwner(e.target.value);try{localStorage.setItem(OWNER_KEY,e.target.value);}catch{/* not remembered */}}}/></label>
+          <label className="park-live-row"><span>Shown as</span><input value={owner} maxLength={32} placeholder={`${myDog.name}'s person`} onChange={e=>{setOwner(e.target.value);try{gameStorage.setItem(OWNER_KEY,e.target.value);}catch{/* not remembered */}}}/></label>
           <div className="park-live-row"><span className="park-live-status">{live.status==='live'?(friendCount?`${friendCount} friend${friendCount===1?'':'s'} here`:'Waiting for friends'):live.status==='lost'?'Connection lost':live.status==='full'?'Park full':'Connecting…'}</span><button type="button" onClick={()=>{onLiveRoom?.(null);setDrawer(null);}}><LogOut size={16}/><span>Leave live park</span></button></div>
         </div>
         <div id="park-roster" className="park-roster" hidden={drawer!=='dogs'}>

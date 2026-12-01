@@ -1,3 +1,4 @@
+import { portalPlay } from './portal';
 /** Opt-in, local-first calls when the app is closed. */
 import type {PetState} from '../domain/types';
 import {nextCallAt} from '../domain/life';
@@ -6,7 +7,7 @@ import {playMode} from './playMode';
 import {pushRevision,type PushNote} from './pushState';
 import {VAPID_PUBLIC} from './vapidPublic';
 
-export const pushSupported=()=>typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+export const pushSupported=()=>!portalPlay&&typeof window!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 /** iPhone only allows web push from an app added to the Home Screen. */
 export const needsInstall=()=>typeof navigator!=='undefined'&&(/iPhone|iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!(navigator as Navigator&{standalone?:boolean}).standalone;
 const FOLLOWUP_KEY='tdc-push-followup-v1';

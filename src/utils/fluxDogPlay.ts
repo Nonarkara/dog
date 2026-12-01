@@ -1,3 +1,4 @@
+import { publicFile } from './portal';
 /**
  * ILLUSTRATED PARK MOMENTS.
  *
@@ -33,12 +34,12 @@ export interface DogPlayMoment {
 
 const CARDS: Record<DogPlayKind, { src: string; alt: string; verb: string }> = {
   chase: {
-    src: '/dogs/play/interactions/chase.webp',
+    src: publicFile('dogs/play/interactions/chase.webp'),
     alt: 'Illustration of two dogs playing chase across a green park.',
     verb: 'played chase',
   },
   tumble: {
-    src: '/dogs/play/interactions/tumble.webp',
+    src: publicFile('dogs/play/interactions/tumble.webp'),
     alt: 'Illustration of two dogs tumbling together on the grass.',
     verb: 'tumbled in the grass',
   },

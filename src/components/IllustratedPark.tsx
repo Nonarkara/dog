@@ -1,3 +1,4 @@
+import { publicFile } from '../utils/portal';
 import React,{useEffect,useRef,useState} from 'react';
 import {canopyAt,TREES} from '../domain/parkCanopy';
 import * as THREE from 'three';
@@ -99,7 +100,7 @@ export function IllustratedPark(props:Props){
   const actors=new Map<string,Actor>(),ownId=`you-${props.dogId}`;
   const uniformsFor=(id:string)=>{const r=landmarksFor(id,'stand');return {blink:{value:0},wagT:{value:5},running:{value:0},runNeck:{value:new THREE.Vector2(.36,.72)},artTile:{value:new THREE.Vector4(1,1,0,0)},locomotion:{value:0},strideFrom:{value:Array.from({length:16},()=>new THREE.Vector2())},strideTo:{value:Array.from({length:16},()=>new THREE.Vector2())},art:{value:null as THREE.Texture|null},opacity:{value:1},time:{value:0},reduced:{value:0},puppy:{value:0},morphFrom:{value:poseAnchors(id,'stand').map(v=>new THREE.Vector2(...v))},morphTo:{value:poseAnchors(id,'stand').map(v=>new THREE.Vector2(...v))},morphAmount:{value:0},profile:{value:new THREE.Vector2(1,0)},motion:{value:new THREE.Vector4()},more:{value:new THREE.Vector4()},temperament:{value:new THREE.Vector4(.7,.4,.2,.2)},fun:{value:new THREE.Vector4(0,0,0,1)},lifeAct:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector2()},headPivot:{value:new THREE.Vector2(...r.head)},tailPivot:{value:new THREE.Vector2(...r.tail)},feet:{value:new THREE.Vector4(...r.feet)},eyes:{value:new THREE.Vector4(...r.eyes)},legStart:{value:r.legStart},resting:{value:0},settling:{value:0}};};
   function applyPose(a:Actor,pose:ArtPose){if(a.requestedPose===pose)return;a.requestedPose=pose;const file=a.motionFile;if(!file)return;
-   const url=pose==='stand'?`/dogs/${file}.webp`:`/dogs/${file}-${pose}.webp`;
+   const url=pose==='stand'?publicFile(`dogs/${file}.webp`):publicFile(`dogs/${file}-${pose}.webp`);
    raster(url).then(r=>{if(disposed||a.requestedPose!==pose||!actors.has(a.id))return;const oldPose=a.pose;a.poseRaster=r;if(pose!=='stand'||!a.hasWalked)a.raster=r;a.pose=pose;a.poseAt=performance.now();const u=a.mesh.material.uniforms;poseAnchors(a.artId,pose).forEach((v,i)=>u.morphFrom.value[i].set(...v));poseAnchors(a.artId,oldPose).forEach((v,i)=>u.morphTo.value[i].set(...v));const rig=landmarksFor(a.artId,pose);u.art.value=r.texture;u.headPivot.value.set(...rig.head);u.tailPivot.value.set(...rig.tail);u.feet.value.set(...rig.feet);u.eyes.value.set(...rig.eyes);u.legStart.value=rig.legStart;u.resting.value=['sleep','down','sit'].includes(pose)?1:0;}).catch(()=>{/* Keep the available coherent drawing if an optional pose fails. */});
   }
   const hungerBubble=()=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','park-hungry');g.setAttribute('opacity','0');
@@ -111,22 +112,22 @@ export function IllustratedPark(props:Props){
    const label=document.createElementNS(NS,'text');label.textContent=name;label.setAttribute('text-anchor','middle');names.append(label);
    const heart=document.createElementNS(NS,'path');heart.setAttribute('d','M0 4C-18-8-11-19 0-11C11-19 18-8 0 4Z');heart.setAttribute('class','park-pet-heart');names.append(heart);
    const contacts=Array.from({length:4},()=>{const dot=document.createElementNS(NS,'ellipse');dot.setAttribute('class','park-contact-shadow');dot.setAttribute('rx',String(4*unit));dot.setAttribute('ry',String(1.6*unit));labels.append(dot);return dot;});
-   const motionFile=source===`/dogs/${FILES[artId]}.webp`?FILES[artId] as MotionArtName:null;
+   const motionFile=source===publicFile(`dogs/${FILES[artId]}.webp`)?FILES[artId] as MotionArtName:null;
    const a:Actor={id,name,artId,source,own,heading:Math.PI,speed:0,stride:0,strideSize:76*unit,nextBlink:performance.now()+1600+Math.random()*1200,blinkStarted:-Infinity,motionFile,motionFrames:[],motionFrame:-1,hasWalked:false,blend:0,baseRaster:null,poseRaster:null,contacts,phase:[...id].reduce((sum,c)=>sum+c.charCodeAt(0),0)*.13,x:x*unit,y:y*unit,homeX:x*unit,homeY:y*unit,tx:x*unit,ty:y*unit,facing:1,until:performance.now()+3000+Math.random()*4000,petUntil:0,lastPet:-Infinity,sniffUntil:0,pose:'stand',poseAt:0,requestedPose:'stand',mode:'wander',then:null,partner:null,remote:false,grown:1,remoteAsleep:false,remoteHungry:false,bowUntil:0,bubble:null,raster:null,mesh,label,shadow,heart,w:0,h:0,onCanopy:null};actors.set(id,a);
    // A hungry dog says so without words: a bowl in a thought bubble.
    if(own)a.bubble=hungerBubble();
    raster(source).then(r=>{if(disposed||!actors.has(id))return;a.baseRaster=r;if(!a.poseRaster||a.requestedPose==='stand')a.poseRaster=r;if(!a.raster||a.requestedPose==='stand'){a.raster=r;material.uniforms.art.value=r.texture;}if(own)setReady(true);}).catch(()=>{if(!disposed&&own){setReady(true);latest.current.onError('The dog illustration could not load. Please try again.');}});
-   if(motionFile)raster(`/dogs/motion/${motionFile}-motion${own&&renderer.capabilities.maxTextureSize>=3840?'':'-lite'}.webp`,true).then(atlas=>{if(disposed||!actors.has(id))return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
+   if(motionFile)raster(publicFile(`dogs/motion/${motionFile}-motion${own&&renderer.capabilities.maxTextureSize>=3840?'':'-lite'}.webp`),true).then(atlas=>{if(disposed||!actors.has(id))return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
      // Upload the motion sheet to the GPU now, while the dog stands still, not on his first step (a 120 ms hitch mid-walk).
      renderer.initTexture(atlas.texture);
     const tileSize=atlas.w/MOTION_LAYOUT.columns;a.motionFrames=Array.from({length:MOTION_LAYOUT.frames},(_,index)=>{const box=frameArt(motionFile,index).box;return {...atlas,w:tileSize,h:tileSize,left:box[0],right:box[0]+box[2],top:box[1],bottom:MOTION_FLOOR,pixelWidth:atlas.w,originX:(index%MOTION_LAYOUT.columns)*tileSize,originY:Math.floor(index/MOTION_LAYOUT.columns)*tileSize,tile:new THREE.Vector4(...tileUv(index))};});}).catch(()=>{/* Optional gait art never removes the available dog or blocks care. */});
   };
   const original=DEFAULT_DOGS.find(d=>d.id===props.dogId),authored=original&&!props.appearance.avatarConfig.customModelUrl&&(['pattern','baseColor','secondaryColor','maskColor'] as const).every(k=>original.avatarConfig[k]===props.appearance.avatarConfig[k]);
   const ownFallback:MetaverseNeighborDog={id:ownId,name:props.name,breed:props.appearance.breed,tribe:'Your dog',ownerName:'You',personality:'',avatarColors:{base:props.appearance.avatarConfig.baseColor,secondary:props.appearance.avatarConfig.secondaryColor,mask:props.appearance.avatarConfig.maskColor},earShape:'pricked',position:[0,0,0],action:'sitting',speed:0};
-  spawn(ownId,props.name,authored?props.dogId:'',authored?`/dogs/${FILES[props.dogId]}.webp`:visitorArt(ownFallback),0,95,true);
+  spawn(ownId,props.name,authored?props.dogId:'',authored?publicFile(`dogs/${FILES[props.dogId]}.webp`):visitorArt(ownFallback),0,95,true);
   // The home pack gathers far enough inside the initial frame for ears and tail tips.
   const positions=[[-103,-24],[106,-23],[-96,207],[99,213],[-300,-90],[290,220],[-265,365],[310,-290],[0,-375]];
-  const spawnNeighbor=(dog:MetaverseNeighborDog)=>{const known=dog.artId??(dog.id.startsWith('pack-')?dog.id.slice(5):''),file=FILES[known],i=actors.size-1,p=positions[i%positions.length];spawn(dog.id,dog.name,known||'expo-2021',file?`/dogs/${file}.webp`:visitorArt(dog),p[0]+Math.floor(i/positions.length)*35,p[1]);
+  const spawnNeighbor=(dog:MetaverseNeighborDog)=>{const known=dog.artId??(dog.id.startsWith('pack-')?dog.id.slice(5):''),file=FILES[known],i=actors.size-1,p=positions[i%positions.length];spawn(dog.id,dog.name,known||'expo-2021',file?publicFile(`dogs/${file}.webp`):visitorArt(dog),p[0]+Math.floor(i/positions.length)*35,p[1]);
    const a=actors.get(dog.id);if(a&&dog.remote){a.remote=true;a.grown=dog.grown??1;a.bubble=hungerBubble();}};
   props.neighbors.forEach(spawnNeighbor);
   const removeNeighbor=(id:string)=>{const a=actors.get(id);if(!a||a.own)return;scene.remove(a.mesh);a.mesh.material.dispose();a.label.remove();a.shadow.remove();a.heart.remove();a.bubble?.remove();a.contacts.forEach(dot=>dot.remove());actors.delete(id);};

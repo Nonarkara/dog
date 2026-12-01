@@ -30,3 +30,7 @@ jobs:
       - run: npm run test:release-smoke
         env:
           DOG_BUNDLED_CHROMIUM: '1'
+      - run: npm run build:portal
+      - run: npm run test:portal
+        env:
+          DOG_BUNDLED_CHROMIUM: '1'

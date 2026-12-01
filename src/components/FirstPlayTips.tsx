@@ -1,3 +1,4 @@
+import { gameStorage } from '../utils/portal';
 import React,{useState,useEffect,useRef} from 'react';
 import {Lightbulb,X} from 'lucide-react';
 import {modeKey} from '../utils/playMode';
@@ -22,11 +23,11 @@ const TIPS={
  zoom:{title:'Come closer',text:'Zoom changes the camera, not the dog. Find my dog brings your companion back into view.'},
 } as const;
 type TipKey=keyof typeof TIPS;
-function seenTips():Partial<Record<TipKey,boolean>>{try{const raw=JSON.parse(localStorage.getItem(modeKey('tama_dog_chi_tips_v1'))||'{}');return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};}catch{return {};}}
+function seenTips():Partial<Record<TipKey,boolean>>{try{const raw=JSON.parse(gameStorage.getItem(modeKey('tama_dog_chi_tips_v1'))||'{}');return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};}catch{return {};}}
 export function useFirstPlayTips(){
  const [tip,setTip]=useState<TipKey|null>(null);
  const asked=useRef(false);
- const show=(key:TipKey)=>{const seen=seenTips();if(seen[key])return;asked.current=true;setTip(key);try{localStorage.setItem(modeKey('tama_dog_chi_tips_v1'),JSON.stringify({...seen,[key]:true}));}catch{/* A guide preference must never block care or the canonical save. */}};
+ const show=(key:TipKey)=>{const seen=seenTips();if(seen[key])return;asked.current=true;setTip(key);try{gameStorage.setItem(modeKey('tama_dog_chi_tips_v1'),JSON.stringify({...seen,[key]:true}));}catch{/* A guide preference must never block care or the canonical save. */}};
  // A guide lasts until the next control you press: the dog's answer to that press must not sit under it.
  const capture=(event:React.MouseEvent)=>{
   asked.current=false;route(event);

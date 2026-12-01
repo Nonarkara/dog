@@ -1,3 +1,4 @@
+import { gameStorage, portalPlay } from './portal';
 import {validOwnedBackup} from '../domain/ownedSaveValidation';
 import {householdDefaults,modeKey,playMode,readAdoption,OWN_SAVE_KEY} from './playMode';
 import {dayKey} from '../domain/attention';
@@ -27,6 +28,7 @@ function mutexDatabase():Promise<IDBDatabase>{
 
 /** Progress and owner-record writers share one scope. No async work belongs in the reducer. */
 async function exclusive<T>(work:()=>T):Promise<T>{
+  if (portalPlay) return work();
   const db=await mutexDatabase();
   return new Promise<T>((resolve,reject)=>{
     const tx=db.transaction('writer','readwrite');let finished=false;
@@ -49,7 +51,7 @@ function current(){
   if(raw)return {version:3 as const,revision:raw.revision,...(playMode()==='own'?{adoption:readAdoption()}:{}),dogs:normalizeDogs(raw.dogs,householdDefaults(),true),pets:normalizePetStates(raw.pets,true)};
   if(!raw){
     for(const [key,array] of [['canine_os_dogs_v1',true],['canine_os_pet_states_v1',false]] as const){
-      const legacy=localStorage.getItem(modeKey(key));if(legacy===null)continue;
+      const legacy=gameStorage.getItem(modeKey(key));if(legacy===null)continue;
       const parsed=JSON.parse(legacy);
       if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)!==array||Object.values(parsed).some(item=>!item||typeof item!=='object'||Array.isArray(item)))throw new Error('Older saved progress needs recovery; no data was replaced.');
     }
@@ -59,7 +61,7 @@ function current(){
 }
 function write(save:ReturnType<typeof current>){
   if(!validSave(save))throw new Error('Saved progress needs recovery; no data was replaced.');
-  localStorage.setItem(SAVE_KEY,JSON.stringify({...save,revision:save.revision+1}));
+  gameStorage.setItem(SAVE_KEY,JSON.stringify({...save,revision:save.revision+1}));
   // Signed-in owners push this to the cloud a few seconds later (utils/cloud.ts).
   window.dispatchEvent(new Event('tdc-saved'));
 }
@@ -91,7 +93,7 @@ export function resetProgress():Promise<void>{
 
 /** Complete owned-pet backup, including adoption identity and learned personality. */
 export function ownedBackup(){
- const raw=localStorage.getItem(OWN_SAVE_KEY),save=raw?JSON.parse(raw):null,adoption=readAdoption();
+ const raw=gameStorage.getItem(OWN_SAVE_KEY),save=raw?JSON.parse(raw):null,adoption=readAdoption();
  if(!validSave(save)||!adoption)throw new Error('No complete owned-dog save is available yet.');
  return validateOwnedBackup(JSON.stringify({format:'tama-dog-chi-owned-v1',adoption,save}));
 }
@@ -103,11 +105,11 @@ export function validateOwnedBackup(raw:string){
 export function restoreOwnedBackup(raw:string, expectedSave?:string|null):Promise<boolean>{
  const data=validateOwnedBackup(raw);
  return exclusive(()=>{
-  const old=localStorage.getItem(OWN_SAVE_KEY);
+  const old=gameStorage.getItem(OWN_SAVE_KEY);
   if(expectedSave!==undefined&&old!==expectedSave)return false;
   const existing:unknown=old===null?null:JSON.parse(old);
   const revision=Math.max(data.save.revision,validSave(existing)?existing.revision:0)+1;
-  localStorage.setItem(OWN_SAVE_KEY,JSON.stringify({...data.save,adoption:data.adoption,revision}));
+  gameStorage.setItem(OWN_SAVE_KEY,JSON.stringify({...data.save,adoption:data.adoption,revision}));
   return true;
  });
 }

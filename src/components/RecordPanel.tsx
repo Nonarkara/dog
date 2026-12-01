@@ -1,3 +1,4 @@
+import { publicFile } from '../utils/portal';
 import {recordSources,recordExport,type ClinicalField} from '../utils/recordProvenance';
 import type {CommitDog} from '../utils/progressStore';
 import React, { useEffect, useRef, useState } from 'react';
@@ -829,7 +830,7 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
           </div>
           <div className="flex min-h-0 flex-1 items-center justify-center bg-black">
             <img
-              src={previewPhoto.url}
+              src={previewPhoto.url.startsWith('/expo/')?publicFile(previewPhoto.url.slice(1)):previewPhoto.url}
               alt={`${dog.name}, ${ANGLE_LABEL[previewPhoto.angle] ?? previewPhoto.angle} view`}
               className="max-h-full max-w-full object-contain"
             />
@@ -895,7 +896,7 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
                         } max-h-[9rem]`}
                       >
                         <img
-                          src={p.url}
+                          src={p.url.startsWith('/expo/')?publicFile(p.url.slice(1)):p.url}
                           alt={p.notes || `${dog.name}, ${ANGLE_LABEL[p.angle] ?? p.angle} view`}
                           className="h-full w-full object-cover"
                         />

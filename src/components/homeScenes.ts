@@ -1,3 +1,4 @@
+import { publicFile } from '../utils/portal';
 /**
  * EVERY DOG HAS A HOME.
  *
@@ -40,7 +41,7 @@ const SCENES:Record<HomeId,{wall:string;floor:string}>={
 <path d="M-176-246C-160-210-164-176-182-136H-158C-148-176-150-210-160-246ZM-40-246C-56-210-52-176-34-136H-58C-68-176-66-210-56-246Z" fill="#bbc6a9" stroke="#526449" stroke-width="2"/><path d="M-188-248H-28" stroke="${INK}" stroke-width="4"/>
 <rect x="74" y="-236" width="74" height="54" fill="#fbfaee" stroke="#845a2f" stroke-width="5"/>
 <path d="M80-197q21-20 38-7t24-6v22H80Z" fill="#bbc6a9"/>
-<image x="80" y="-230" width="62" height="42" href="/dogs/scenes/house-hills.webp" preserveAspectRatio="xMidYMid slice"/>
+<image x="80" y="-230" width="62" height="42" href="${publicFile('dogs/scenes/house-hills.webp')}" preserveAspectRatio="xMidYMid slice"/>
 <path d="M96-76Q96-94 114-94H226V-34H96Z" fill="#a9b994" ${LINE}/><path d="M84-48H240V-8H84Z" fill="#bbc6a9" ${LINE}/><path d="M84-56Q74-56 74-46V-4H100V-46Q100-56 90-56Z" fill="#a9b994" ${LINE}/><path d="M118-80H154V-52H118Z" fill="#e2c47c" ${LINE} transform="rotate(-8 136 -66)"/><path d="M90-4V2" ${LINE}/>
 <path d="M-196-112V-4M-214-4H-178M-196-112Q-218-112-222-136H-170Q-174-112-196-112Z" fill="#e2c47c" ${LINE}/>${skirting('#eadbc0')}`),
     floor:floor('#d9bf95',`${lines(5,i=>`<path d="M-4000 ${16+i*22}H4000" stroke="#c4a676" stroke-width="2"/>`)}${lines(12,i=>`<path d="M${-260+i*46+(i%2)*21} ${16+(i%5)*22}v22" stroke="#c4a676" stroke-width="2"/>`)}<ellipse cx="0" cy="54" rx="154" ry="28" fill="#c4a676"/>

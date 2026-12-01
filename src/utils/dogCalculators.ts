@@ -1,3 +1,4 @@
+import { gameStorage } from './portal';
 import {modeKey} from './playMode';
 import { DogProfile, TamagotchiStats } from '../types/dog';
 import type { PetState, Behaviour, BehaviourName, Schedule } from '../domain/types';
@@ -267,7 +268,7 @@ function migratePetState(raw: unknown): PetState | null {
 
 function readSchemaVersion(): number {
   try {
-    return Number(localStorage.getItem(SCHEMA_KEY) ?? 0) || 0;
+    return Number(gameStorage.getItem(SCHEMA_KEY) ?? 0) || 0;
   } catch {
     return 0;
   }
@@ -275,7 +276,7 @@ function readSchemaVersion(): number {
 
 function writeSchemaVersion(): void {
   try {
-    localStorage.setItem(SCHEMA_KEY, String(SCHEMA_VERSION));
+    gameStorage.setItem(SCHEMA_KEY, String(SCHEMA_VERSION));
   } catch {
     /* storage is unavailable; the app still works, it just cannot remember. */
   }
@@ -329,7 +330,7 @@ export function loadStoredDogs(fallback: DogProfile[],strict=false): DogProfile[
   try {
     const canonical=readSave();
     if(canonical)return normalizeDogs(canonical.dogs,fallback,strict).filter(d=>!['bangal-2023','companion-dog-2'].includes(d.id));
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = gameStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) return fallback;
@@ -346,7 +347,7 @@ export function loadStoredDogs(fallback: DogProfile[],strict=false): DogProfile[
 
 export function saveDogs(dogs: DogProfile[]) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(dogs));
+    gameStorage.setItem(STORAGE_KEY, JSON.stringify(dogs));
   } catch (e) {
     console.error('Failed to save dogs to localStorage', e);
   }
@@ -354,7 +355,7 @@ export function saveDogs(dogs: DogProfile[]) {
 
 export function loadActiveDogId(fallbackId: string): string {
   try {
-    return localStorage.getItem(ACTIVE_DOG_KEY) || fallbackId;
+    return gameStorage.getItem(ACTIVE_DOG_KEY) || fallbackId;
   } catch {
     return fallbackId;
   }
@@ -362,7 +363,7 @@ export function loadActiveDogId(fallbackId: string): string {
 
 export function saveActiveDogId(id: string) {
   try {
-    localStorage.setItem(ACTIVE_DOG_KEY, id);
+    gameStorage.setItem(ACTIVE_DOG_KEY, id);
   } catch (e) {
     console.error(e);
   }
@@ -389,7 +390,7 @@ export function loadStoredPetStates(strict=false): Record<string, PetState> {
   try {
     const canonical=readSave();
     if(canonical)return normalizePetStates(canonical.pets,strict);
-    const raw = localStorage.getItem(PET_STATE_KEY);
+    const raw = gameStorage.getItem(PET_STATE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!isObject(parsed)) return {};
@@ -405,7 +406,7 @@ export function loadStoredPetStates(strict=false): Record<string, PetState> {
 
 export function savePetStates(states: Record<string, PetState>) {
   try {
-    localStorage.setItem(PET_STATE_KEY, JSON.stringify(states));
+    gameStorage.setItem(PET_STATE_KEY, JSON.stringify(states));
     writeSchemaVersion();
   } catch (e) {
     console.error('Failed to save pet states to localStorage', e);

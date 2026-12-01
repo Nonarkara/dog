@@ -1,3 +1,4 @@
+import { gameStorage } from './portal';
 import {modeKey} from './playMode';
 export const SAVE_KEY=modeKey('canine_os_save_v3');
 const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -16,7 +17,7 @@ export function validSave(value:unknown):value is SaveEnvelope {
 }
 /** Refuse structural damage rather than falling back and overwriting progress. */
 export function readSave():SaveEnvelope|null {
-  const raw=localStorage.getItem(SAVE_KEY);
+  const raw=gameStorage.getItem(SAVE_KEY);
   if(raw===null)return null;
   const value=JSON.parse(raw);
   if(!validSave(value)){

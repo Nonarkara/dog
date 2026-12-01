@@ -1,3 +1,4 @@
+import { gameStorage, hostedGame, portalPlay, publicFile } from './utils/portal';
 import {describeAbsence,welcomeBack} from './domain/absence';
 import {shouldAnnounceCall} from './domain/callAnnouncement';
 import {finishParkOuting} from './domain/parkOuting';
@@ -158,18 +159,18 @@ export const App: React.FC = () => {
   const [coachRequest,setCoachRequest]=useState<BehaviourName|undefined>();
   const [petPulse,setPetPulse]=useState(0);
   // A live park invite (?park=<room>) opens straight into the park.
-  const [liveRoom,setLiveRoom]=useState<string|null>(()=>{const room=new URLSearchParams(location.search).get('park');return room&&validRoom(room)?room:null;});
+  const [liveRoom,setLiveRoom]=useState<string|null>(()=>{if(portalPlay)return null;const room=new URLSearchParams(location.search).get('park');return room&&validRoom(room)?room:null;});
   const [activeRegion, setActiveRegion] = useState<RegionKey>(()=>liveRoom?'commons':'care');
   const [companionView,setCompanionView]=useState(false);
   // On a wide screen the column under Coach has room, so the record starts open there
   // and fills it with the dog's own facts; a reader who folds it away stays folded.
   // The reader's own choice (true/false) wins; until there is one (null) the record
   // follows the window: open when it is tall enough to show real content, folded when not.
-  const [recordChoice, setRecordChoice] = useState<boolean|null>(()=>{try{const kept=localStorage.getItem('tdc_record_open');return kept===null?null:kept==='1';}catch{return null;}});
+  const [recordChoice, setRecordChoice] = useState<boolean|null>(()=>{try{const kept=gameStorage.getItem('tdc_record_open');return kept===null?null:kept==='1';}catch{return null;}});
   const [recordRoom, setRecordRoom] = useState(()=>window.innerWidth>=RECORD_OPEN_MIN_WIDTH&&window.innerHeight>=RECORD_OPEN_MIN_HEIGHT);
   useEffect(()=>{const fit=()=>setRecordRoom(window.innerWidth>=RECORD_OPEN_MIN_WIDTH&&window.innerHeight>=RECORD_OPEN_MIN_HEIGHT);window.addEventListener('resize',fit);return()=>window.removeEventListener('resize',fit);},[]);
   const recordOpen=recordChoice??recordRoom;
-  const setRecordOpen=(next:boolean|((open:boolean)=>boolean))=>{const value=typeof next==='function'?next(recordOpen):next;try{localStorage.setItem('tdc_record_open',value?'1':'0');}catch{/* storage is a convenience */}setRecordChoice(value);};
+  const setRecordOpen=(next:boolean|((open:boolean)=>boolean))=>{const value=typeof next==='function'?next(recordOpen):next;try{gameStorage.setItem('tdc_record_open',value?'1':'0');}catch{/* storage is a convenience */}setRecordChoice(value);};
   // Signed-in owners: every save goes to the cloud a few seconds later.
   useEffect(()=>playMode()==='own'?startCloudSync():undefined,[]);
   useEffect(()=>{const url=new URL(location.href);if(liveRoom)url.searchParams.set('park',liveRoom);else url.searchParams.delete('park');if(url.href!==location.href)history.replaceState(history.state,'',url);},[liveRoom]);
@@ -239,7 +240,7 @@ export const App: React.FC = () => {
   const [pendingAction, setPendingAction] = useState<CareAction | null>(null);
 
   // The note — what the dog just did, said once, under the animal.
-  const [note, setNote] = useState<{ text: string; id: number } | null>(null);
+  const [note, setNote] = useState<{ text: string; id: number } | null>(portalPlay?{text:'Progress lasts for this session.',id:0}:null);
   const noteTimer = useRef<number | null>(null);
 
   const [isDogMenuOpen, setIsDogMenuOpen] = useState(false);
@@ -319,7 +320,7 @@ export const App: React.FC = () => {
   // undefined until the server answers; it stays undefined when signed out or offline.
   const [visitPermission,setVisitPermission]=useState<VisitPermission>();
   useEffect(()=>{
-    if(activeRegion!=='commons')return;
+    if(portalPlay||activeRegion!=='commons')return;
     let cancelled=false;
     void fetchVisitChoice().then(permission=>{if(!cancelled)setVisitPermission(permission);});
     return()=>{cancelled=true;setVisitPermission(undefined);};
@@ -358,7 +359,7 @@ export const App: React.FC = () => {
   useEffect(()=>{
     const changed=(event:StorageEvent)=>{
       if(event.key===SAVE_KEY)refresh();
-      else if([modeKey('canine_os_pet_states_v1'),modeKey('canine_os_dogs_v1')].includes(event.key??'')&&localStorage.getItem(SAVE_KEY))setLegacyWarning(true);
+      else if([modeKey('canine_os_pet_states_v1'),modeKey('canine_os_dogs_v1')].includes(event.key??'')&&gameStorage.getItem(SAVE_KEY))setLegacyWarning(true);
     };
     window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);
   },[refresh]);
@@ -460,7 +461,7 @@ export const App: React.FC = () => {
   },[activeDogId,petState.call]);
 
   // Who he became, his month-birthdays and today's wish: said once, when they happen.
-  const announced=useRef((()=>{try{return localStorage.getItem('dog-announced')??'';}catch{return '';}})());
+  const announced=useRef((()=>{try{return gameStorage.getItem('dog-announced')??'';}catch{return '';}})());
   useEffect(()=>{
     if(playMode()!=='own')return;
     const now=Date.now(),c=petState.character;
@@ -468,12 +469,13 @@ export const App: React.FC = () => {
     const w=wishFor(petState,now);if(!w.done)lines.push(`Today ${currentDog.name} ${WISH_TEXT[w.kind]}.`);
     const key=`${activeDogId}|${c?.at??''}|${w.day}`;
     if(announced.current===key||!lines.some(Boolean))return;
-    announced.current=key;try{localStorage.setItem('dog-announced',key);}catch{/* private mode */}say(lines.filter(Boolean).join(' '));
+    announced.current=key;try{gameStorage.setItem('dog-announced',key);}catch{/* private mode */}say(lines.filter(Boolean).join(' '));
   },[activeDogId,petState.character?.at,petState.wish?.day]);// eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving: tell the server when he will next need you. Back: nothing pending.
   const leaving=useRef({state:petState,name:currentDog.name});leaving.current={state:petState,name:currentDog.name};
   useEffect(()=>{
+    if (portalPlay) return;
     const seen=()=>{if(document.visibilityState==='hidden')void scheduleCall(leaving.current.state,leaving.current.name);else void clearCall();};
     const visibility=()=>{if(document.visibilityState==='hidden')seen();else void rememberEndpoint().then(seen);};
     document.addEventListener('visibilitychange',visibility);void rememberEndpoint().then(seen);
@@ -481,7 +483,7 @@ export const App: React.FC = () => {
   },[]);
 
   // An open call shows on the home-screen icon, when installed.
-  useEffect(()=>{const n=navigator as Navigator&{setAppBadge?:(n:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};void (petState.call?n.setAppBadge?.(1):n.clearAppBadge?.())?.catch(()=>{});},[petState.call]);
+  useEffect(()=>{if(portalPlay)return;const n=navigator as Navigator&{setAppBadge?:(n:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};void (petState.call?n.setAppBadge?.(1):n.clearAppBadge?.())?.catch(()=>{});},[petState.call]);
 
   // Commons, Coach and Record are where an owner goes next. Fetch them once the
   // stage has settled, so tapping Walk or a panel opens immediately instead of a spinner.
@@ -746,7 +748,9 @@ export const App: React.FC = () => {
       <header className="border-hairline-b bg-surface shrink-0 no-print">
         <div className="h-11 px-2 sm:px-3 flex items-center gap-2 sm:gap-3">
           <span className="app-brand font-display text-[15px] text-white shrink-0">
-            <a href="/" aria-label="Tama-Dog-Chi modes">Tama-Dog-Chi</a>
+            {portalPlay
+              ? <a href={hostedGame} target="_blank" rel="noopener noreferrer" aria-label="Open the full Tama-Dog-Chi game in a new tab" title="Open the full game to keep a dog">Tama-Dog-Chi ↗</a>
+              : <a href="/" aria-label="Tama-Dog-Chi modes">Tama-Dog-Chi</a>}
           </span>
 
           {playMode()==='own'&&<span className="owned-growth" title="One minute of active attention on each of seven days grows your puppy up; twenty-eight days makes a senior. Who your dog becomes depends on how you raise them.">{growthLabel(petState)}</span>}
@@ -1066,6 +1070,6 @@ const RegionLoading: React.FC<{ label: string }> = ({ label }) => (
 const StageLoading: React.FC<{ name: string }> = ({ name }) => {
   const file=({Expo:'expo',Mali:'mali',Oreo:'oreo',Paolo:'paolo',Hachiku:'hachiku'} as Record<string,string>)[name];
   return <div data-workspace-loading="true" role="status" className="absolute inset-0 flex items-center justify-center bg-black">
-    {file?<img src={`/dogs/${file}.webp`} className="stage-loading-art" alt=""/>:<div className="region-loading-lines" aria-hidden="true"><i/><i/><i/></div>}<span className="sr-only">{name} — loading</span>
+    {file?<img src={publicFile(`dogs/${file}.webp`)} className="stage-loading-art" alt=""/>:<div className="region-loading-lines" aria-hidden="true"><i/><i/><i/></div>}<span className="sr-only">{name} — loading</span>
   </div>;
 };

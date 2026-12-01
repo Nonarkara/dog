@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --port 3100",
     "build": "vite build",
+    "build:portal": "vite build --mode portal && node scripts/package-portal.mjs",
+    "test:portal": "node scripts/test-portal.cjs",
     "preview": "vite preview",
     "test:domain": "esbuild src/domain/selftest.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/selftest.mjs --log-level=error && node node_modules/.cache/selftest.mjs",
     "deploy": "bash scripts/deploy-verified.sh",
