@@ -17,7 +17,7 @@ export interface Capture {association:number; pairings:number; /** When the word
 /** Sit first. Nothing else opens until the one before it is learned. */
 export const LEARN_ORDER:BehaviourName[]=['sit','down','paw','come','fetch','stay','wait','leaveIt'];
 export const LEARNED=.8;
-export const PAIR_WITH_PET=.18, PAIR_NO_PET=.06, WRONG_MARK=.04;
+export const PAIR_WITH_PET=.18, WRONG_MARK=.04;
 export const PET_WINDOW_MS=3000, OFFER_HOLD_MS=1500;
 
 const clamp01=(n:number)=>Math.max(0,Math.min(1,n));
@@ -68,8 +68,8 @@ export const offerChance=(association:number)=>.12+.83*clamp01(association);
 
 /** A mark while he does it, followed (or not) by a pet. */
 export function pair(c:Capture,petted:boolean):Capture{
-  // Only a mark *and* a pet is a catch; a mark alone nudges the word a little.
-  return {association:clamp01(c.association+(petted?PAIR_WITH_PET:PAIR_NO_PET)),pairings:c.pairings+(petted?1:0)};
+  if(!petted)return c;
+  return {association:clamp01(c.association+PAIR_WITH_PET),pairings:c.pairings+1};
 }
 /** A mark at the wrong moment teaches the wrong thing, a little. */
 export const wrongMark=(c:Capture):Capture=>({...c,association:clamp01(c.association-WRONG_MARK)});

@@ -674,7 +674,7 @@ ok('only Sit is open at first', isUnlocked(fresh, 'sit') && !isUnlocked(fresh, '
 ok('Down waits behind Sit', lockedBehind(fresh, 'down') === 'sit');
 ok('an untrained dog rarely offers the sit', offerChance(0) < 0.2);
 ok('a trained dog nearly always does', offerChance(1) > 0.9);
-ok('a mark without a pet is not a catch', pair(captureOf(fresh, 'sit'), false).pairings === 0);
+ok('a mark without a pet is not a catch', pair(captureOf(fresh, 'sit'), false).pairings === 0 && pair(captureOf(fresh, 'sit'), false).association === 0);
 ok('a mark plus a pet beats a mark alone', pair(captureOf(fresh, 'sit'), true).association > pair(captureOf(fresh, 'sit'), false).association);
 ok('a mark at the wrong moment costs', wrongMark({ association: 0.5, pairings: 3 }).association < 0.5);
 ok('a wrong mark never goes below nothing', wrongMark({ association: 0, pairings: 0 }).association === 0);

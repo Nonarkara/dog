@@ -37,13 +37,13 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const [doing,setDoing]=useState(false);
   const saving=useRef(false),mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
-  const run=useRef(0), doingAt=useRef(false), doneAt=useRef(0), pulseAt=useRef(petPulse), markedAt=useRef(0);
+  const run=useRef(0), doingAt=useRef(false), pulseAt=useRef(petPulse);
   const c=captureOf(petState,name);
   const word=BEHAVIOURS.find(b=>b.name===name)?.label??name;
   const target=POSE_FOR[name];
   const stars=Math.min(5,Math.floor(c.association/LEARNED*5));
 
-  const stop=()=>{run.current++;doneAt.current=0;doingAt.current=false;setDoing(false);setBubble(null);setPhase('ready');void onPose('stand');};
+  const stop=()=>{run.current++;doingAt.current=false;setDoing(false);setBubble(null);setPhase('ready');void onPose('stand');};
   useEffect(()=>stop,[name]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{if((unavailable&&phase!=='ready')||(busy&&phase==='offering')){stop();setStatus(`${unavailable??'Finish caring first.'} Training paused.`);}},[unavailable,busy]);// eslint-disable-line react-hooks/exhaustive-deps
 
@@ -67,7 +67,7 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
         if(learned)sound.happyYip();
         await pause(Math.max(3000,OFFER_HOLD_MS));
         if(run.current!==id)return;
-        doingAt.current=false;doneAt.current=Date.now();setDoing(false);setBubble(null);
+        doingAt.current=false;setDoing(false);setBubble(null);
       }
     }
     if(run.current===id){setPhase('ready');setBubble(null);void onPose('stand');setStatus('No rush. Watch again to catch the next one.');}
@@ -76,7 +76,6 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const cue=()=>{
     if(unavailable||saving.current||phase!=='ready')return;
     const id=++run.current;setPhase('offering');
-    doneAt.current=0;
     const fresh=c.association<.4;
     setBubble(fresh?'?':null);
     setStatus(`Watch for ${word.toLowerCase()}.`);
@@ -103,11 +102,14 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const mark=()=>{
     if(unavailable||saving.current||phase!=='offering'||!doingAt.current)return;
     sound.markerClick();
-    run.current++;setPhase('marked');markedAt.current=Date.now();pulseAt.current=petPulse;
+    run.current++;setPhase('marked');pulseAt.current=petPulse;
     setStatus('Now give one tiny treat.');
     const id=run.current;
-    window.setTimeout(()=>{if(run.current!==id)return;run.current++;setPhase('ready');setDoing(false);doingAt.current=false;setBubble(null);
-      void commit(s=>withCapture(s,name,pair(captureOf(s,name),false)),`The reward was late. Try again; treat right after naming it.`);},PET_WINDOW_MS);
+    window.setTimeout(()=>{
+      if(run.current!==id)return;
+      stop();
+      setStatus('The reward was late. Give a tiny treat right after naming it.');
+    },PET_WINDOW_MS);
   };
 
   const reward=(kind:'treat'|'pet'='treat')=>{

@@ -37,4 +37,5 @@ DOG_URL="$preview/?mode=play" DOG_PARK_SMOKE=1 node scripts/test-illustrated-par
 DOG_URL="$preview/?mode=play" node scripts/test-bedtime-rooms.cjs
 DOG_URL="$preview" node scripts/test-home-launch.cjs
 DOG_URL="$preview" node scripts/test-coach-header.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs
 DOG_URL="$dev" node scripts/test-cloud-reliability.cjs
