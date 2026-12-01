@@ -32,6 +32,7 @@ for attempt in {1..80}; do
 done
 [[ "$ready" == 1 ]]
 DOG_URL="$preview/?mode=play" node scripts/test-workspace-ready.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-motion-recovery.cjs
 DOG_URL="$preview/?mode=play" DOG_PARK_SMOKE=1 node scripts/test-illustrated-park.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-bedtime-rooms.cjs
 DOG_URL="$preview" node scripts/test-home-launch.cjs

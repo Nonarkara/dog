@@ -1,3 +1,4 @@
+import {loadMotionAtlas,readMotionImage} from '../utils/motionAtlas';
 import { publicFile } from '../utils/portal';
 import React,{useEffect,useRef,useState} from 'react';
 import {canopyAt,TREES} from '../domain/parkCanopy';
@@ -52,6 +53,7 @@ export function IllustratedPark(props:Props){
  const [ready,setReady]=useState(false);
  useEffect(()=>{
   const host=mount.current;if(!host)return;setReady(false);let disposed=false,frame=0,last=0,next=0;
+  const motionRequests=new AbortController();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const unit=Math.min(1.35,Math.max(1,host.clientWidth/600));
   host.insertAdjacentHTML('beforeend',parkScenery());const scenery=host.querySelector<SVGSVGElement>('svg')!;
@@ -85,17 +87,21 @@ export function IllustratedPark(props:Props){
 
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-200,200,300,-300,.1,50);camera.position.z=10;
   const geometry=new THREE.PlaneGeometry(2,2,48,48),rasters=new Map<string,Promise<Raster>>(),scratch=document.createElement('canvas'),scratchCtx=scratch.getContext('2d',{willReadFrequently:true});
-  const raster=(url:string,atlasMask=false)=>{let found=rasters.get(url);if(found)return found;
-   found=new Promise<Raster>((resolve,reject)=>{const image=new Image();image.onload=()=>{
-    if(disposed){reject(new Error('Park closed'));return;}
-    scratch.width=atlasMask?MOTION_LAYOUT.columns*48:192;scratch.height=atlasMask?MOTION_LAYOUT.rows*48:192;if(!scratchCtx){reject(new Error('Could not read dog artwork'));return;}
-    scratchCtx.clearRect(0,0,scratch.width,scratch.height);scratchCtx.drawImage(image,0,0,scratch.width,scratch.height);const rgba=scratchCtx.getImageData(0,0,scratch.width,scratch.height).data,pixels=new Uint8ClampedArray(scratch.width*scratch.height);for(let i=0;i<pixels.length;i++)pixels[i]=rgba[i*4+3];let left=0,right=scratch.width-1,top=0,bottom=scratch.height-1;if(!atlasMask){left=scratch.width;right=0;top=scratch.height;bottom=0;
+  const raster=(url:string,atlasSignal?:AbortSignal)=>{let found=rasters.get(url);if(found)return found;
+   const loaded=atlasSignal?readMotionImage(url,atlasSignal):new Promise<HTMLImageElement>((resolve,reject)=>{
+    const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Dog artwork could not load'));image.src=url;
+   });
+   found=loaded.then(image=>{
+    if(disposed)throw new Error('Park closed');
+    scratch.width=atlasSignal?MOTION_LAYOUT.columns*48:192;scratch.height=atlasSignal?MOTION_LAYOUT.rows*48:192;
+    if(!scratchCtx)throw new Error('Could not read dog artwork');
+    scratchCtx.clearRect(0,0,scratch.width,scratch.height);scratchCtx.drawImage(image,0,0,scratch.width,scratch.height);const rgba=scratchCtx.getImageData(0,0,scratch.width,scratch.height).data,pixels=new Uint8ClampedArray(scratch.width*scratch.height);for(let i=0;i<pixels.length;i++)pixels[i]=rgba[i*4+3];let left=0,right=scratch.width-1,top=0,bottom=scratch.height-1;if(!atlasSignal){left=scratch.width;right=0;top=scratch.height;bottom=0;
     for(let y=0;y<scratch.height;y++)for(let x=0;x<scratch.width;x++)if(pixels[y*scratch.width+x]>32){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     }
     const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;texture.userData.asset=url;
-    const result={texture,pixels,w:scratch.width,h:scratch.height,alphaOnly:true,left:left/scratch.width,right:(right+1)/scratch.width,top:top/scratch.height,bottom:(bottom+1)/scratch.height};
-    if(disposed){texture.dispose();reject(new Error('Park closed'));return;}resolve(result);
-   };image.onerror=()=>reject(new Error('Dog artwork could not load'));image.src=url;});rasters.set(url,found);return found;};
+    return {texture,pixels,w:scratch.width,h:scratch.height,alphaOnly:true,left:left/scratch.width,right:(right+1)/scratch.width,top:top/scratch.height,bottom:(bottom+1)/scratch.height};
+   });rasters.set(url,found);return found;
+  };
   type Actor={id:string;name:string;artId:string;source:string;own:boolean;phase:number;heading:number;speed:number;stride:number;strideSize:number;nextBlink:number;blinkStarted:number;motionFile:MotionArtName|null;motionFrames:Raster[];motionFrame:number;hasWalked:boolean;blend:number;baseRaster:Raster|null;poseRaster:Raster|null;contacts:SVGEllipseElement[];x:number;y:number;homeX:number;homeY:number;tx:number;ty:number;facing:number;until:number;petUntil:number;lastPet:number;sniffUntil:number;pose:ArtPose;poseAt:number;requestedPose:ArtPose;mode:'wander'|'visit'|'chase'|'flee'|'rest'|'sit'|'feed'|'nap'|'walkto';then:'sit'|'feed'|'nap'|null;partner:string|null;remote:boolean;grown:number;remoteAsleep:boolean;remoteHungry:boolean;bowUntil:number;bubble:SVGGElement|null;raster:Raster|null;mesh:THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>;label:SVGTextElement;shadow:SVGEllipseElement;heart:SVGPathElement;w:number;h:number;onCanopy:string|null;};
   const actors=new Map<string,Actor>(),ownId=`you-${props.dogId}`;
   const uniformsFor=(id:string)=>{const r=landmarksFor(id,'stand');return {blink:{value:0},wagT:{value:5},running:{value:0},runNeck:{value:new THREE.Vector2(.36,.72)},artTile:{value:new THREE.Vector4(1,1,0,0)},locomotion:{value:0},strideFrom:{value:Array.from({length:16},()=>new THREE.Vector2())},strideTo:{value:Array.from({length:16},()=>new THREE.Vector2())},art:{value:null as THREE.Texture|null},opacity:{value:1},time:{value:0},reduced:{value:0},puppy:{value:0},morphFrom:{value:poseAnchors(id,'stand').map(v=>new THREE.Vector2(...v))},morphTo:{value:poseAnchors(id,'stand').map(v=>new THREE.Vector2(...v))},morphAmount:{value:0},profile:{value:new THREE.Vector2(1,0)},motion:{value:new THREE.Vector4()},more:{value:new THREE.Vector4()},temperament:{value:new THREE.Vector4(.7,.4,.2,.2)},fun:{value:new THREE.Vector4(0,0,0,1)},lifeAct:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector2()},headPivot:{value:new THREE.Vector2(...r.head)},tailPivot:{value:new THREE.Vector2(...r.tail)},feet:{value:new THREE.Vector4(...r.feet)},eyes:{value:new THREE.Vector4(...r.eyes)},legStart:{value:r.legStart},resting:{value:0},settling:{value:0}};};
@@ -117,7 +123,7 @@ export function IllustratedPark(props:Props){
    // A hungry dog says so without words: a bowl in a thought bubble.
    if(own)a.bubble=hungerBubble();
    raster(source).then(r=>{if(disposed||!actors.has(id))return;a.baseRaster=r;if(!a.poseRaster||a.requestedPose==='stand')a.poseRaster=r;if(!a.raster||a.requestedPose==='stand'){a.raster=r;material.uniforms.art.value=r.texture;}if(own)setReady(true);}).catch(()=>{if(!disposed&&own){setReady(true);latest.current.onError('The dog illustration could not load. Please try again.');}});
-   if(motionFile)raster(publicFile(`dogs/motion/${motionFile}-motion${own&&renderer.capabilities.maxTextureSize>=3840?'':'-lite'}.webp`),true).then(atlas=>{if(disposed||!actors.has(id))return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
+   if(motionFile)loadMotionAtlas(motionFile,own&&renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,raster).then(atlas=>{if(disposed||actors.get(id)!==a)return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
      // Upload the motion sheet to the GPU now, while the dog stands still, not on his first step (a 120 ms hitch mid-walk).
      renderer.initTexture(atlas.texture);
     const tileSize=atlas.w/MOTION_LAYOUT.columns;a.motionFrames=Array.from({length:MOTION_LAYOUT.frames},(_,index)=>{const box=frameArt(motionFile,index).box;return {...atlas,w:tileSize,h:tileSize,left:box[0],right:box[0]+box[2],top:box[1],bottom:MOTION_FLOOR,pixelWidth:atlas.w,originX:(index%MOTION_LAYOUT.columns)*tileSize,originY:Math.floor(index/MOTION_LAYOUT.columns)*tileSize,tile:new THREE.Vector4(...tileUv(index))};});}).catch(()=>{/* Optional gait art never removes the available dog or blocks care. */});
@@ -399,7 +405,7 @@ export function IllustratedPark(props:Props){
 
    renderer.render(scene,camera);canvas.dataset.frames=String(++frames);canvas.dataset.motionReady=String(own.motionFrames.length===MOTION_LAYOUT.frames);canvas.dataset.motionFrame=String(own.motionFrame);canvas.dataset.heading=String(own.heading);canvas.dataset.stride=String(own.stride);canvas.dataset.speed=String(own.speed);canvas.dataset.contacts=String(own.contacts.filter(c=>c.getAttribute('opacity')==='.18').length);canvas.dataset.focusX=String((target.x-cx)*zoom+width/2);canvas.dataset.focusY=String((target.y-target.h/2-cy)*zoom+height/2);canvas.dataset.focusWidth=String(target.w*zoom);canvas.dataset.focusHeight=String(target.h*zoom);canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.dogX=String((own.x-cx)*zoom+width/2);canvas.dataset.dogY=String((own.y-own.h/2-cy)*zoom+height/2);canvas.dataset.dogWidth=String(own.w*zoom);canvas.dataset.dogHeight=String(own.h*zoom);canvas.dataset.dogWorldX=String(own.x);canvas.dataset.dogWorldY=String(own.y);canvas.dataset.visibleDogs=String(visible);canvas.dataset.artPose=own.pose;canvas.dataset.artSource=own.mesh.material.uniforms.art.value?.userData.asset||'';canvas.dataset.dogCount=String(actors.size);canvas.dataset.smallestDogWidth=String(Math.min(...[...actors.values()].map(a=>a.w*zoom)));if(frames%10===0)canvas.dataset.dogBoxes=JSON.stringify([...actors.values()].filter(a=>a.raster).map(a=>({id:a.id,x:Math.round((a.x-cx)*zoom+width/2),y:Math.round((a.y-cy)*zoom+height/2),w:Math.round(a.w*zoom),h:Math.round(a.h*zoom),pet:now<a.petUntil})));canvas.dataset.petDog=focus;canvas.dataset.lastPet=String(lastPet);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.ownCanopy=String(own.onCanopy??'');
   };frame=requestAnimationFrame(animate);
-  return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('wheel',wheel);actors.forEach(a=>a.mesh.material.dispose());geometry.dispose();rasters.forEach(p=>p.then(r=>r.texture.dispose()).catch(()=>{}));renderer.dispose();cleanup.remove();canvas.remove();scenery.remove();overlay.remove();};
+  return()=>{disposed=true;motionRequests.abort();cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('wheel',wheel);actors.forEach(a=>a.mesh.material.dispose());geometry.dispose();rasters.forEach(p=>p.then(r=>r.texture.dispose()).catch(()=>{}));renderer.dispose();cleanup.remove();canvas.remove();scenery.remove();overlay.remove();};
  },[props.dogId,props.name,props.appearance.avatarConfig.pattern,props.appearance.avatarConfig.baseColor,props.appearance.avatarConfig.secondaryColor,props.appearance.avatarConfig.maskColor,props.appearance.avatarConfig.customModelUrl]);
  return <div ref={mount} className="illustrated-park" aria-label="Illustrated dog park" aria-busy={!ready}>{!ready&&<p data-workspace-loading="true" className="park-loading" role="status">Opening the garden…</p>}</div>;
 }

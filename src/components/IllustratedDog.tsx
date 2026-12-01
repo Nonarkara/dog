@@ -1,4 +1,4 @@
-import { publicFile } from '../utils/portal';
+import {loadMotionAtlas,readMotionImage} from '../utils/motionAtlas';
 import {PARK_VERTEX,PARK_FRAGMENT,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,walkIndex,tileUv,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,writeRig,type MotionArtName} from './parkMotion';
 import {growthStage} from '../domain/growth';
 import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
@@ -200,6 +200,7 @@ function IllustratedStage(props: Props & {url:string}) {
   useEffect(()=>{
     const container=mount.current;if(!container||!url||failed)return;
     let disposed=false,frame=0;
+    const motionRequests=new AbortController();
     const textures=new Map<ArtPose,THREE.Texture>();
     let shownPose:ArtPose='stand',desiredPose:ArtPose='stand',poseChangedAt=-Infinity,transitionDuration=560,settleKind=0;
     let poseRun={id:0,settledAt:null as number|null,reported:false};
@@ -261,15 +262,21 @@ function IllustratedStage(props: Props & {url:string}) {
     const facingE={v:1};
     // Load optional movement after the base dog is usable; actions never rebuild
     // the renderer or wait for this atlas, and a failed atlas preserves care.
-    const atlasTimer=setTimeout(()=>loader.load(publicFile(`dogs/motion/${artName}-motion${renderer.capabilities.maxTextureSize>=3840?'':'-lite'}.webp`),texture=>{
-      if(disposed){texture.dispose();return;}texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;
-      const image=texture.image as HTMLImageElement,mask=document.createElement('canvas');mask.width=MOTION_LAYOUT.columns*48;mask.height=MOTION_LAYOUT.rows*48;const context=mask.getContext('2d');
-      if(!context){texture.dispose();return;}context.drawImage(image,0,0,mask.width,mask.height);const rgba=context.getImageData(0,0,mask.width,mask.height).data,alpha=new Uint8ClampedArray(mask.width*mask.height);for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
-      // Upload while the home dog is still available. The first step should
-      // never have to send a whole motion sheet to the GPU.
-      renderer.initTexture(texture);atlas={texture,alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
-      setMotionReady(true);
-    },undefined,()=>{/* Optional movement never replaces the approved base dog. */}),1200);
+    const atlasTimer=window.setTimeout(()=>{
+      void loadMotionAtlas(artName,renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,readMotionImage).then(image=>{
+        if(disposed)return;
+        const mask=document.createElement('canvas');mask.width=MOTION_LAYOUT.columns*48;mask.height=MOTION_LAYOUT.rows*48;
+        const context=mask.getContext('2d');if(!context)return;
+        context.drawImage(image,0,0,mask.width,mask.height);
+        const rgba=context.getImageData(0,0,mask.width,mask.height).data,alpha=new Uint8ClampedArray(mask.width*mask.height);
+        for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];
+        const texture=new THREE.Texture(image);
+        texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
+        // Upload before the first step so walking never waits on the GPU transfer.
+        renderer.initTexture(texture);atlas={texture,alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
+        setMotionReady(true);
+      }).catch(()=>{/* The base dog and care poses still work if both sheets fail. */});
+    },1200);
     let optionalPoseTimer=0;
     const loadPose=(key:ArtPose)=>{
       const source=key==='stand'?url:url.replace('.webp',`-${key}.webp`);
@@ -593,7 +600,7 @@ function IllustratedStage(props: Props & {url:string}) {
     };
     renderer.compile(scene,camera);
     frame=requestAnimationFrame(animate);
-    return()=>{disposed=true;clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();outgoingMaterial.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
+    return()=>{disposed=true;motionRequests.abort();clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();outgoingMaterial.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
   },[dog.id,url,failed]);
 
   if(failed||!url)return <>{fallback}</>;
