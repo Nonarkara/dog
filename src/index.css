@@ -601,7 +601,7 @@
 .illustration-bowl { position:absolute;left:35%;bottom:14%;pointer-events:none; }
 .illustration-mess { position:absolute;bottom:9%;padding:4px;min-height:36px; }
 
-.illustration-ball { position:absolute;left:calc(50% - 10px);top:20%;width:22px;height:22px;border-radius:50%;background:#f59e0b;border:2px solid #503a21;pointer-events:none; }
+.illustration-ball { position:absolute;left:calc(50% - 10px);top:20%;width:22px;height:22px;border-radius:50%;background:#c8d36a;border:1px solid #727b3b;pointer-events:none;overflow:hidden;z-index:3; }
 .illustration-ball--left { animation:catch-left 700ms ease-out both; }
 .illustration-ball--right { animation:catch-right 700ms ease-out both; }
 @keyframes catch-left { 0%{transform:translate(0,-20px)} 50%{transform:translate(-35px,-40px)} 100%{transform:translate(-80px,22px)} }
@@ -647,7 +647,6 @@
 .treat-game {position:absolute;inset:8px;z-index:12;pointer-events:none;color:var(--text-main);}
 .treat-heading {display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--bg-surface);border:1px solid var(--border-dim);padding:2px 4px 2px 8px;font-size:11px;pointer-events:auto;}
 .treat-heading button {min-height:32px;min-width:32px;padding:4px;}
-.treat-instruction {font-size:12px;text-align:center;margin-top:4px;color:var(--text-main);}
 .treat-cups {position:absolute;bottom:0;left:50%;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto;}
 .cockpit .treat-cup {position:relative;width:64px;height:76px;padding:0;background:transparent;border:0;color:var(--text-main);}
 .cockpit .treat-cup:disabled {opacity:1;cursor:default;}
@@ -817,8 +816,8 @@ html {font-synthesis:none;}
 .cockpit-workspace--park>.region-commons {flex:1;}
 .park-body {overflow:hidden;}
 .park-world {flex:1 1 0%;min-height:60dvh;background:var(--stage-ground);}
-.park-camera {position:absolute;right:8px;top:44px;display:flex;flex-direction:column;gap:6px;}
-.park-camera button {display:grid;place-items:center;width:44px;height:44px;background:var(--bg-surface);border:1px solid var(--border-strong);}
+.park-camera {position:absolute;right:8px;top:auto;bottom:8px;display:flex;flex-direction:row;gap:4px;}
+.park-camera button {display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;background:var(--bg-surface);border:1px solid var(--border-strong);}
 .park-camera button:disabled {opacity:.4;}
 .park-selected {position:absolute;left:6px;right:6px;bottom:6px;inset-block-start:auto;width:auto;padding:4px 6px;}
 .park-drawers {display:flex;align-items:center;gap:8px;flex:none;padding:4px 8px;}
@@ -849,7 +848,6 @@ html {font-synthesis:none;}
 /* The circular ball is an explicit exception to the planar base rule. */
 @layer base {.cockpit .illustration-ball {border-radius:50%!important;}}
 /* A tennis ball is felt and a curved white seam, not an orange dot. */
-.illustration-ball {background:#c8d36a;border:1px solid #727b3b;overflow:hidden;z-index:3;}
 .illustration-ball::before,.illustration-ball::after {content:'';position:absolute;top:-3px;width:12px;height:26px;border:2px solid #fff8e5;border-radius:50%;}
 .illustration-ball::before {left:-9px;}.illustration-ball::after {right:-9px;}
 .fetch-first {display:flex;align-items:center;gap:6px;padding:3px 6px;flex-wrap:wrap;font-size:14px;}
@@ -992,8 +990,6 @@ html {font-synthesis:none;}
 .park-loading {position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none;}
 .region-commons>.panel-head {min-height:32px;padding:2px 8px;}
 .region-commons>.panel-head :is(button,label) {min-height:28px;}
-.park-camera {top:8px;right:8px;gap:4px;flex-direction:row;}
-.park-camera button {width:36px;height:36px;min-width:36px;min-height:36px;}
 .park-world {min-height:0;flex:1 1 0%;}
 .park-drawers {gap:6px;padding:3px 6px;min-height:38px;}
 .park-drawers button {min-height:32px;padding:2px 4px;}
@@ -1018,7 +1014,6 @@ html {font-synthesis:none;}
 .illustrated-park {z-index:0;isolation:isolate;}
 .park-camera {z-index:3;}
 .park-world>.absolute:has(.text-center) {z-index:4;}
-.park-camera {top:auto;bottom:8px;}
 .illustrated-park>canvas {cursor:pointer;}
 .park-clear-confirm {display:flex;align-items:center;gap:8px;flex:none;padding:3px 6px;font-size:14px;}
 .park-clear-confirm>span {flex:1;}.park-clear-confirm button {min-height:32px;}
@@ -1204,7 +1199,6 @@ html {font-synthesis:none;}
 .care-meter-value {position:relative;}
 .care-delta {font-size:13px;color:var(--accent);animation:delta-rise 1.6s ease-out forwards;}
 .care-delta[data-up=false] {color:var(--danger,#b4232c);}
-@keyframes delta-rise {0% {opacity:0;transform:translateY(4px);} 15% {opacity:1;transform:none;} 75% {opacity:1;} 100% {opacity:0;transform:translateY(-6px);}}
 @media (prefers-reduced-motion:reduce){.care-delta {animation:none;}}
 /* Each care action names the meters it moved, over the dog. */
 @keyframes delta-rise {0% {opacity:0;transform:translateY(6px);} 12% {opacity:1;transform:none;} 78% {opacity:1;} 100% {opacity:0;transform:translateY(-8px);}}
