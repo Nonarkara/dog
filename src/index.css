@@ -1033,8 +1033,17 @@ html {font-synthesis:none;}
 /* Camera tools share the existing park footer, leaving every dog unobstructed. */
 .park-drawers .park-camera {position:static;flex:none;align-items:center;}
 .park-drawers>button {flex:none;white-space:nowrap;}
-@media(max-width:479px){.park-dogs-word{display:none;}}
-@media(max-width:339px){.park-drawers{gap:3px;padding-inline:4px;}.park-drawers .park-camera button{width:32px;min-width:32px;height:32px;min-height:32px;}.park-selected-inline>span{display:none;}.park-selected-inline{gap:0;}}
+
+/* Phone controls fit the rail even when both selected-dog actions are present. */
+@media(max-width:767px) {
+ .park-drawers {flex-wrap:wrap;gap:2px;padding-inline:2px;}
+ .park-drawers :is(.park-dogs-word,.park-roster-chevron,.park-selected-inline>span,.park-invite>span) {display:none;}
+ .park-drawers :is(.park-camera,.park-selected-inline) {gap:0;flex:0 0 auto;}
+ .park-drawers :is(.park-camera,.park-selected-inline) button,
+ .park-drawers :is(.park-invite,button[aria-controls="park-chat"]) {justify-content:center;width:32px;min-width:32px;height:32px;min-height:32px;padding:2px;}
+ .park-drawers button[aria-controls="park-roster"] {gap:2px;}
+ .park-drawers .park-camera {margin-inline-start:auto;}
+}
 
 /* Keep recovery at the point of ownership, without another panel. */
 .growth-backup {display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:none;min-height:32px;padding:2px 6px;color:inherit;background:transparent;border:1px solid var(--border-dim);cursor:pointer;font:inherit;}
@@ -1350,7 +1359,7 @@ html {font-synthesis:none;}
 .companion-toggle[aria-pressed=true]{color:var(--accent);background:var(--bg-surface);}
 .cockpit--companion .cockpit-workspace:not(.cockpit-workspace--park){display:flex!important;flex-direction:column;}
 .cockpit--companion .region-stage{flex:1;min-height:0;width:100%;}
-.park-cleanup{position:absolute;z-index:4;transform:translate(-50%,-25%);width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;}
+.park-cleanup{position:absolute;z-index:4;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;}
 .park-cleanup[hidden]{display:none;}
 .park-cleanup:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
@@ -1390,7 +1399,6 @@ html {font-synthesis:none;}
 .care-console>.care-body>.care-extras{height:auto;flex:none;border:0;border-top:1px solid var(--border-dim);}
 .care-console .care-extras .panel-head{padding-inline:0;}
 .care-pantry-toggle{min-width:28px;min-height:28px;padding:4px;}
-@media(max-width:339px){.park-drawers{flex-wrap:wrap;}.park-drawers .park-camera{margin-left:auto;}.park-selected-inline{min-width:0;}}
 .pantry-guide{font-size:13px;line-height:1.35;}.pantry-guide summary{cursor:pointer;min-height:24px;}.pantry-guide p{padding-block:4px;}
 /* Keep the command cluster on one compact row across every phone width. */
 .cockpit>header>div{height:auto;min-height:44px;flex-wrap:wrap;row-gap:0;}
@@ -1410,11 +1418,6 @@ html {font-synthesis:none;}
  .cockpit>header>div{gap:3px;padding-inline:5px;}
  .app-brand{font-size:12px;}
  .cockpit>header [aria-controls="dog-switcher"]{padding-inline:4px;gap:2px;font-size:12px;max-width:96px;}
-}
-@media(max-width:339px){
- .park-drawers{flex-wrap:nowrap;gap:2px;padding-inline:2px;}
- .park-drawers>button:nth-of-type(2)>span{display:none;}
- .park-selected-inline>button{width:32px;min-width:32px;}
 }
 /* One task header, one meter row: a short-phone pantry cannot become a second hero. */
 .care-console--extras>.panel-head{display:none;}

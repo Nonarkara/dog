@@ -1047,9 +1047,9 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
         {clearPending&&<div className="park-clear-confirm" role="group" aria-label="Confirm clearing visitors"><span>Let {visitors.length} visitor{visitors.length===1?'':'s'} leave?</span><button type="button" className="btn-quiet" onClick={()=>{clearVisitors();setClearPending(false);}}>Clear visitors</button><button type="button" className="btn-quiet" onClick={()=>setClearPending(false)}>Keep them</button></div>}
         <div className="park-drawers" role="group" aria-label="Park details">
 
-          <button type="button" aria-label={`${sceneCount} dogs`} aria-expanded={drawer==='dogs'} aria-controls="park-roster" onClick={()=>setDrawer(drawer==='dogs'?null:'dogs')}><Users size={18}/><span>{sceneCount}<span className="park-dogs-word"> dogs</span></span><ChevronDown size={14}/></button>
+          <button type="button" aria-label={`${sceneCount} dogs`} aria-expanded={drawer==='dogs'} aria-controls="park-roster" onClick={()=>setDrawer(drawer==='dogs'?null:'dogs')}><Users size={18}/><span>{sceneCount}<span className="park-dogs-word"> dogs</span></span><ChevronDown className="park-roster-chevron" size={14}/></button>
           <div className="park-selected-inline">{selectedRow&&<><span>{selectedRow.name}</span><button type="button" aria-label={`Pet ${selectedRow.name}`} title={`Pet ${selectedRow.name}`} onClick={()=>sceneApiRef.current?.pet(selectedRow.id)}><HandHeart size={20}/></button>{!petState?.sleep.asleep&&!petState?.sick&&<button type="button" aria-label={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} title={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} onClick={()=>{socialRef.current?.();sceneApiRef.current?.play?.(selectedRow.id===myDogRowId?undefined:selectedRow.id);}}><Volleyball size={20}/></button>}</>}</div>
-          {!portalPlay&&<button type="button" className={liveRoom?'park-live-on':''} aria-expanded={drawer==='live'} aria-controls="park-live" aria-label={liveRoom?'Live park':'Invite a friend to this park'} onClick={invite} title={liveRoom?'Live park':'Invite a friend to this park'}><Link2 size={18}/><span>{liveRoom?(live.status==='live'?`Live · ${friendCount+1}`:'Connecting…'):'Invite'}</span></button>}
+          {!portalPlay&&<button type="button" className={liveRoom?'park-invite park-live-on':'park-invite'} aria-expanded={drawer==='live'} aria-controls="park-live" aria-label={liveRoom?'Live park':'Invite a friend to this park'} onClick={invite} title={liveRoom?'Live park':'Invite a friend to this park'}><Link2 size={18}/><span>{liveRoom?(live.status==='live'?`Live · ${friendCount+1}`:'Connecting…'):'Invite'}</span></button>}
           <div className="park-camera" role="group" aria-label="Park camera">
             <button type="button" aria-label="Zoom in" disabled={zoom>=1.5} onClick={()=>changeZoom(zoomRef.current*1.2)}><ZoomIn size={20}/></button>
             <button type="button" aria-label="Zoom out" disabled={zoom<=.85} onClick={()=>changeZoom(zoomRef.current/1.2)}><ZoomOut size={20}/></button>
@@ -1116,7 +1116,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
         {/* ---- 3. THE NOTE ------------------------------------------------
             What the import did, said once, in the panel, in a line. Nothing
             pops over the reader. */}
-        {petState?.away&&<p className="park-live-note" role="status">{myDog.name} is here, wary. A few gentle pets bring your dog home.</p>}
+        {petState?.away&&<p className="park-live-note" role="status">{myDog.name} is wary. Try a gentle pet.</p>}
         {liveNote&&!watching&&<p className="park-live-note" role="status">{liveNote}</p>}
         {note && (
           <div

@@ -58,16 +58,7 @@ export function IllustratedPark(props:Props){
   const unit=Math.min(1.35,Math.max(1,host.clientWidth/600));
   host.insertAdjacentHTML('beforeend',parkScenery());const scenery=host.querySelector<SVGSVGElement>('svg')!;
   const landmarks=scenery.querySelector<SVGGElement>('.park-landmarks')!;landmarks.setAttribute('transform',`scale(${unit})`);
-  // The dog's NAME lives in the layer above the canvas; his shadow lives
-  // below it.
-  //
-  // The labels used to be children of the scenery, and the scenery is
-  // painted UNDER the WebGL canvas — so any dog standing in front of a
-  // name painted over it. A neighbour's head cut the first letter off
-  // "Expo", and a prop's beam cut through "Hachiku". A name is how you know
-  // who is in the park; it cannot be something the dog in front of you
-  // hides. The shadow and the paw prints stay where they were, because a
-  // shadow belongs UNDER the dog.
+  // Paw prints and shadows stay below the dogs. Names use the overlay.
   const labels=document.createElementNS(NS,'g');labels.setAttribute('class','park-dog-ground');scenery.append(labels);
   let renderer:THREE.WebGLRenderer;
   try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{scenery.remove();setReady(true);latest.current.onError('The illustrated park needs WebGL. The dog list and visitor tools still work.');return;}
@@ -83,6 +74,8 @@ export function IllustratedPark(props:Props){
   const names=document.createElementNS(NS,'g');names.setAttribute('class','park-dog-labels');overlay.append(names);
   const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.dataset.renderer='illustrated-park';
   let messSite:{x:number;y:number;count:number}|null=null;
+  type Box={left:number;right:number;top:number;bottom:number};
+  const overlaps=(a:Box,b:Box)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
   const cleanup=document.createElement('button');cleanup.type='button';cleanup.className='park-cleanup';cleanup.setAttribute('aria-label','Clean up after your dog');cleanup.title='Clean up after your dog';cleanup.hidden=true;cleanup.innerHTML='<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M13 33q-9-5 0-11q-1-7 8-9q6-3 3-8q15 6 9 15q13 4 7 12q9 8-3 10H12q-14-2-5-9Z" fill="#a77a4a" stroke="#614c37" stroke-width="2"/><path d="M15 23h16M12 33h24" fill="none" stroke="#614c37" stroke-width="2"/></svg>';cleanup.querySelectorAll('path').forEach(path=>path.classList.add('park-poop'));cleanup.querySelector('svg')!.insertAdjacentHTML('beforeend','<path class="park-pee" d="M7 30Q3 23 15 24Q11 13 25 18Q40 11 38 23Q51 26 39 35Q19 43 7 30Z" fill="#dfc577" stroke="#9b7a36" stroke-width="2"/>');cleanup.onclick=()=>latest.current.onClean?.();host.append(cleanup);
 
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-200,200,300,-300,.1,50);camera.position.z=10;
@@ -115,7 +108,7 @@ export function IllustratedPark(props:Props){
   const spawn=(id:string,name:string,artId:string,source:string,x:number,y:number,own=false)=>{
    if(actors.has(id))return;const material=new THREE.ShaderMaterial({vertexShader:PARK_VERTEX,fragmentShader:PARK_FRAGMENT,uniforms:uniformsFor(artId),transparent:true,depthTest:false,depthWrite:false});const mesh=new THREE.Mesh(geometry,material);scene.add(mesh);
    const shadow=document.createElementNS(NS,'ellipse');shadow.setAttribute('class','park-contact-shadow');labels.append(shadow);
-   const label=document.createElementNS(NS,'text');label.textContent=name;label.setAttribute('text-anchor','middle');names.append(label);
+   const label=document.createElementNS(NS,'text');label.textContent=name;label.setAttribute('text-anchor','middle');label.setAttribute('font-size',String(14*unit));names.append(label);
    const heart=document.createElementNS(NS,'path');heart.setAttribute('d','M0 4C-18-8-11-19 0-11C11-19 18-8 0 4Z');heart.setAttribute('class','park-pet-heart');names.append(heart);
    const contacts=Array.from({length:4},()=>{const dot=document.createElementNS(NS,'ellipse');dot.setAttribute('class','park-contact-shadow');dot.setAttribute('rx',String(4*unit));dot.setAttribute('ry',String(1.6*unit));labels.append(dot);return dot;});
    const motionFile=source===publicFile(`dogs/${FILES[artId]}.webp`)?FILES[artId] as MotionArtName:null;
@@ -136,6 +129,8 @@ export function IllustratedPark(props:Props){
   const spawnNeighbor=(dog:MetaverseNeighborDog)=>{const known=dog.artId??(dog.id.startsWith('pack-')?dog.id.slice(5):''),file=FILES[known],i=actors.size-1,p=positions[i%positions.length];spawn(dog.id,dog.name,known||'expo-2021',file?publicFile(`dogs/${file}.webp`):visitorArt(dog),p[0]+Math.floor(i/positions.length)*35,p[1]);
    const a=actors.get(dog.id);if(a&&dog.remote){a.remote=true;a.grown=dog.grown??1;a.bubble=hungerBubble();}};
   props.neighbors.forEach(spawnNeighbor);
+  const labelMetrics=new WeakMap<SVGTextElement,DOMRect>();
+  void document.fonts.ready.then(()=>{if(!disposed)for(const a of actors.values())labelMetrics.delete(a.label);});
   const removeNeighbor=(id:string)=>{const a=actors.get(id);if(!a||a.own)return;scene.remove(a.mesh);a.mesh.material.dispose();a.label.remove();a.shadow.remove();a.heart.remove();a.bubble?.remove();a.contacts.forEach(dot=>dot.remove());actors.delete(id);};
   const steer=(id:string,i:LiveIntent)=>{const a=actors.get(id);if(!a||!a.remote)return;a.tx=i.x*unit;a.ty=i.y*unit;a.mode=i.mode;a.partner=null;a.then=null;a.remoteAsleep=i.asleep;a.remoteHungry=i.hungry;
    // A dog seen for the first time appears where it already is, not at a default spot.
@@ -363,7 +358,6 @@ export function IllustratedPark(props:Props){
     }
     if(a.own){const pawsJson=JSON.stringify(a.contacts.map(dot=>[Number(dot.getAttribute('cx')),Number(dot.getAttribute('cy')),dot.getAttribute('opacity')==='.18']));if(pawsJson!==lastPawsJson){lastPawsJson=pawsJson;canvas.dataset.paws=pawsJson;}canvas.dataset.gaitBlend=String(a.blend);}
     attr(a.shadow,'cx',String(a.x));attr(a.shadow,'cy',String(a.y+2));attr(a.shadow,'rx',String(a.w*.33));attr(a.shadow,'ry',String(6*unit*perspective));attr(a.shadow,'opacity',on&&a.raster?'0':(a.raster?'.12':'0'));
-    attr(a.label,'x',String(a.x));attr(a.label,'y',String(a.y+17*unit*perspective));attr(a.label,'font-size',String((perspective<.96?13:14)*unit));attr(a.label,'opacity',a.raster?'1':'0');
     attr(a.heart,'transform',`translate(${a.x} ${a.y-a.h-14*perspective-(reduced.matches?0:(2200-Math.max(0,a.petUntil-now))*.014)}) scale(${unit*perspective})`);attr(a.heart,'opacity',petting?'1':'0');
     if(a.bubble){attr(a.bubble,'transform',`translate(${a.x+a.w*.3} ${a.y-a.h-30*unit*perspective}) scale(${unit*perspective})`);attr(a.bubble,'opacity',(a.remote?a.remoteHungry&&!a.remoteAsleep:hungry()&&!resting)&&a.raster?'1':'0');}
    }
@@ -391,6 +385,8 @@ export function IllustratedPark(props:Props){
      const slow=reduced.matches?1:1-Math.exp(-dt*.7);ambientZoom+=(fit-ambientZoom)*slow;zoom=ambientZoom;cx+=((minX+maxX)/2-cx)*slow;cy+=((minY+maxY)/2-cy)*slow;}
    }else{
    ambientZoom=zoom;
+   // Keep the opening pack framed in rails narrower than the 390px phone layout.
+   zoom*=Math.min(1,width/380);
    zoom=Math.min(zoom,Math.max(.85,(height-72)/Math.max(1,target.h)));
    const halfView=height/(2*zoom),wantedY=Math.max(target.y-halfView+45/zoom,Math.min(target.y-65*unit,target.y-target.h+halfView-18/zoom));
    const ease=reduced.matches?1:1-Math.exp(-dt*6);cx+=(target.x-cx)*ease;cy+=(wantedY-cy)*ease;
@@ -399,9 +395,55 @@ export function IllustratedPark(props:Props){
    let visible=0;for(const a of actors.values())if(a.raster){const x=(a.x-cx)*zoom+width/2,y=(a.y-a.h/2-cy)*zoom+height/2;if(x>a.w*zoom*.3&&x<width-a.w*zoom*.3&&y>a.h*zoom*.25&&y<height-a.h*zoom*.25)visible++;}
    const near=[...actors.values()].find(a=>!a.own&&a.raster&&Math.hypot(a.x-own.x,a.y-own.y)<86*unit);
    if(near&&!resting&&now-lastSocial>30000){lastSocial=now;near.sniffUntil=own.sniffUntil=now+2200;near.facing=own.x>near.x?-1:1;own.facing=near.x>own.x?-1:1;p.onSocialize();}
+   // Reserve space for ground actions first, then the selected dog's name.
+   // Work in world units so these tests follow the same camera as the artwork.
+   const left=cx-width/(2*zoom),right=cx+width/(2*zoom);
+   const top=cy-height/(2*zoom),bottom=cy+height/(2*zoom);
+   const occupied:Box[]=[];
+   for(const a of actors.values())if(a.raster&&a.w>0){
+    occupied.push({left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y});
+   }
+   const clear=(box:Box)=>box.left>=left&&box.right<=right&&box.top>=top&&box.bottom<=bottom&&
+     !occupied.some(other=>overlaps(box,other));
    const mess=(p.petState?.poopCount??0)+(p.petState?.life?.peeCount??0);
-   if(mess&&(!messSite||mess>messSite.count))messSite={x:own.x+own.w*.35,y:own.y,count:mess};if(!mess)messSite=null;
-   cleanup.dataset.kind=(p.petState?.poopCount??0)>0?'poop':'pee';cleanup.hidden=!mess||!p.onClean;if(messSite){cleanup.style.left=`${(messSite.x-cx)*zoom+width/2}px`;cleanup.style.top=`${(messSite.y-cy)*zoom+height/2}px`;}
+   if(mess&&(!messSite||mess>messSite.count))messSite={x:own.x+own.w*.5,y:own.y+28*unit,count:mess};
+   if(!mess)messSite=null;
+   let marker:Box|undefined;
+   if(messSite&&p.onClean){
+    const radius=22/zoom,spacing=50/zoom;
+    const {x,y}=messSite;
+    const candidates=[[x,y],[x+spacing,y],[x-spacing,y],[x,y+spacing],[x,y+spacing*2],
+      [right-radius-4,bottom-radius-4],[left+radius+4,bottom-radius-4]];
+    for(const [mx,my] of candidates){
+     const box={left:mx-radius,right:mx+radius,top:my-radius,bottom:my+radius};
+     if(!clear(box))continue;
+     marker=box;
+     cleanup.style.left=`${(mx-left)*zoom}px`;
+     cleanup.style.top=`${(my-top)*zoom}px`;
+     occupied.push(box);
+     break;
+    }
+   }
+   cleanup.dataset.kind=(p.petState?.poopCount??0)>0?'poop':'pee';cleanup.hidden=!marker;
+   for(const a of [target,...actors.values()].filter((a,index)=>index===0||a!==target)){
+    if(!a.raster){attr(a.label,'opacity','0');continue;}
+    let metrics=labelMetrics.get(a.label);
+    if(!metrics){
+     const bounds=a.label.getBBox();
+     metrics=new DOMRect(bounds.x-Number(a.label.getAttribute('x')),bounds.y-Number(a.label.getAttribute('y')),bounds.width,bounds.height);
+     labelMetrics.set(a.label,metrics);
+    }
+    const below=a.y+17*unit;
+    const above=a.y-a.h-metrics.bottom-6*unit;
+    let placed=false;
+    for(const baseline of [below,above]){
+     const box={left:a.x+metrics.x-3,right:a.x+metrics.right+3,top:baseline+metrics.top-2,bottom:baseline+metrics.bottom+2};
+     if(!clear(box))continue;
+     attr(a.label,'x',String(a.x));attr(a.label,'y',String(baseline));
+     occupied.push(box);placed=true;break;
+    }
+    attr(a.label,'opacity',placed?'1':'0');
+   }
 
    renderer.render(scene,camera);canvas.dataset.frames=String(++frames);canvas.dataset.motionReady=String(own.motionFrames.length===MOTION_LAYOUT.frames);canvas.dataset.motionFrame=String(own.motionFrame);canvas.dataset.heading=String(own.heading);canvas.dataset.stride=String(own.stride);canvas.dataset.speed=String(own.speed);canvas.dataset.contacts=String(own.contacts.filter(c=>c.getAttribute('opacity')==='.18').length);canvas.dataset.focusX=String((target.x-cx)*zoom+width/2);canvas.dataset.focusY=String((target.y-target.h/2-cy)*zoom+height/2);canvas.dataset.focusWidth=String(target.w*zoom);canvas.dataset.focusHeight=String(target.h*zoom);canvas.dataset.zoom=zoom.toFixed(3);canvas.dataset.dogX=String((own.x-cx)*zoom+width/2);canvas.dataset.dogY=String((own.y-own.h/2-cy)*zoom+height/2);canvas.dataset.dogWidth=String(own.w*zoom);canvas.dataset.dogHeight=String(own.h*zoom);canvas.dataset.dogWorldX=String(own.x);canvas.dataset.dogWorldY=String(own.y);canvas.dataset.visibleDogs=String(visible);canvas.dataset.artPose=own.pose;canvas.dataset.artSource=own.mesh.material.uniforms.art.value?.userData.asset||'';canvas.dataset.dogCount=String(actors.size);canvas.dataset.smallestDogWidth=String(Math.min(...[...actors.values()].map(a=>a.w*zoom)));if(frames%10===0)canvas.dataset.dogBoxes=JSON.stringify([...actors.values()].filter(a=>a.raster).map(a=>({id:a.id,x:Math.round((a.x-cx)*zoom+width/2),y:Math.round((a.y-cy)*zoom+height/2),w:Math.round(a.w*zoom),h:Math.round(a.h*zoom),pet:now<a.petUntil})));canvas.dataset.petDog=focus;canvas.dataset.lastPet=String(lastPet);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.ownCanopy=String(own.onCanopy??'');
   };frame=requestAnimationFrame(animate);
