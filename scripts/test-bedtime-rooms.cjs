@@ -82,7 +82,20 @@ const dog = 'expo-2021';
     await history();
     assert.equal(await home.inputValue(),'farm');
     assert.equal((await saved()).game.coins,50);
-    console.log('PASS queued bedtime edits, saved preferences, room cancellation, purchase, free return and insufficient coins');
+    await page.keyboard.press('Escape');
+
+    await page.setViewportSize({width:320,height:667});
+    await page.getByRole('button',{name:'Open food pantry'}).click();
+    await page.evaluate(()=>document.fonts.ready);
+    const pantry=page.getByRole('region',{name:'Food pantry',exact:true});
+    const stage=await page.locator('.region-stage').boundingBox();
+    const serve=await pantry.getByRole('button',{name:'Serve a meal'}).boundingBox();
+    assert(stage.height>=667/2,'The short-phone pantry leaves at least half the screen to the dog');
+    assert(serve.y>=stage.y+stage.height&&serve.y+serve.height<=667,'Serve stays reachable below the dog');
+    assert.equal(await pantry.locator('[data-next-room]').isVisible(),false);
+    await pantry.getByText('Food & rewards',{exact:true}).click();
+    assert(await pantry.locator('[data-next-room]').isVisible());
+    console.log('PASS queued bedtime edits, saved preferences, room cancellation, purchase, free return, insufficient coins and short-phone pantry');
   } finally {
     await browser.close();
   }

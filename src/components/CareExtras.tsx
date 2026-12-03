@@ -16,9 +16,11 @@ export function CareExtras({kind,dog,state,busy,onClose,onBuy,onFeed,onBed,onPre
   <div className="panel-body care-extras-body">
   {kind==='food'?<>
    <p className="pantry-balance"><Coins size={18}/><span>{Math.floor(g.coins)} paw coins</span><ShoppingBag size={18}/><span>{g.portions} meals</span></p>
-   {(()=>{const next=HOMES.filter(h=>!ownsHome(state,h.id)).sort((a,b)=>HOME_PRICES[a.id]-HOME_PRICES[b.id])[0];return next?<p className="pantry-room" data-next-room>Saving for a room: {next.label} · {HOME_PRICES[next.id]} coins. Move in from History &amp; details.</p>:null;})()}
    <div className="care-extra-actions"><button className="btn-quiet" disabled={busy||g.coins<6} onClick={onBuy}><ShoppingBag size={18}/>3 meals · 6 coins</button><button className="btn-accent" disabled={busy||state.needs.hunger>=85||g.portions<1&&state.needs.hunger>=35} onClick={onFeed}><Utensils size={18}/>Serve a meal</button></div>
-   <details className="pantry-guide"><summary>Food &amp; rewards</summary><p>A minute of active time together earns 3 coins. Food is cheap on purpose; coins are for the rooms, each bought once and kept. Starter food and an emergency bowl keep basic care within reach. Keep regular meals; use tiny training rewards within the daily allowance.</p></details>
+   <details className="pantry-guide"><summary>Food &amp; rewards</summary>
+    <p>A minute of active time together earns 3 coins. Food is cheap on purpose; coins are for the rooms, each bought once and kept. Starter food and an emergency bowl keep basic care within reach. Keep regular meals; use tiny training rewards within the daily allowance.</p>
+    {(()=>{const next=HOMES.filter(h=>!ownsHome(state,h.id)).sort((a,b)=>HOME_PRICES[a.id]-HOME_PRICES[b.id])[0];return next?<p className="pantry-room" data-next-room>Saving for a room: {next.label} · {HOME_PRICES[next.id]} coins. Move in from History &amp; details.</p>:null;})()}
+   </details>
   </>:<>
    <div className="care-extra-actions"><button className="btn-accent" disabled={busy||state.sleep.asleep} onClick={onBed}><Moon size={18}/>Tuck {dog.name} in</button><label>Usual wake time <input type="time" min="04:00" max="10:00" value={time} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);if(Number.isFinite(h)&&Number.isFinite(m))onPreference({wakeMinute:h*60+m});}}/></label>
     <label>Bedtime <select aria-label="Bedtime" value={g.bedMinute} disabled={busy} onChange={e=>onPreference({bedMinute:Number(e.target.value)})}>{BEDTIMES.map(m=><option key={m} value={m}>{clock(m)}</option>)}</select></label></div>

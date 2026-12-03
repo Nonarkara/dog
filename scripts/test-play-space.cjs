@@ -10,7 +10,10 @@ try{
  assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),844);await shot('entry390');
  await p.getByRole('link',{name:/Play Meet/}).click();await ready();assert.match(await p.title(),/Tama-Dog-Chi/);
  for(const[w,h]of[[390,844],[390,667],[1024,768],[1440,900]]){
-  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(300);
+  await p.setViewportSize({width:w,height:h});
+  await p.waitForFunction(({w,h})=>innerWidth===w&&innerHeight===h&&
+    !!document.querySelector('.cockpit-workspace--wide')===(w>=1024&&h>=600),{w,h});
+  await p.evaluate(()=>document.fonts.ready);
   const m=await p.evaluate(()=>{const stage=document.querySelector('.region-stage').getBoundingClientRect(),care=document.querySelector('.care-console').getBoundingClientRect(),body=document.querySelector('.care-console>.care-body');return {w:innerWidth,h:innerHeight,stage:{x:stage.x,w:stage.width,h:stage.height},care:care.height,careClip:body.scrollHeight>body.clientHeight+1,pageW:document.documentElement.scrollWidth,pageH:document.documentElement.scrollHeight,font:getComputedStyle(document.body).fontFamily};});
   assert.equal(m.pageW,w);assert.equal(m.pageH,h);assert(!m.careClip);assert(m.care<190,`Care console must be compact: ${m.care}`);assert(m.stage.h>=h*.48||m.stage.w>=w*.48);report.push(m);await shot(`home${w}x${h}`);
  }

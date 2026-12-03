@@ -37,18 +37,30 @@ const out=process.env.DOG_EVIDENCE||'/tmp/dog-park-perspective';fs.mkdirSync(out
   // 3. Watch mode zooms out to fit the pack, so dogs draw under a finger's width there.
   //    A tap just outside such a dog's drawing, but inside 120 px of it, still pets it.
   await p.close();
-  const q=await b.newPage({viewport:{width:390,height:844}});q.setDefaultTimeout(60000);q.on('pageerror',e=>errors.push(e.message));
+  const q=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});q.setDefaultTimeout(60000);q.on('pageerror',e=>errors.push(e.message));
   await q.goto(base+'/?mode=play');await q.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
   await q.getByRole('button',{name:'Open Commons park'}).click();
   await q.waitForFunction(()=>JSON.parse(document.querySelector('.park-world canvas')?.dataset.dogBoxes||'[]').length>=4);
   await q.getByRole('button',{name:'Watch the park full screen'}).click();
-  await q.waitForFunction(()=>JSON.parse(document.querySelector('.park-world canvas')?.dataset.dogBoxes||'[]').some(o=>o.w<100),null,{timeout:20000});
-  await q.waitForTimeout(1500);
+  const exit=q.getByRole('button',{name:'Stop watching'});
+  await q.waitForSelector('.park-world--idle');
+  await q.keyboard.press('Tab');
+  await exit.focus();
+  assert.equal(await exit.evaluate(el=>getComputedStyle(el).opacity),'1','Keyboard focus reveals the idle exit');
+  const spot=await q.waitForFunction(()=>{
+    const canvas=document.querySelector('.park-world canvas');
+    const dogs=JSON.parse(canvas?.dataset.dogBoxes||'[]');
+    for(const o of dogs){
+      if(o.w<24||o.w>=116)continue;
+      for(const side of [-1,1]){
+        const x=o.x+side*(o.w/2+60)/2,y=o.y-o.h*.4;
+        if(x<12||y<12||x>canvas.clientWidth-12||y>canvas.clientHeight-12)continue;
+        if(dogs.every(d=>d===o||Math.abs(x-d.x)>Math.max(60,d.w/2)+6||y>d.y+12||y<d.y-Math.max(d.h,120)-6))return {o,x,y};
+      }
+    }
+  },null,{timeout:20000});
   rect=await q.locator('.park-world canvas').boundingBox();
-  {const d=await q.locator('.park-world canvas').evaluate(c=>JSON.parse(c.dataset.dogBoxes||'[]')),spot=o=>{const x=o.x+o.w/2+Math.min(14,(120-o.w)/2-4),y=o.y-Math.max(8,o.h*.4);return {o,x,y};};
-   // the tap lands outside this dog's drawing and clear of every other dog's drawing
-   const t=d.filter(o=>o.w<100&&o.w>=24).map(spot).find(t=>d.every(q=>q===t.o||Math.abs(t.x-q.x)>q.w/2+12||t.y>q.y+12||t.y<q.y-q.h-12));
-   assert(t,'watch mode leaves a dog drawn under 100 px with open lawn beside it');
+  {const t=await spot.jsonValue();
    const small=t.o,x=t.x,y=t.y;
    assert(Math.abs(x-small.x)>small.w/2&&Math.abs(x-small.x)<60,'the tap is outside the drawing, inside the 120 px box');
    await q.mouse.click(rect.x+x,rect.y+y);
