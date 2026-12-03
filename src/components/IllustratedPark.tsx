@@ -75,6 +75,10 @@ export function IllustratedPark(props:Props){
   const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.dataset.renderer='illustrated-park';
   let messSite:{x:number;y:number;count:number}|null=null;
   type Box={left:number;right:number;top:number;bottom:number};
+  // Keep annotations clear of the signboard, hoop and bowl.
+  const furniture=PARK_FOREGROUND_PROPS.filter(prop=>['sign','hoop','bowl'].includes(prop.id)).map(prop=>({
+   left:prop.left*unit,right:prop.right*unit,top:prop.topY*unit,bottom:(prop.id==='sign'?prop.topY+26:prop.groundY)*unit,
+  }));
   const overlaps=(a:Box,b:Box)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
   const cleanup=document.createElement('button');cleanup.type='button';cleanup.className='park-cleanup';cleanup.setAttribute('aria-label','Clean up after your dog');cleanup.title='Clean up after your dog';cleanup.hidden=true;cleanup.innerHTML='<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M13 33q-9-5 0-11q-1-7 8-9q6-3 3-8q15 6 9 15q13 4 7 12q9 8-3 10H12q-14-2-5-9Z" fill="#a77a4a" stroke="#614c37" stroke-width="2"/><path d="M15 23h16M12 33h24" fill="none" stroke="#614c37" stroke-width="2"/></svg>';cleanup.querySelectorAll('path').forEach(path=>path.classList.add('park-poop'));cleanup.querySelector('svg')!.insertAdjacentHTML('beforeend','<path class="park-pee" d="M7 30Q3 23 15 24Q11 13 25 18Q40 11 38 23Q51 26 39 35Q19 43 7 30Z" fill="#dfc577" stroke="#9b7a36" stroke-width="2"/>');cleanup.onclick=()=>latest.current.onClean?.();host.append(cleanup);
 
@@ -399,7 +403,7 @@ export function IllustratedPark(props:Props){
    // Work in world units so these tests follow the same camera as the artwork.
    const left=cx-width/(2*zoom),right=cx+width/(2*zoom);
    const top=cy-height/(2*zoom),bottom=cy+height/(2*zoom);
-   const occupied:Box[]=[];
+   const occupied:Box[]=[...furniture];
    for(const a of actors.values())if(a.raster&&a.w>0){
     occupied.push({left:a.x-a.w/2,right:a.x+a.w/2,top:a.y-a.h,bottom:a.y});
    }
@@ -436,10 +440,13 @@ export function IllustratedPark(props:Props){
     const below=a.y+17*unit;
     const above=a.y-a.h-metrics.bottom-6*unit;
     let placed=false;
-    for(const baseline of [below,above]){
-     const box={left:a.x+metrics.x-3,right:a.x+metrics.right+3,top:baseline+metrics.top-2,bottom:baseline+metrics.bottom+2};
+    const shift=Math.min(a.w*.25,30*unit);
+    const labelSpots=[[a.x,below],[a.x,above],[a.x+shift,below],[a.x-shift,below],[a.x+shift,above],[a.x-shift,above]];
+    if(a===target)labelSpots.push([a.x,below+24*unit],[a.x,above-24*unit],[a.x,above-48*unit]);
+    for(const [x,baseline] of labelSpots){
+     const box={left:x+metrics.x-3,right:x+metrics.right+3,top:baseline+metrics.top-2,bottom:baseline+metrics.bottom+2};
      if(!clear(box))continue;
-     attr(a.label,'x',String(a.x));attr(a.label,'y',String(baseline));
+     attr(a.label,'x',String(x));attr(a.label,'y',String(baseline));
      occupied.push(box);placed=true;break;
     }
     attr(a.label,'opacity',placed?'1':'0');
