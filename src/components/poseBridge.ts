@@ -69,12 +69,12 @@ export function shapeField(image:CanvasImageSource,columns=1,rows=1,cell=96):THR
  const t=new THREE.DataTexture(data,w,h,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t;
 }
 
-export const bridgeUniforms=()=>({bridge:{value:1},fromArt:{value:null as THREE.Texture|null},fromShape:{value:null as THREE.Texture|null},toShape:{value:null as THREE.Texture|null},fromTile:{value:new THREE.Vector4(1,1,0,0)},fromMap:{value:new THREE.Vector4(1,1,0,0)},faces:{value:new THREE.Vector4()}});
-export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform float opacity,bridge;uniform vec4 artTile,fromTile,fromMap,faces;uniform sampler2D fromArt,fromShape,toShape;
+export const bridgeUniforms=()=>({bridge:{value:1},legs:{value:0},fromArt:{value:null as THREE.Texture|null},fromShape:{value:null as THREE.Texture|null},toShape:{value:null as THREE.Texture|null},fromTile:{value:new THREE.Vector4(1,1,0,0)},fromMap:{value:new THREE.Vector4(1,1,0,0)},faces:{value:new THREE.Vector4()}});
+export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform float opacity,bridge,legs;uniform vec4 artTile,fromTile,fromMap,faces;uniform sampler2D fromArt,fromShape,toShape;
  float edge(sampler2D s,vec4 t,vec2 u){return (texture2D(s,clamp(u,.012,.988)*t.xy+t.zw).r-.5)*${(REACH*2).toFixed(2)};}
- // The nearest fur: a growing outline is filled from the dog, never with nothing.
+ // Inside the drawing, the drawing itself, ink line and all. Beyond it, the nearest fur.
  vec3 fur(sampler2D a,sampler2D s,vec4 t,vec2 u){
-  for(int i=0;i<3;i++){float d=edge(s,t,u);if(d<.014){vec2 g=vec2(edge(s,t,u+vec2(.02,0.))-edge(s,t,u-vec2(.02,0.)),edge(s,t,u+vec2(0.,.02))-edge(s,t,u-vec2(0.,.02)));u+=g/max(length(g),.0001)*(.02-d);}}
+  for(int i=0;i<3;i++){float d=edge(s,t,u);if(d<-.004){vec2 g=vec2(edge(s,t,u+vec2(.02,0.))-edge(s,t,u-vec2(.02,0.)),edge(s,t,u+vec2(0.,.02))-edge(s,t,u-vec2(0.,.02)));u+=g/max(length(g),.0001)*(.02-d);}}
   return texture2D(a,clamp(u,.004,.996)*t.xy+t.zw).rgb;}
  float raw(sampler2D a,vec4 t,vec2 u){vec2 q=step(vec2(.002),u)*step(u,vec2(.998));return texture2D(a,clamp(u,.004,.996)*t.xy+t.zw).a*q.x*q.y;}`)
  .replace('gl_FragColor=texture2D(art,vUv);',`if(bridge>=1.)gl_FragColor=texture2D(art,vUv*artTile.xy+artTile.zw);
@@ -87,6 +87,10 @@ export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform 
   float was=raw(fromArt,fromTile,a),is=raw(art,artTile,b);
   // What both drawings share never thins: ear tips stay sharp.
   float alpha=mix(bridge<.5?was:is,max(smoothstep(-aa,aa,d),min(was,is)),ends);
+  // Thin legs in two places cancel out and leave stubs: into and out of a walk they step over in one frame.
+  // Ears ride on the aligned face, so they change the same way.
+  float ears=smoothstep(.07,.12,vUv.y-face.y)*(1.-smoothstep(.13,.19,abs(vUv.x-face.x)));
+  alpha=mix(alpha,bridge<.5?was:is,max(ears,legs*(1.-smoothstep(.30,.42,vUv.y))));
   // The fur changes in one frame: a blend of two faces is a ghost.
   gl_FragColor=vec4(bridge<.5?fur(fromArt,fromShape,fromTile,a):fur(art,toShape,artTile,b),alpha);
  }`);
@@ -130,7 +134,7 @@ export class PoseBridge{
   // He turned to the other side on the way: stop, rather than fold him over.
   if(!enabled||t>=1||!this.from||!at.shape||side(this.from)!==side(at)){this.from=null;u.bridge.value=1;return;}
   const f=this.from,mx=at.sx/f.sx,my=at.sy/f.sy,ox=.5-f.x/(2*f.sx)-.5*mx,oy=.5-f.y/(2*f.sy)-.5*my;
-  u.bridge.value=Math.min(.999,smooth01(0,1,t));u.fromArt.value=f.art;u.fromShape.value=f.shape;u.toShape.value=at.shape;
+  u.bridge.value=Math.min(.999,smooth01(0,1,t));u.fromArt.value=f.art;u.fromShape.value=f.shape;u.legs.value=f.key==='walk'||at.key==='walk'?1:0;u.toShape.value=at.shape;
   u.fromTile.value.set(...f.tile);u.fromMap.value.set(mx,my,ox,oy);
   // Faces are stored y-down in their own tile; the shader works in the new drawing's y-up uv.
   const own=f.face&&at.face?[(f.face[0]-ox)/mx,(1-f.face[1]-oy)/my] as Point:null,to=at.face?[at.face[0],1-at.face[1]] as Point:[.5,.7] as Point;
