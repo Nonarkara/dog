@@ -1,5 +1,6 @@
 import {loadMotionAtlas,readMotionImage} from '../utils/motionAtlas';
-import {PARK_VERTEX,PARK_FRAGMENT,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,walkIndex,tileUv,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,writeRig,type MotionArtName} from './parkMotion';
+import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,atlasDrawing,poseFace,gaitFit} from './poseBridge';
+import {PARK_VERTEX,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,walkIndex,tileUv,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,writeRig,type MotionArtName} from './parkMotion';
 import {growthStage} from '../domain/growth';
 import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
 import {fetchLearned,touchPart,TOUCH_PREFERENCES,type TouchPart} from '../domain/companionGame';
@@ -49,7 +50,7 @@ const v4a=new THREE.Vector4(),v4b=new THREE.Vector4(),v2a=new THREE.Vector2();
 /** Walking pace in world units per second, and the same for a trot. */
 const PACE_WALK=0.48,PACE_TROT=0.78;
 /** How long a turn takes. The authored pivot frames cover the whole turn. */
-const TURN_MS=500;
+const TURN_MS=640,REST_MS=900;
 const APPROACH_SECONDS=1.8;
 /** Behaviours with no visible motion beyond breathing: thirty frames is enough. */
 const STILL_BEHAVIOURS=['watching','looking','sitting','resting','sighing'];
@@ -141,7 +142,6 @@ function IllustratedStage(props: Props & {url:string}) {
   useEffect(()=>{setHighFiveReady(false);if(trick?.kind!=='highfive')return;const t=setTimeout(()=>setHighFiveReady(true),650);return()=>clearTimeout(t);},[trick]);
   useEffect(()=>()=>{if(funTimer.current)clearTimeout(funTimer.current);if(cheerTimer.current)clearTimeout(cheerTimer.current);},[]);
 
-
   useEffect(() => {
     const action=props.interactionTrigger;
     if(!action||!ready||failed)return;
@@ -213,17 +213,15 @@ function IllustratedStage(props: Props & {url:string}) {
     const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);camera.position.z=3;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const rig=landmarksFor(dog.id,'stand');
-    const uniforms={wagT:{value:5},phased:{value:1},phases:{value:new THREE.Vector2()},artTile:{value:new THREE.Vector4(1,1,0,0)},locomotion:{value:0},running:{value:0},runNeck:{value:new THREE.Vector2(.36,.72)},strideFrom:{value:Array.from({length:16},()=>new THREE.Vector2())},strideTo:{value:Array.from({length:16},()=>new THREE.Vector2())},puppy:{value:0},fun:{value:new THREE.Vector4(0,0,0,personality.pace)},morphFrom:{value:poseAnchors(dog.id,'stand').map(p=>new THREE.Vector2(...p))},morphTo:{value:poseAnchors(dog.id,'stand').map(p=>new THREE.Vector2(...p))},morphAmount:{value:0},opacity:{value:1},temperament:{value:new THREE.Vector4()},feet:{value:new THREE.Vector4(...rig.feet)},eyes:{value:new THREE.Vector4(...rig.eyes)},headPivot:{value:new THREE.Vector2(...rig.head)},tailPivot:{value:new THREE.Vector2(...rig.tail)},legStart:{value:rig.legStart},resting:{value:0},settling:{value:0},art:{value:null as THREE.Texture|null},time:{value:0},blink:{value:0},profile:{value:new THREE.Vector2(dog.id==='mali-2022'?1.08:dog.id==='paolo-pug'?1.05:1,dog.id==='mali-2022'?.65:0)},reduced:{value:reduced.matches?1:0},motion:{value:new THREE.Vector4()},lifeAct:{value:new THREE.Vector4()},more:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector2()}};
+    const uniforms={...bridgeUniforms(),wagT:{value:5},phased:{value:1},phases:{value:new THREE.Vector2()},artTile:{value:new THREE.Vector4(1,1,0,0)},locomotion:{value:0},running:{value:0},runNeck:{value:new THREE.Vector2(.36,.72)},strideFrom:{value:Array.from({length:16},()=>new THREE.Vector2())},strideTo:{value:Array.from({length:16},()=>new THREE.Vector2())},puppy:{value:0},fun:{value:new THREE.Vector4(0,0,0,personality.pace)},morphFrom:{value:poseAnchors(dog.id,'stand').map(p=>new THREE.Vector2(...p))},morphTo:{value:poseAnchors(dog.id,'stand').map(p=>new THREE.Vector2(...p))},morphAmount:{value:0},opacity:{value:1},temperament:{value:new THREE.Vector4()},feet:{value:new THREE.Vector4(...rig.feet)},eyes:{value:new THREE.Vector4(...rig.eyes)},headPivot:{value:new THREE.Vector2(...rig.head)},tailPivot:{value:new THREE.Vector2(...rig.tail)},legStart:{value:rig.legStart},resting:{value:0},settling:{value:0},art:{value:null as THREE.Texture|null},time:{value:0},blink:{value:0},profile:{value:new THREE.Vector2(dog.id==='mali-2022'?1.08:dog.id==='paolo-pug'?1.05:1,dog.id==='mali-2022'?.65:0)},reduced:{value:reduced.matches?1:0},motion:{value:new THREE.Vector4()},lifeAct:{value:new THREE.Vector4()},more:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector2()}};
     renderer.info.autoReset=false;
-    const material=new THREE.ShaderMaterial({vertexShader:PARK_VERTEX,fragmentShader:PARK_FRAGMENT,uniforms,transparent:true,depthTest:false,depthWrite:false});
+    const material=new THREE.ShaderMaterial({vertexShader:PARK_VERTEX,fragmentShader:BRIDGE_FRAGMENT,uniforms,transparent:true,depthTest:false,depthWrite:false});
     const geometry=new THREE.PlaneGeometry(2,2,80,80);// 12.8k triangles: the dissolve draws two skins at once, and the pair stays under the 35k budget.
     const floorGeometry=new THREE.CircleGeometry(1,48);
     const stageInk=getComputedStyle(container.closest('.cockpit')||container).getPropertyValue('--text-main').trim()||'#294434';
     const floorMaterial=new THREE.MeshBasicMaterial({color:stageInk,transparent:true,opacity:.08,depthWrite:false});
     const floor=new THREE.Mesh(floorGeometry,floorMaterial);floor.scale.set(.63,.045,1);floor.position.y=-.85;floor.renderOrder=0;scene.add(floor);
-    const outgoingUniforms=THREE.UniformsUtils.clone(uniforms) as typeof uniforms;
-    const outgoingMaterial=new THREE.ShaderMaterial({vertexShader:PARK_VERTEX,fragmentShader:PARK_FRAGMENT,uniforms:outgoingUniforms,transparent:true,depthTest:false,depthWrite:false});
-    const outgoing=new THREE.Mesh(geometry,outgoingMaterial);outgoing.visible=false;outgoing.renderOrder=1;scene.add(outgoing);
+    const shapes=new Map<ArtPose,THREE.Texture>(),bridge=new PoseBridge();
     const skin=new THREE.Mesh(geometry,material);skin.renderOrder=2;scene.add(skin);
     const toyGeometry=new THREE.SphereGeometry(.055,10,8),toyMaterial=new THREE.MeshBasicMaterial({color:'#b37736',depthTest:false});
     const trainingToy=new THREE.Mesh(toyGeometry,toyMaterial);trainingToy.renderOrder=3;trainingToy.visible=false;scene.add(trainingToy);
@@ -231,10 +229,6 @@ function IllustratedStage(props: Props & {url:string}) {
       const r=landmarksFor(dog.id,pose);u.feet.value.set(...r.feet);u.eyes.value.set(...r.eyes);u.headPivot.value.set(...r.head);u.tailPivot.value.set(...r.tail);u.legStart.value=r.legStart;
       u.resting.value=['stand','sit','paw','pet','bow'].includes(pose)?0:1;
       u.profile.value.y=['stand','pet'].includes(pose)&&dog.id==='mali-2022'?.65:0;
-    };
-    const register=(u:typeof uniforms,from:ArtPose,to:ArtPose)=>{
-      poseAnchors(dog.id,from).forEach((v,i)=>u.morphFrom.value[i].set(...v));
-      poseAnchors(dog.id,to).forEach((v,i)=>u.morphTo.value[i].set(...v));
     };
     // Rear paws render behind the torso when the skin folds into a seated pose.
     const index=geometry.getIndex()!,uv=geometry.getAttribute('uv');
@@ -246,7 +240,7 @@ function IllustratedStage(props: Props & {url:string}) {
     const maskCanvas=document.createElement('canvas');maskCanvas.width=maskCanvas.height=192;
     const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
     const loader=new THREE.TextureLoader();
-    let atlas:{texture:THREE.Texture;alpha:Uint8ClampedArray;width:number;tile:number}|null=null,hitAtlasFrame=-1,motionPhase=0,lastMotionX=0;
+    let atlas:{texture:THREE.Texture;shape:THREE.Texture;alpha:Uint8ClampedArray;width:number;tile:number}|null=null,hitAtlasFrame=-1,motionPhase=0,lastMotionX=0;
     // The widest the dog ever draws, measured once from the atlas. The floor
     // he stands on is fixed to that, so the clamp never moves from under his
     // feet and a stride always advances by the ground he truly covered.
@@ -259,7 +253,7 @@ function IllustratedStage(props: Props & {url:string}) {
       floorBox.half=Math.max(floorBox.half,.5-ink[0],ink[0]+ink[2]-.5);
       floorBox.top=Math.min(floorBox.top,ink[1]);
     }
-    const facingE={v:1};
+    const facingE={v:1,from:1};
     // Load optional movement after the base dog is usable; actions never rebuild
     // the renderer or wait for this atlas, and a failed atlas preserves care.
     const atlasTimer=window.setTimeout(()=>{
@@ -273,7 +267,7 @@ function IllustratedStage(props: Props & {url:string}) {
         const texture=new THREE.Texture(image);
         texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
         // Upload before the first step so walking never waits on the GPU transfer.
-        renderer.initTexture(texture);atlas={texture,alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
+        renderer.initTexture(texture);atlas={texture,shape:shapeField(image,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,64),alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
         setMotionReady(true);
       }).catch(()=>{/* The base dog and care poses still work if both sheets fail. */});
     },1200);
@@ -282,7 +276,7 @@ function IllustratedStage(props: Props & {url:string}) {
       const source=key==='stand'?url:url.replace('.webp',`-${key}.webp`);
       loader.load(source,t=>{
         if(disposed){t.dispose();return;}t.colorSpace=THREE.SRGBColorSpace;renderer.initTexture(t);textures.set(key,t);
-        const image=t.image as HTMLImageElement;
+        const image=t.image as HTMLImageElement;shapes.set(key,shapeField(image,1,1,128));
         if(maskCtx){maskCtx.clearRect(0,0,192,192);maskCtx.drawImage(image,0,0,192,192);const rgba=maskCtx.getImageData(0,0,192,192).data,alpha=new Uint8ClampedArray(192*192);for(let i=0;i<alpha.length;i++)alpha[i]=rgba[i*4+3];masks.set(key,{pixels:alpha,w:192,h:192});}
         if(key==='stand'){
           uniforms.art.value=t;const m=masks.get(key);if(m){pixels=m.pixels;imageW=m.w;imageH=m.h;}setReady(true);
@@ -357,7 +351,7 @@ function IllustratedStage(props: Props & {url:string}) {
       uniforms.art.value=textures.get(shownPose)||uniforms.art.value;uniforms.artTile.value.set(1,1,0,0);uniforms.locomotion.value=0;uniforms.running.value=0;hitAtlasFrame=-1;
       const p=latest.current,asleep=!!p.petState.sleep?.asleep,t=(now-start)/1000;
       if(now>nextBlink){blinkStarted=now;nextBlink=now+3200+Math.random()*4200;}
-      const blinkPhase=(now-blinkStarted)/190;uniforms.blink.value=!asleep&&!reduced.matches&&blinkPhase<1?Math.sin(Math.max(0,blinkPhase)*Math.PI):0;outgoingUniforms.blink.value=uniforms.blink.value;canvas.dataset.blink=uniforms.blink.value.toFixed(2);
+      const blinkPhase=(now-blinkStarted)/190;uniforms.blink.value=!asleep&&!reduced.matches&&blinkPhase<1?Math.sin(Math.max(0,blinkPhase)*Math.PI):0;canvas.dataset.blink=uniforms.blink.value.toFixed(2);
       // The parent owns the care action lifecycle; avoid a second competing clock.
       const action=p.interactionTrigger;
       const activeFun=fun.current&&now<fun.current.until&&!asleep&&!p.petState.sick&&(!p.pose||p.pose==='stand')?fun.current:null;
@@ -380,7 +374,7 @@ function IllustratedStage(props: Props & {url:string}) {
       if((idle==='wandering'||idle==='trotting')&&(!atlas||walkingRoom<.25))idle='sniffing';
       // A tired dog lies down and dozes where he stands: eyes closed, still
       // awake — anything that needs him brings him straight up.
-      if(free&&mood==='tired'&&!asleep&&['resting','sighing','yawning'].includes(idle)){uniforms.blink.value=1;outgoingUniforms.blink.value=1;}
+      if(free&&mood==='tired'&&!asleep&&['resting','sighing','yawning'].includes(idle)){uniforms.blink.value=1;}
       const actEase=Math.min(1,Math.max(0,Math.min(dailyUntil-t,1)))*(!free||asleep||p.petState.sick||reduced.matches?0:1);
       // DREAMING: a sleeping dog twitches — an ear, a jowl, a paw — every few
       // seconds, because real dogs dream. The ear channel carries it; the
@@ -392,7 +386,10 @@ function IllustratedStage(props: Props & {url:string}) {
       if(ambientLabel!==idle){ambientLabel=idle;setAmbient(idle);}
       const strolling=free&&!reduced.matches&&(idle==='wandering'||idle==='trotting'||idle==='toilet');
       const sniffing=free&&(idle==='sniffing'||idle==='toilet');
-      const kind=activeFun?.kind,zoomies=kind==='zoomies',wiggling=kind==='wiggle',fastGait=zoomies||idle==='trotting';
+      const kind=activeFun?.kind,zoomies=kind==='zoomies',wiggling=kind==='wiggle';
+      // An indoor trot is the walk at a brisker pace. The gallop drawings are
+      // about 0.7 of the standing dog's size, so he shrank in a single frame.
+      const fastGait=zoomies;
       const travelling=!!activeFun&&['zoomies','come','turn','away','back'].includes(activeFun.kind);
       if(wasTravelling&&!travelling)paceX=lastMotionX;
       wasTravelling=travelling;
@@ -414,7 +411,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // time*dTempo radians on every change of mood.)
       const breathRate=(1.4+uniforms.temperament.value.y)*(1-uniforms.temperament.value.z*.35);
       uniforms.phases.value.x+=breathRate*dt;uniforms.phases.value.y+=uniforms.wagT.value*dt;
-      outgoingUniforms.phases.value.copy(uniforms.phases.value);
+      
       const requested:ArtPose=asleep?'sleep':p.petState.sick?'sick':action==='feed'||action==='rewardCalm'?'feed':p.petState.calmSince!==undefined?'down':p.pose&&p.pose!=='stand'?artPoseFor(p.pose):kind==='highfive'||idle==='paw-screen'?'paw':kind==='bow'||idle==='play-bow'?'bow':petting?'pet':toilet?'sit':free&&['sick','tired','resting','sighing'].includes(idle)?'down':free&&['sitting','bored'].includes(idle)?'sit':idle==='stretching'?'bow':'stand';
       desiredPose=requested;
       // The next step of a chain may begin as the last one settles: stopping dead between stand, sit and down is a hitch.
@@ -425,13 +422,10 @@ function IllustratedStage(props: Props & {url:string}) {
       const a=path.indexOf(category(shownPose)),b=path.indexOf(category(desiredPose));
       if(!reduced.matches&&a>=0&&b>=0&&Math.abs(b-a)>1)step=path[a+Math.sign(b-a)];
       if(complete&&step!==shownPose&&textures.has(step)){
-        outgoingUniforms.art.value=uniforms.art.value;setRig(outgoingUniforms,shownPose);
-        register(outgoingUniforms,shownPose,step);register(uniforms,step,shownPose);
         const lowering=['sit','down','sleep','feed','sick'].includes(step)&&!['sit','down','sleep','feed','sick'].includes(shownPose);
         settleKind=lowering?1:0;
         transitionDuration=shownPose==='pet'||step==='pet'?300:560;
         shownPose=step;uniforms.art.value=textures.get(shownPose)!;setRig(uniforms,shownPose);poseChangedAt=now;
-        outgoing.visible=!reduced.matches;
         const m=masks.get(shownPose);if(m){pixels=m.pixels;imageW=m.w;imageH=m.h;}
       }
       const transition=reduced.matches?1:Math.min(1,(now-poseChangedAt)/transitionDuration);
@@ -441,21 +435,11 @@ function IllustratedStage(props: Props & {url:string}) {
       if(posed&&poseRun.settledAt===null)poseRun.settledAt=now;
       const lesson=request?trainingMotion(request.pose,poseRun.settledAt===null?0:now-poseRun.settledAt,reduced.matches):null;
       if(lesson){uniforms.gaze.value.x=lesson.gaze;uniforms.motion.value.y=Math.max(uniforms.motion.value.y,lesson.run);}
-      // Meet halfway with no overshoot: both drawings arrive at the same
-      // face position before the swap. Only the torso settles afterward.
-      const eased=smooth01(0,1,transition);
-      // The two drawings differ in silhouette, so they are NEVER shown together: a cross-fade
-      // put a see-through second dog on screen mid-transition (reviewed, with screenshots).
-      // Exactly one opaque drawing per frame; the matching landmarks hide the swap.
-      const swapped=eased>=.5;
-      uniforms.morphAmount.value=1-eased;uniforms.opacity.value=1;
-      outgoingUniforms.morphAmount.value=eased;outgoingUniforms.opacity.value=1;
-      outgoing.visible=transition<1&&!swapped&&!reduced.matches;skin.visible=transition>=1||swapped;
+      // Exactly one solid dog: his outline moves from drawing to drawing (poseBridge.ts).
       uniforms.settling.value=transition<1?poseSettling(transition,settleKind===1):0;
-      outgoingUniforms.settling.value=uniforms.settling.value;
-      outgoingUniforms.fun.value.copy(uniforms.fun.value);outgoingUniforms.motion.value.copy(uniforms.motion.value);outgoingUniforms.more.value.copy(uniforms.more.value);outgoingUniforms.lifeAct.value.copy(uniforms.lifeAct.value);outgoingUniforms.temperament.value.copy(uniforms.temperament.value);outgoingUniforms.gaze.value.copy(uniforms.gaze.value);outgoingUniforms.wagT.value=uniforms.wagT.value;
+
       uniforms.reduced.value=reduced.matches?1:0;uniforms.time.value=reduced.matches?0:t;
-      outgoingUniforms.reduced.value=uniforms.reduced.value;outgoingUniforms.time.value=uniforms.time.value;
+      
       const jump=leap.current.direction?Math.min(1,(now-leap.current.started)/700):0;
       const elapsed=activeFun?Math.max(0,(now-activeFun.started)/1000):0;
       const zoom=uniforms.fun.value.y*(reduced.matches?0:1),zTime=elapsed*Math.min(1,personality.pace);
@@ -465,7 +449,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // the steps. The same easing also settles an interrupted approach.
       const approachTarget=kind==='come'&&shownPose==='stand'&&transition===1&&approachTime<0?.94:1;
       approachScale=reduced.matches?1:THREE.MathUtils.lerp(approachScale,approachTarget,1-Math.exp(-dt*7));
-      uniforms.puppy.value=1-growth.progress;outgoingUniforms.puppy.value=uniforms.puppy.value;
+      uniforms.puppy.value=1-growth.progress;
       const desiredSize=growth.scale*(1-zoom*.12)*(lesson?.scale??1),size=Math.min(stageFit,Math.min(growth.scale,stageFit)*(1-zoom*.12)*(lesson?.scale??1))*approachScale,room=Math.max(0,camera.right-(dog.id==='mali-2022'?1:.96)*size-(camera.right-camera.left)*.025);
       fitRatio=size/desiredSize;
       const runX=Math.sin(zTime*2.2)*Math.min(.4,room)*zoom;
@@ -483,21 +467,25 @@ function IllustratedStage(props: Props & {url:string}) {
       if(pacing){
         // He turns before he sets off. A dog that starts walking without
         // turning flips his face in a single frame, and that frame is a pop.
-        if(pacePhase==='idle'){pacePhase='turn';paceTurnUntil=now+TURN_MS;paceGoal=Math.random()<.5?1:-1;paceDir=paceGoal>0?1:-1;motionPhase=Math.round(motionPhase*2)/2;}
-        if(pacePhase==='turn'){if(now>=paceTurnUntil)pacePhase='walk';}
+        if(pacePhase==='idle'){paceGoal=paceX<(floorLo+floorHi)/2?1:-1;paceDir=paceGoal>0?1:-1;pacePhase=(facingE.v<0)===(paceDir>0)?'walk':'turn';paceTurnUntil=now+TURN_MS;facingE.from=facingE.v;}
+        if(pacePhase==='rest'){if(now>=paceTurnUntil){paceDir=-paceDir;pacePhase='turn';paceTurnUntil=now+TURN_MS;facingE.from=facingE.v;}}
+        else if(pacePhase==='turn'){if(now>=paceTurnUntil)pacePhase='walk';}
         else{
           const goalX=paceGoal>0?floorHi:floorLo,dx=goalX-paceX;
-          if(Math.abs(dx)<=paceSpeed*dt){paceX=goalX;paceGoal=-paceGoal;paceDir=-paceDir;pacePhase='turn';paceTurnUntil=now+TURN_MS;}
+          if(Math.abs(dx)<=paceSpeed*dt){paceX=goalX;paceGoal=-paceGoal;pacePhase='rest';paceTurnUntil=now+REST_MS;} // a dog arrives, stands, then turns
           else paceX+=Math.sign(dx)*paceSpeed*dt;
         }
         driftX=paceX;
-      }else{pacePhase='idle';driftX=paceX;} // Stop where touched; never slide or teleport back to the centre.
+      }else{if(pacePhase!=='idle'){pacePhase='idle';motionPhase=Math.round(motionPhase*2)/2;}driftX=paceX;} // Stop where touched; never slide or teleport back to the centre.
       // Facing progress selects authored turn views. It never squeezes the
       // mesh through zero width, including when an atlas is unavailable.
       // He keeps the side he is on unless something asks him to change it:
       // a turn he did not ask for is a pop, not a movement.
       const faceTarget=lesson?.facing??(zoom>.2?(Math.cos(zTime*2.2)>0?-1:1):pacing?(paceDir>0?-1:1):(facingE.v>=0?1:-1));
-      facingE.v+=(faceTarget-facingE.v)*(1-Math.exp(-dt*10));
+      // The turn drawings are spread over the whole turn. An exponential ease
+      // showed ten of them in 130ms and then held the last few for 400ms.
+      if(pacing&&pacePhase==='turn')facingE.v=facingE.from+(faceTarget-facingE.from)*smooth01(0,1,1-(paceTurnUntil-now)/TURN_MS);
+      else facingE.v+=(faceTarget-facingE.v)*(1-Math.exp(-dt*10));
       // Where he wants to be, and where the floor actually lets him stand.
       // The floor is fixed to the widest he ever draws, so it never moves
       // from under his feet mid-stride.
@@ -510,14 +498,14 @@ function IllustratedStage(props: Props & {url:string}) {
       skin.position.y=(leap.current.direction&&!reduced.matches?Math.sin(jump*Math.PI)*Math.min(.2,Math.max(0,camera.top-.94*size)):0)+Math.abs(Math.sin(zTime*7))*.055*zoom*personality.bounce-.82*(1-size);
       const turning=pacing&&pacePhase==='turn';
       const pivoting=!!atlas&&shownPose==='stand'&&transition===1&&!request&&(Math.abs(facingE.v)<.96||turning);
-      const movement=!!atlas&&!reduced.matches&&!asleep&&!p.petState.sick&&shownPose==='stand'&&transition===1&&(!request||request.pose==='stand')&&(!action||action==='walk')&&!turning&&(zoomies||pacing||kind==='come'||kind==='turn'||kind==='away'||kind==='back');
+      const movement=!!atlas&&!reduced.matches&&!asleep&&!p.petState.sick&&shownPose==='stand'&&transition===1&&(!request||request.pose==='stand')&&(!action||action==='walk')&&!turning&&(zoomies||(pacing&&pacePhase==='walk')||kind==='come'||kind==='turn'||kind==='away'||kind==='back');
       const locomoting=!!(movement||pivoting)&&!!atlas;
       if(locomoting!==wasLocomoting){wasLocomoting=locomoting;locomotionChangedAt=now;}
       if(movement&&!wasMoving)movementStartedAt=now;
       wasMoving=movement;
       if(!reduced.matches&&now-locomotionChangedAt<260){
         uniforms.settling.value+=poseSettling((now-locomotionChangedAt)/260,false)*.42;
-        outgoingUniforms.settling.value=uniforms.settling.value;
+        
       }
       canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
       if(locomoting&&atlas){
@@ -526,10 +514,10 @@ function IllustratedStage(props: Props & {url:string}) {
         // park advances a walk by 0.30 of a tile's width and a run by 0.46.
         // A stride is advanced by distance travelled and never by a clock, so
         // his feet cannot slide and his speed alone sets his cadence.
-        motionPhase+=Math.min(.1,Math.abs(delta))/((fastGait?.46:.30)*2*size);
-        strideShown=(fastGait?.46:.30)*2*size;
+        const stride=(fastGait?.46:.30)*2*size*gaitFit(artName,fastGait?0:MOTION_LAYOUT.walkStart);
+        motionPhase+=Math.min(.1,Math.abs(delta))/stride;strideShown=stride;
         let index:number,face=facingE.v<0?-1:1;
-        if(pivoting&&!movement)index=48+Math.min(31,Math.round(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8));
+        if(pivoting&&!movement)index=48+Math.round(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8)%32; // the turn ends on the standing drawing, not one short of it
         else if(kind==='turn')index=MOTION_LAYOUT.turnStart+Math.min(31,Math.floor(elapsed/2*32));
         // Three cups: turn until his back is to you (frame 24 of the turn), hold, then turn home.
         else if(kind==='away')index=MOTION_LAYOUT.turnStart+Math.min(24,Math.floor(elapsed/1.2*24));
@@ -567,14 +555,17 @@ function IllustratedStage(props: Props & {url:string}) {
         if(index<32)uniforms.runNeck.value.set(...runNeckFor(index));
         // Every authored view uses one fit, rather than changing the dog's
         // size and the floor clamp on each stride/turn drawing.
-        skin.scale.set(face*size,size,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*size;
+        // Each gait is drawn to the standing dog's size, as far as the stage is wide.
+        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*ink[2])));
+        skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit;
+        const half=2*fit*Math.max(.5-ink[0],ink[0]+ink[2]-.5);
+        if(index<32)skin.position.x=THREE.MathUtils.clamp(skin.position.x,Math.min(0,camera.left+half),Math.max(0,camera.right-half));
         hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);
       }
       // The distance he actually covered on the floor, after the floor has
       // clamped it. Advancing the stride from the unclamped intent makes his
       // feet slide exactly when he reaches the edge of the room.
       lastMotionX=skin.position.x;
-      outgoing.position.copy(skin.position);outgoing.scale.copy(skin.scale);
       const pickup=request?.pose==='fetch'&&poseRun.settledAt!==null?(now-poseRun.settledAt)/1800:0;
       trainingToy.visible=!!lesson?.toy&&!(pickup>.45&&pickup<.6);
       if(trainingToy.visible){
@@ -589,6 +580,9 @@ function IllustratedStage(props: Props & {url:string}) {
         const y=.5+((.53-.5)*2*skin.scale.y-skin.position.y)/(camera.top-camera.bottom);
         pawTarget.current.style.left=`${x*100}%`;pawTarget.current.style.top=`${y*100}%`;
       }
+      bridge.draw(uniforms,skin,hitAtlasFrame>=0&&atlas?atlasDrawing(dog.id,artName,hitAtlasFrame,atlas.texture,atlas.shape)
+        :{key:shownPose,art:uniforms.art.value!,tile:[1,1,0,0],shape:shapes.get(shownPose)??null,face:poseFace(dog.id,shownPose)},now,!reduced.matches,hitAtlasFrame>=0?220:360);
+      canvas.dataset.bridge=uniforms.bridge.value.toFixed(2);
       renderer.info.reset();renderer.render(scene,camera);
       canvas.dataset.performanceId=String(request?.id??0);canvas.dataset.performancePose=request?.pose??'none';
       canvas.dataset.performanceDone=String(!!request&&poseRun.reported);
@@ -600,7 +594,7 @@ function IllustratedStage(props: Props & {url:string}) {
     };
     renderer.compile(scene,camera);
     frame=requestAnimationFrame(animate);
-    return()=>{disposed=true;motionRequests.abort();clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();outgoingMaterial.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
+    return()=>{disposed=true;motionRequests.abort();clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();shapes.forEach(t=>t.dispose());atlas?.shape.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
   },[dog.id,url,failed]);
 
   if(failed||!url)return <>{fallback}</>;
