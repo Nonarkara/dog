@@ -12,7 +12,7 @@
  *  2. The change itself was a hard cut. An ordinary cross-fade shows a
  *     see-through second dog and was rejected. Here the SILHOUETTE moves from
  *     one drawing to the next as one opaque shape, with the face held on one
- *     path, and the fur changes over inside it.
+ *     path. Drawings too different for that still change in one frame, at one size.
  */
 import * as THREE from 'three';
 import {FRAGMENT} from './illustrationShaders';
@@ -87,31 +87,48 @@ export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform 
   float was=raw(fromArt,fromTile,a),is=raw(art,artTile,b);
   // What both drawings share never thins: ear tips stay sharp.
   float alpha=mix(bridge<.5?was:is,max(smoothstep(-aa,aa,d),min(was,is)),ends);
-  gl_FragColor=vec4(mix(fur(fromArt,fromShape,fromTile,a),fur(art,toShape,artTile,b),smoothstep(.40,.60,bridge)),alpha);
+  // The fur changes in one frame: a blend of two faces is a ghost.
+  gl_FragColor=vec4(bridge<.5?fur(fromArt,fromShape,fromTile,a):fur(art,toShape,artTile,b),alpha);
  }`);
 
 export interface Drawing{key:string;art:THREE.Texture;tile:readonly [number,number,number,number];shape:THREE.Texture|null;face:Point|null}
 type Placed=Drawing&{x:number;y:number;sx:number;sy:number};
 type Uniforms=ReturnType<typeof bridgeUniforms>;
+/**
+ * An outline can only be carried between drawings that agree: the same side of
+ * the dog, the face known in both, and not far apart. Mirrored or distant
+ * drawings tear him into pieces on the way, so those change in one frame.
+ */
+const REACHABLE=.24;
+const side=(d:Placed)=>(d.face&&d.face[0]>=.5?1:-1)*Math.sign(d.sx);
+function carries(a:Placed,b:Placed):boolean{
+ // A gallop is a different body: carried, his tongue and paws smear.
+ if(!a.shape||!b.shape||!a.face||!b.face||a.key==='run'||b.key==='run')return false;
+ if(side(a)!==side(b))return false;
+ const wide=Math.abs(2*b.sx),high=Math.abs(2*b.sy);
+ const dx=(a.x+(a.face[0]-.5)*2*a.sx)-(b.x+(b.face[0]-.5)*2*b.sx),dy=(a.y+(.5-a.face[1])*2*a.sy)-(b.y+(.5-b.face[1])*2*b.sy);
+ return Math.hypot(dx/wide,dy/high)<REACHABLE;
+}
 export const BRIDGE_MS=260;
 /** Remembers what was on screen, and carries it into whatever is drawn next. */
 export class PoseBridge{
  private last:Placed|null=null;private from:Placed|null=null;private started=-Infinity;private ms=BRIDGE_MS;
- /** True while one drawing is still becoming the next. */
- active(now:number){return !!this.from&&now-this.started<this.ms;}
  draw(u:Uniforms,mesh:THREE.Object3D,next:Drawing,now:number,enabled=true,ms=BRIDGE_MS){
   const at:Placed={...next,x:mesh.position.x,y:mesh.position.y,sx:mesh.scale.x,sy:mesh.scale.y},last=this.last;
   if(last&&last.key!==next.key){
-   // Interrupted halfway: carry on from whichever drawing is mostly on screen.
-   const early=this.active(now)&&now-this.started<this.ms*.5&&this.from;
-   // A turn begins and ends on the standing drawing itself: nothing to carry over.
-   const same=/^(stand|turn)$/.test(last.key)&&/^(stand|turn)$/.test(next.key)&&!!last.face&&!!next.face;
-   this.from=enabled&&!same&&last.shape&&next.shape?(early||last):null;this.started=now;this.ms=ms;
-   if(this.from){this.from={...this.from,x:this.from.x-at.x,y:this.from.y-at.y};}
+   // Interrupted early: carry on from the drawing that is mostly on screen.
+   // `from` is stored relative to the dog, so put it back on the floor first.
+   const early=this.from&&now-this.started<this.ms*.5?{...this.from,x:this.from.x+last.x,y:this.from.y+last.y}:null;
+   const from=early??last;
+   // A turn changes its drawing all the way round, and starts and ends on the standing one.
+   const turning=next.key==='turn'||(from.key==='turn'&&next.key==='stand');
+   this.from=enabled&&!turning&&from.key!==next.key&&carries(from,at)?{...from,x:from.x-at.x,y:from.y-at.y}:null;
+   this.started=now;this.ms=ms;
   }
   this.last=at;
   const t=this.from?(now-this.started)/this.ms:1;
-  if(!enabled||t>=1||!this.from||!at.shape){this.from=null;u.bridge.value=1;return;}
+  // He turned to the other side on the way: stop, rather than fold him over.
+  if(!enabled||t>=1||!this.from||!at.shape||side(this.from)!==side(at)){this.from=null;u.bridge.value=1;return;}
   const f=this.from,mx=at.sx/f.sx,my=at.sy/f.sy,ox=.5-f.x/(2*f.sx)-.5*mx,oy=.5-f.y/(2*f.sy)-.5*my;
   u.bridge.value=Math.min(.999,smooth01(0,1,t));u.fromArt.value=f.art;u.fromShape.value=f.shape;u.toShape.value=at.shape;
   u.fromTile.value.set(...f.tile);u.fromMap.value.set(mx,my,ox,oy);

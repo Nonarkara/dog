@@ -253,6 +253,8 @@ function IllustratedStage(props: Props & {url:string}) {
       floorBox.half=Math.max(floorBox.half,.5-ink[0],ink[0]+ink[2]-.5);
       floorBox.top=Math.min(floorBox.top,ink[1]);
     }
+    // The widest gallop drawing: one cap for the whole gait, so he cannot change size mid-stride.
+    let runInk=0;for(let i=0;i<32;i++)runInk=Math.max(runInk,frameArt(artName,i).box[2]);
     const facingE={v:1,from:1};
     // Load optional movement after the base dog is usable; actions never rebuild
     // the renderer or wait for this atlas, and a failed atlas preserves care.
@@ -306,6 +308,8 @@ function IllustratedStage(props: Props & {url:string}) {
     const hit=(event:PointerEvent)=>{
       const q=point(event),[x,y]=unwarpMotionPoint([(((q.x-.5)*(camera.right-camera.left)-skin.position.x)/skin.scale.x+1)/2,(((q.y-.5)*(camera.top-camera.bottom)+skin.position.y)/skin.scale.y+1)/2],hitAtlasFrame);
       if(x<0||x>1||y<0||y>1||!pixels)return false;
+      // Mid-change the drawing on screen is not yet the one the mask describes: any touch on him counts.
+      if(uniforms.bridge.value<1)return true;
       if(hitAtlasFrame>=0&&atlas){const ox=(hitAtlasFrame%MOTION_LAYOUT.columns)*atlas.tile,oy=Math.floor(hitAtlasFrame/MOTION_LAYOUT.columns)*atlas.tile;return atlas.alpha[(Math.min(atlas.tile-1,Math.floor(y*atlas.tile))+oy)*atlas.width+Math.min(atlas.tile-1,Math.floor(x*atlas.tile))+ox]>24;}
       return pixels[Math.min(imageH-1,Math.floor(y*imageH))*imageW+Math.min(imageW-1,Math.floor(x*imageW))]>24;
     };
@@ -327,7 +331,7 @@ function IllustratedStage(props: Props & {url:string}) {
     canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
     let renders=0,last=0,next=0,lastInterval=0,start=performance.now();
     const times:number[]=[];let ambientLabel='watching',dailyAct:DogBehaviour='watching',dailyUntil=4,wasSleeping=false,wakePending=false,wakeStarted=-Infinity;let wasTravelling=false,wasLocomoting=false,wasMoving=false,locomotionChangedAt=-Infinity,movementStartedAt=-Infinity,driftX=0,paceX=0,paceGoal=1,paceDir=1,pacePhase='idle',paceTurnUntil=0,fitRatio=1,strideShown=0,nextBlink=performance.now()+2500,blinkStarted=-Infinity,nextGreeting=performance.now()+18000,nextDream=performance.now()+5000;
-    let approachScale=1;
+    let approachScale=1,zoomFun:typeof fun.current=null,zoomFrom=0;
     const animate=(now:number)=>{
       frame=requestAnimationFrame(animate);if(document.hidden){last=0;next=0;times.length=0;return;}
       // Spend frames on motion. Quiet breathing needs fewer; hidden tabs render none.
@@ -443,6 +447,9 @@ function IllustratedStage(props: Props & {url:string}) {
       const jump=leap.current.direction?Math.min(1,(now-leap.current.started)/700):0;
       const elapsed=activeFun?Math.max(0,(now-activeFun.started)/1000):0;
       const zoom=uniforms.fun.value.y*(reduced.matches?0:1),zTime=elapsed*Math.min(1,personality.pace);
+      // He sets off the way he is already facing.
+      if(activeFun!==zoomFun){zoomFun=activeFun;zoomFrom=facingE.v>=0?Math.PI:0;}
+      const zLap=zTime*2.2+zoomFrom;
       const approachTurn=TURN_MS/1000;
       const approachTime=elapsed-approachTurn;
       // Ease the depth cue during the turn, then bring it forward through
@@ -452,7 +459,7 @@ function IllustratedStage(props: Props & {url:string}) {
       uniforms.puppy.value=1-growth.progress;
       const desiredSize=growth.scale*(1-zoom*.12)*(lesson?.scale??1),size=Math.min(stageFit,Math.min(growth.scale,stageFit)*(1-zoom*.12)*(lesson?.scale??1))*approachScale,room=Math.max(0,camera.right-(dog.id==='mali-2022'?1:.96)*size-(camera.right-camera.left)*.025);
       fitRatio=size/desiredSize;
-      const runX=Math.sin(zTime*2.2)*Math.min(.4,room)*zoom;
+      const runX=Math.sin(zLap)*Math.min(.4,room)*zoom;
       // THE PACE. He owns a stretch of floor: he turns to face the way he is
       // going, walks to a spot, turns, and walks back. A stride advances by
       // distance travelled and never by a clock, so his feet cannot slide —
@@ -481,7 +488,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // mesh through zero width, including when an atlas is unavailable.
       // He keeps the side he is on unless something asks him to change it:
       // a turn he did not ask for is a pop, not a movement.
-      const faceTarget=lesson?.facing??(zoom>.2?(Math.cos(zTime*2.2)>0?-1:1):pacing?(paceDir>0?-1:1):(facingE.v>=0?1:-1));
+      const faceTarget=lesson?.facing??(zoom>.2?(Math.cos(zLap)>0?-1:1):pacing?(paceDir>0?-1:1):(facingE.v>=0?1:-1));
       // The turn drawings are spread over the whole turn. An exponential ease
       // showed ten of them in 130ms and then held the last few for 400ms.
       if(pacing&&pacePhase==='turn')facingE.v=facingE.from+(faceTarget-facingE.from)*smooth01(0,1,1-(paceTurnUntil-now)/TURN_MS);
@@ -515,7 +522,8 @@ function IllustratedStage(props: Props & {url:string}) {
         // A stride is advanced by distance travelled and never by a clock, so
         // his feet cannot slide and his speed alone sets his cadence.
         const stride=(fastGait?.46:.30)*2*size*gaitFit(artName,fastGait?0:MOTION_LAYOUT.walkStart);
-        motionPhase+=Math.min(.1,Math.abs(delta))/stride;strideShown=stride;
+        // On a narrow stage he gallops on the spot rather than freezing on one drawing.
+        motionPhase+=Math.max(Math.min(.1,Math.abs(delta))/stride,zoomies?dt*1.6:0);strideShown=stride;
         let index:number,face=facingE.v<0?-1:1;
         if(pivoting&&!movement)index=48+Math.round(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8)%32; // the turn ends on the standing drawing, not one short of it
         else if(kind==='turn')index=MOTION_LAYOUT.turnStart+Math.min(31,Math.floor(elapsed/2*32));
@@ -529,9 +537,9 @@ function IllustratedStage(props: Props & {url:string}) {
           else if(approachTime<APPROACH_SECONDS)index=MOTION_LAYOUT.towardStart+Math.floor(approachTime*14)%MOTION_LAYOUT.depthFrames;
           else index=MOTION_LAYOUT.turnStart+Math.round(THREE.MathUtils.lerp(front,side,returnProgress));
         }else{
-          const d=zoomies?Math.cos(zTime*2.2):delta;
+          const d=zoomies?Math.cos(zLap):delta;
           const turning=zoomies&&Math.abs(d)<.35;
-          if(turning)index=48+Math.round((Math.sin(zTime*2.2)>0?8:24)+(d/.35)*4)%32;
+          if(turning)index=48+Math.round((Math.sin(zLap)>0?8:24)+(d/.35)*4)%32;
           else index=fastGait?Math.floor(motionPhase*32)%32:walkIndex(Math.floor(motionPhase*32));
         }
         // The toward and away drawings face the viewer: a mirror on them is a
@@ -556,7 +564,7 @@ function IllustratedStage(props: Props & {url:string}) {
         // Every authored view uses one fit, rather than changing the dog's
         // size and the floor clamp on each stride/turn drawing.
         // Each gait is drawn to the standing dog's size, as far as the stage is wide.
-        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*ink[2])));
+        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*(index<32?runInk:ink[2]))));
         skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit;
         const half=2*fit*Math.max(.5-ink[0],ink[0]+ink[2]-.5);
         if(index<32)skin.position.x=THREE.MathUtils.clamp(skin.position.x,Math.min(0,camera.left+half),Math.max(0,camera.right-half));
