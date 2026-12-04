@@ -1,0 +1,385 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "bounce-easing@src/components/dogPlay.ts",
+      "rule": "bounce-easing",
+      "file": "src/components/dogPlay.ts",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@.audit/before/1024.png",
+      "rule": "heavy-image",
+      "file": ".audit/before/1024.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@.audit/before/1440.png",
+      "rule": "heavy-image",
+      "file": ".audit/before/1440.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@.audit/before/390.png",
+      "rule": "heavy-image",
+      "file": ".audit/before/390.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/expo-bolster-sheet.png",
+      "rule": "heavy-image",
+      "file": "design/reference/expo-bolster-sheet.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-bow.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-bow.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-down.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-down.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-feed.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-feed.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-illustrations.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-illustrations.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-paw.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-paw.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-pet.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-pet.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-sick.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-sick.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-sit.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-sit.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/household-sleep.png",
+      "rule": "heavy-image",
+      "file": "design/reference/household-sleep.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/expo-depth.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/expo-depth.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/expo-run.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/expo-run.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/expo.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/expo.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/hachiku-depth.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/hachiku-depth.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/hachiku-run.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/hachiku-run.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/hachiku.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/hachiku.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/mali-depth.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/mali-depth.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/mali-run.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/mali-run.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/mali.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/mali.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/oreo-depth.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/oreo-depth.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/oreo-run.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/oreo-run.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/oreo.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/oreo.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/paolo-depth.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/paolo-depth.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/paolo-run.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/paolo-run.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/locomotion/paolo.png",
+      "rule": "heavy-image",
+      "file": "design/reference/locomotion/paolo.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/paolo/flux-ghibli-v1.png",
+      "rule": "heavy-image",
+      "file": "design/reference/paolo/flux-ghibli-v1.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/paolo/flux-ghibli-v2.png",
+      "rule": "heavy-image",
+      "file": "design/reference/paolo/flux-ghibli-v2.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/paolo/illustrated-final.png",
+      "rule": "heavy-image",
+      "file": "design/reference/paolo/illustrated-final.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/reference/paolo/standing-studio-reference.png",
+      "rule": "heavy-image",
+      "file": "design/reference/paolo/standing-studio-reference.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/verification/2026-10-30-locomotion/park-motion.png",
+      "rule": "heavy-image",
+      "file": "design/verification/2026-10-30-locomotion/park-motion.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@design/verification/homes-preview.png",
+      "rule": "heavy-image",
+      "file": "design/verification/homes-preview.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/canine-concept.jpg",
+      "rule": "heavy-image",
+      "file": "public/canine-concept.jpg",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/expo-motion-lite.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/expo-motion-lite.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/expo-motion.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/expo-motion.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/hachiku-motion.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/hachiku-motion.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/mali-motion-lite.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/mali-motion-lite.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/mali-motion.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/mali-motion.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/oreo-motion.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/oreo-motion.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/paolo-motion-lite.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/paolo-motion-lite.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/dogs/motion/paolo-motion.webp",
+      "rule": "heavy-image",
+      "file": "public/dogs/motion/paolo-motion.webp",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/expo/expo-albedo.png",
+      "rule": "heavy-image",
+      "file": "public/expo/expo-albedo.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/expo/expo-single.jpg",
+      "rule": "heavy-image",
+      "file": "public/expo/expo-single.jpg",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/expo/expo-studio-reference.png",
+      "rule": "heavy-image",
+      "file": "public/expo/expo-studio-reference.png",
+      "severity": "P2"
+    },
+    {
+      "key": "html-lang@scripts/illustrated/fixture.html",
+      "rule": "html-lang",
+      "file": "scripts/illustrated/fixture.html",
+      "severity": "P1"
+    },
+    {
+      "key": "img-alt@src/components/Entry.tsx",
+      "rule": "img-alt",
+      "file": "src/components/Entry.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "img-alt@src/domain/selftest.ts",
+      "rule": "img-alt",
+      "file": "src/domain/selftest.ts",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/App.tsx",
+      "rule": "index-key",
+      "file": "src/App.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/components/CaptureGame.tsx",
+      "rule": "index-key",
+      "file": "src/components/CaptureGame.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/components/CommonsPanel.tsx",
+      "rule": "index-key",
+      "file": "src/components/CommonsPanel.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/components/IllustratedDog.tsx",
+      "rule": "index-key",
+      "file": "src/components/IllustratedDog.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/components/ParkConsent.tsx",
+      "rule": "index-key",
+      "file": "src/components/ParkConsent.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "index-key@src/components/PracticeDeck.tsx",
+      "rule": "index-key",
+      "file": "src/components/PracticeDeck.tsx",
+      "severity": "P1"
+    },
+    {
+      "key": "lang-th@src/components/ParkConsent.tsx",
+      "rule": "lang-th",
+      "file": "src/components/ParkConsent.tsx",
+      "severity": "P2"
+    },
+    {
+      "key": "sparkle-ai@src/components/CarePanel.tsx",
+      "rule": "sparkle-ai",
+      "file": "src/components/CarePanel.tsx",
+      "severity": "P2"
+    },
+    {
+      "key": "sparkle-ai@src/components/IllustratedDog.tsx",
+      "rule": "sparkle-ai",
+      "file": "src/components/IllustratedDog.tsx",
+      "severity": "P2"
+    },
+    {
+      "key": "type-scale@src/index.css",
+      "rule": "type-scale",
+      "file": "src/index.css",
+      "severity": "P2"
+    },
+    {
+      "key": "viewport@scripts/illustrated/fixture.html",
+      "rule": "viewport",
+      "file": "scripts/illustrated/fixture.html",
+      "severity": "P1"
+    },
+    {
+      "key": "viewport@scripts/preview-glb.html",
+      "rule": "viewport",
+      "file": "scripts/preview-glb.html",
+      "severity": "P1"
+    },
+    {
+      "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
+      "rule": "z-index-guess",
+      "file": "scripts/spatial/spatial-falsify.mjs",
+      "severity": "P1"
+    }
+  ]
+}

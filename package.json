@@ -21,7 +21,9 @@
     "gate:widths": "node scripts/breakpoints.mjs",
     "gate": "widths=$(node scripts/breakpoints.mjs) && test -n \"$widths\" && node scripts/spatial/spatial-check.mjs --dir dist --routes '/,/?mode=play,/?mode=own' --baseline design/spatial-baseline.json --widths \"$widths\" --report",
     "gate:live": "widths=$(node scripts/breakpoints.mjs) && test -n \"$widths\" && node scripts/spatial/spatial-check.mjs --base https://dog.nonarkara.org --routes '/,/?mode=play,/?mode=own' --baseline design/spatial-baseline.json --widths \"$widths\" --report",
-    "gate:falsify": "node scripts/spatial/spatial-falsify.mjs dist"
+    "gate:falsify": "node scripts/spatial/spatial-falsify.mjs dist",
+    "check:slop": "node .non-slop/bin/non-slop.mjs scan . --baseline non-slop-baseline.json --fail-on=P1",
+    "check": "npm run check:slop"
   },
   "dependencies": {
     "@clerk/backend": "3.26.5",
