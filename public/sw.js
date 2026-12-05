@@ -34,6 +34,7 @@ async function notificationNote(){
   return {title:typeof note?.title==='string'&&note.title.trim()?note.title.slice(0,80):'Tama-Dog-Chi',body:typeof note?.body==='string'&&note.body.trim()?note.body.slice(0,180):'Your dog would like some company. Open your dog to check in.',url:safeTarget(url??note?.url)};
 }
 self.addEventListener('message',e=>{
+  if(e.data?.type==='warm-owned-game'){queueOwnedGame(e);return;}
   if(e.data?.type!=='dog-push-visible'||!e.ports?.[0])return;
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(windows=>e.ports[0].postMessage({visible:windows.some(c=>c.visibilityState==='visible')})).catch(()=>e.ports[0].postMessage({error:'Visibility unavailable'})));
 });
@@ -54,4 +55,61 @@ self.addEventListener('notificationclick',e=>{
     const open=windows.find(c=>{try{const u=new URL(c.url);return mode&&u.pathname==='/'&&u.searchParams.get('mode')===mode;}catch{return false;}});
     return open?open.focus():self.clients.openWindow(target);
   })());
+});
+
+
+const SHELL_PREFIX='dog-owned-app-';
+const filePath=/^\/(?:(?:assets|dogs|fonts)\/[a-zA-Z0-9][a-zA-Z0-9_.-]*|dogs\/motion\/[a-z]+-motion-lite\.webp)$/;
+let warming;
+const publicRequest=path=>new Request(new URL(path,self.location.origin),{credentials:'omit',cache:'reload'});
+
+async function warmOwnedGame(art){
+  const manifest=await fetch(publicRequest('/offline-app.json'));
+  if(!manifest.ok)return;
+  const {version,entry,assets}=await manifest.json();
+  if(typeof version!=='string'||!/^[a-f0-9]{20}$/.test(version)||
+    !Array.isArray(assets)||assets.length>150||!assets.includes(entry)||!assets.includes(art)||
+    assets.some(path=>typeof path!=='string'||!filePath.test(path)))return;
+  const stem=art.slice(0,-5);
+  const breed=stem.split('/').pop(),shell=publicRequest('/');
+  const name=SHELL_PREFIX+version+'-'+breed;
+  const liteAtlas=`/dogs/motion/${breed}-motion-lite.webp`;
+  const ownedAssets=assets.filter(path=>!path.startsWith('/dogs/')||path===art||path.startsWith(stem+'-')||path===liteAtlas);
+  const cache=await caches.open(name);
+  if(!await cache.match(shell)){
+    const html=await fetch(shell);
+    if(!html.ok||!(await html.clone().text()).includes(`src="${entry}"`))return;
+    await cache.addAll(ownedAssets.map(publicRequest));
+    // Publish the shell only once its exact bundle is present.
+    await cache.put(shell,html);
+  }
+  await Promise.all((await caches.keys()).filter(key=>key.startsWith(SHELL_PREFIX)&&key!==name).map(key=>caches.delete(key)));
+}
+
+function queueOwnedGame(event){
+  if(!event.source?.url||typeof event.data.art!=='string'||!/^\/dogs\/[a-z]+\.webp$/.test(event.data.art))return;
+  const page=new URL(event.source.url);
+  if(page.origin!==self.location.origin||page.pathname!=='/'||page.searchParams.get('mode')!=='own')return;
+  warming??=warmOwnedGame(event.data.art).catch(()=>{}).finally(()=>{warming=null;});
+  event.waitUntil(warming);
+}
+
+self.addEventListener('fetch',event=>{
+  const {request}=event;
+  const url=new URL(request.url);
+  if(request.method!=='GET'||url.origin!==self.location.origin)return;
+  const mode=url.searchParams.get('mode'),source=url.searchParams.get('source');
+  const ownedLaunch=request.mode==='navigate'&&url.pathname==='/'&&!url.searchParams.has('park')&&
+    [...url.searchParams.keys()].every(key=>key==='mode'||key==='source')&&
+    (mode==='own'||(!mode&&source==='home'));
+  if(!ownedLaunch&&(request.mode==='navigate'||url.search||!filePath.test(url.pathname)))return;
+  const path=ownedLaunch?'/':url.pathname;
+  event.respondWith(fetch(request).catch(async error=>{
+    for(const name of (await caches.keys()).filter(key=>key.startsWith(SHELL_PREFIX))){
+      const cache=await caches.open(name);
+      const cached=await cache.match(publicRequest(path));
+      if(cached)return cached;
+    }
+    throw error;
+  }));
 });

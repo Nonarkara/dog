@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -15,11 +17,35 @@ const portalHtml: Plugin = {
   },
 };
 
+// Only public game files are eligible. Mutable saves and account responses
+// stay out of the service worker cache.
+const ownedOffline: Plugin = {
+  name: 'owned-offline',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    const entry=Object.values(bundle).find(file=>file.type==='chunk'&&file.isEntry);
+    if(!entry)throw new Error('Missing game entry for offline launch');
+    const app=Object.keys(bundle).filter(name=>name.startsWith('assets/')).sort();
+    const staticFiles=[
+      ...readdirSync('public/dogs').filter(name=>name.endsWith('.webp')).sort().map(name=>`dogs/${name}`),
+      ...readdirSync('public/dogs/motion').filter(name=>name.endsWith('-lite.webp')).sort().map(name=>`dogs/motion/${name}`),
+      ...readdirSync('public/fonts').filter(name=>/\.(woff2|css)$/.test(name)).sort().map(name=>`fonts/${name}`),
+    ];
+    const build=createHash('sha256').update(JSON.stringify(app));
+    for(const asset of staticFiles)build.update(asset).update(readFileSync(`public/${asset}`));
+    this.emitFile({type:'asset',fileName:'offline-app.json',source:JSON.stringify({
+      version:build.digest('hex').slice(0,20),
+      entry:`/${entry.fileName}`,
+      assets:[...app,...staticFiles].map(name=>`/${name}`),
+    })});
+  }
+};
+
 export default defineConfig(({ mode }) => {
   const portal = mode === "portal";
   return {
     base: portal ? "./" : "/",
-    plugins: [react(), tailwindcss(), ...(portal ? [portalHtml] : [])],
+    plugins: [react(), tailwindcss(), ...(portal ? [portalHtml] : [ownedOffline])],
     build: {
       outDir: portal ? "dist-portal" : "dist",
       copyPublicDir: !portal,

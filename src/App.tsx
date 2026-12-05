@@ -29,6 +29,7 @@ import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/a
 import type { CoatPattern } from './domain/coat';
 import { dogTheme, DOG_THEMES } from './data/dogThemes';
 import { DEFAULT_DOGS } from './data/defaultDogs';
+import { ILLUSTRATIONS } from './data/dogIllustrations';
 import {
   loadStoredDogs,
   loadActiveDogId,
@@ -175,6 +176,26 @@ export const App: React.FC = () => {
   const setRecordOpen=(next:boolean|((open:boolean)=>boolean))=>{const value=typeof next==='function'?next(recordOpen):next;try{gameStorage.setItem('tdc_record_open',value?'1':'0');}catch{/* storage is a convenience */}setRecordChoice(value);};
   // Signed-in owners: every save goes to the cloud a few seconds later.
   useEffect(()=>playMode()==='own'?startCloudSync():undefined,[]);
+
+  // This view mounts after account reconciliation. Cache its public art after
+  // first paint so a later launch can open the same local dog during an outage.
+  useEffect(()=>{
+    if(!import.meta.env.PROD||playMode()!=='own'||!('serviceWorker' in navigator))return;
+    const art=ILLUSTRATIONS[activeDogId];
+    if(!art)return;
+    const service=navigator.serviceWorker;
+    let active=true;
+    const warm=()=>{if(active)service.controller?.postMessage({type:'warm-owned-game',art});};
+    const timer=window.setTimeout(async()=>{
+      try{
+        service.addEventListener('controllerchange',warm);
+        const registration=await service.register('/sw.js');
+        await service.ready;
+        if(active)registration.active?.postMessage({type:'warm-owned-game',art});
+      }catch{/* This browser may not offer persistent offline storage. */}
+    },1500);
+    return()=>{active=false;clearTimeout(timer);service.removeEventListener('controllerchange',warm);};
+  },[activeDogId]);
   useEffect(()=>{const url=new URL(location.href);if(liveRoom)url.searchParams.set('park',liveRoom);else url.searchParams.delete('park');if(url.href!==location.href)history.replaceState(history.state,'',url);},[liveRoom]);
   const outing=useRef({distance:0,seconds:0});
   useEffect(()=>{outing.current={distance:0,seconds:0};},[activeDogId]);
