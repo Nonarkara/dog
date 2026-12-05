@@ -45,6 +45,26 @@ const ownKey = 'canine_os_save_v3_owned_v1';
     assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).adoption.name, ownKey), 'Mochi');
     assert.equal(await page.evaluate(key => localStorage.getItem(key), playKey), playBefore);
 
+    const download = page.waitForEvent('download');
+    await page.getByRole('button',{name:'Back up Mochi'}).click();
+    const backup=await (await download).path();
+    const receiver=await browser.newPage(preview);
+    await receiver.goto(new URL('/?mode=own',base).href);
+    await receiver.getByRole('textbox',{name:"Your dog's name"}).fill('Taro');
+    await receiver.getByRole('button',{name:'Bring Taro home'}).click();
+    await receiver.getByRole('button',{name:'Pet Taro'}).waitFor();
+    await receiver.goto(new URL('/',base).href);
+    const upload=receiver.getByLabel('Choose an owned-dog backup');
+    await upload.setInputFiles(backup);
+    await receiver.getByRole('button',{name:'Restore Mochi'}).waitFor();
+    await receiver.getByRole('button',{name:'Cancel',exact:true}).click();
+    await receiver.getByRole('link',{name:/Continue Taro/}).waitFor();
+    await upload.setInputFiles([]);
+    await upload.setInputFiles(backup);
+    await receiver.getByRole('button',{name:'Restore Mochi'}).click();
+    await receiver.getByRole('button',{name:'Pet Mochi'}).waitFor();
+    await receiver.close();
+
     await open('/?mode=play&source=call');
     await waitForDog();
     assert.equal(mode(), 'play');

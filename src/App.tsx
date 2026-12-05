@@ -24,6 +24,7 @@ import { dailyLife } from './domain/dailyLife';
 import type { AvatarInteractionTrigger } from './components/DogAvatar3D';
 import type {PoseRequest,AvatarPose,PerformPose} from './components/trainingMotion';
 import {calmNeed} from './domain/calm';
+import type {StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
 import { dogTheme, DOG_THEMES } from './data/dogThemes';
@@ -158,6 +159,7 @@ export const App: React.FC = () => {
   const [careExtra,setCareExtra]=useState<'food'|'bed'|null>(null);
   const [coachRequest,setCoachRequest]=useState<BehaviourName|undefined>();
   const [petPulse,setPetPulse]=useState(0);
+  const [cupsRequest,setCupsRequest]=useState(0);
   // A live park invite (?park=<room>) opens straight into the park.
   const [liveRoom,setLiveRoom]=useState<string|null>(()=>{if(portalPlay)return null;const room=new URLSearchParams(location.search).get('park');return room&&validRoom(room)?room:null;});
   const [activeRegion, setActiveRegion] = useState<RegionKey>(()=>liveRoom?'commons':'care');
@@ -175,7 +177,7 @@ export const App: React.FC = () => {
   useEffect(()=>playMode()==='own'?startCloudSync():undefined,[]);
   useEffect(()=>{const url=new URL(location.href);if(liveRoom)url.searchParams.set('park',liveRoom);else url.searchParams.delete('park');if(url.href!==location.href)history.replaceState(history.state,'',url);},[liveRoom]);
   const outing=useRef({distance:0,seconds:0});
-  useEffect(()=>{outing.current={distance:0,seconds:0};},[activeRegion,activeDogId]);
+  useEffect(()=>{outing.current={distance:0,seconds:0};},[activeDogId]);
 
   // The dog's inner life — trust, arousal, personality, associations, the
   // observation log and the ledger of behaviours being taught. One state per
@@ -698,12 +700,20 @@ export const App: React.FC = () => {
    * dashboard is. On a narrow screen the animal is on top and one region sits
    * below it — chosen from the strip, not by scrolling to it.
    */
+  const followCareSuggestion=(act:StepAct)=>{
+    if(act==='bed')handleBed();
+    else if(act==='practice'){setCareExtra(null);setActiveRegion('coach');}
+    else if(act==='cups')setCupsRequest(request=>request+1);
+    else if(act==='findDog')togglePark();
+    else void handleInteract(act);
+  };
+
   const renderRegion = (key: RegionKey) => {
     switch (key) {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={act=>{if(act==='bed')handleBed();else if(act==='practice'){setCareExtra(null);setActiveRegion('coach');}else void handleInteract(act);}}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <Suspense fallback={<RegionLoading label="Coach" />}>
@@ -820,7 +830,7 @@ export const App: React.FC = () => {
             {currentDog.name}, {currentDog.breed}
           </h1>
           <div className="panel-body">
-            <div className="stage-frame" data-feedback={!!note}>
+            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip}>
 
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
               <div className="stage-canvas">
@@ -846,6 +856,7 @@ export const App: React.FC = () => {
                     onTeachFetch={behaviour=>{setCareExtra(null);setCoachRequest(behaviour);setActiveRegion('coach');}}
                     onClean={() => handleInteract('clean')}
                     controlsHost={gameControlsHost}
+                    cupsRequest={cupsRequest}
                     onCare={handleInteract}
                     onBed={handleBed}
                     onMiniGameComplete={handleMiniGameComplete}
@@ -873,11 +884,9 @@ export const App: React.FC = () => {
               </Suspense>
             </div>
 
-            {/* Feedback never covers the dog. A one-line note sits on the floor below his paws
-                so the stage never resizes (a resize jumped the dog and flashed the canvas
-                on every interaction); a multi-line first-play tip still takes its own row. */}
-            <div className={`stage-note-slot ${firstGuide.tip&&!saveError?'stage-note-slot--guide':''}`} data-open={!!stageNote||!!firstGuide.tip}>
-            {firstGuide.tip&&!saveError&&<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>}
+            {/* Feedback uses the floor caption area without resizing the canvas. */}
+            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}`} data-open={!!stageNote||!!firstGuide.tip}>
+            {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>}
             {stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
               <div className="bar bar--note" role="status" key={stageNote.id}>
                 <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0 truncate" title={stageNote.text}>

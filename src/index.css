@@ -974,7 +974,7 @@ html {font-synthesis:none;}
 .first-play-tip p {flex:1;min-width:0;max-width:65ch;}
 .first-play-tip p>span {display:block;}
 .first-play-tip button {flex:none;min-width:32px;min-height:32px;padding:3px;}
-.stage-note-slot.stage-note-slot--guide {height:auto;flex:none;overflow:visible;}
+.stage-note-slot.stage-note-slot--guide {height:auto;max-height:45%;overflow:auto;overscroll-behavior:contain;}
 .stage-note-slot--guide .first-play-tip {width:100%;}
 .cockpit-workspace--park {flex-direction:column;}
 .cockpit-workspace--park:has(>.first-play-tip) .park-world {min-height:52dvh;}
@@ -986,6 +986,8 @@ html {font-synthesis:none;}
 .park-scenery {z-index:0;pointer-events:none;}
 .park-dog-labels {font-family:var(--font-body);fill:var(--text-main);}
 .park-contact-shadow {fill:var(--text-main);}
+.park-contact-shadow[data-selected="true"] {stroke:var(--accent);stroke-width:1.5px;opacity:1;fill-opacity:.16;stroke-opacity:.82;vector-effect:non-scaling-stroke;}
+
 .park-pet-heart {fill:var(--accent);}
 .park-loading {position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none;}
 .region-commons>.panel-head {min-height:32px;padding:2px 8px;}
@@ -1212,7 +1214,12 @@ html {font-synthesis:none;}
 /* Each care action names the meters it moved, over the dog. */
 @keyframes delta-rise {0% {opacity:0;transform:translateY(6px);} 12% {opacity:1;transform:none;} 78% {opacity:1;} 100% {opacity:0;transform:translateY(-8px);}}
 /* A one-line note rides the floor strip below the paws, so the stage keeps its size. */
-.stage-note-slot:not(.stage-note-slot--guide) {position:absolute;left:0;right:0;bottom:0;z-index:5;}
+.stage-note-slot {position:absolute;left:0;right:0;bottom:0;z-index:5;}
+.stage-frame[data-feedback="true"] .dog-stage-captions {visibility:hidden;}
+@media (max-height:600px) and (max-width:800px) {
+  .stage-frame {padding-bottom:42px;}
+  .stage-note-slot.stage-note-slot--guide {max-height:42px;}
+}
 /* Three cups on the stage floor, in front of him. */
 .cups-row {position:absolute;left:50%;top:calc(var(--dog-floor,88%) - var(--cup-h));--cup-w:clamp(56px,9vw,84px);--cup-h:calc(var(--cup-w)*.875);width:calc(var(--cup-w)*3 + 40px);transform:translateX(-50%);height:var(--cup-h);z-index:4;pointer-events:none;}
 .cockpit .stage-cup {position:absolute;top:0;left:calc(var(--slot)*(var(--cup-w) + 20px));width:var(--cup-w);height:var(--cup-h);padding:0;background:transparent;border:0;color:var(--text-main);pointer-events:auto;transition:left .42s ease-in-out;}
@@ -1354,7 +1361,7 @@ html {font-synthesis:none;}
 .practice-attempts--fold{display:block;flex:none;min-height:0;overflow:auto;}
 .practice-attempts--fold summary{cursor:pointer;min-height:28px;display:list-item;}
 .practice-attempts--fold[open]{max-height:160px;}
-.dog-toys[data-open=false]{display:flex;top:auto;bottom:38px;transform:none;}
+.dog-toys[data-open=false]{display:flex;top:auto;bottom:48px;transform:none;}
 .companion-toggle{flex:none;padding:4px;min-height:36px;min-width:32px;}
 .companion-toggle[aria-pressed=true]{color:var(--accent);background:var(--bg-surface);}
 .cockpit--companion .cockpit-workspace:not(.cockpit-workspace--park){display:flex!important;flex-direction:column;}

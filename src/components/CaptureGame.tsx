@@ -16,13 +16,17 @@ import type {BehaviourName, PetState} from '../domain/types';
 import {BEHAVIOURS} from '../domain/types';
 import {captureOf, offerChance, pair, withCapture, LEARNED, LEARN_ORDER, OFFER_HOLD_MS, PET_WINDOW_MS} from '../domain/capture';
 import {POSE_FOR} from '../domain/lesson';
-import type {AvatarPose, PerformPose} from './trainingMotion';
+import {bodyPoseFor,type AvatarPose,type PerformPose} from './trainingMotion';
 import type {CommitPet} from '../utils/progressStore';
 import {sound} from '../utils/proceduralAudio';
 import {logCare,grantWish} from '../domain/life';
 
 type Phase='ready'|'offering'|'marked';
-const DISTRACT:AvatarPose[]=['down','stand','come','paw','stand'];
+const DISTRACT:AvatarPose[]=['down','sit','come','paw'];
+const OFFER_TEXT:Partial<Record<AvatarPose,string>>={
+  sit:'sits',down:'lies down',come:'comes closer',paw:'lifts a paw',
+  fetch:'fetches',stay:'holds the stay',wait:'waits',leaveIt:'turns away',
+};
 const pause=(ms:number)=>new Promise(r=>window.setTimeout(r,ms));
 
 interface Props {
@@ -35,16 +39,18 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const [status,setStatus]=useState('');
   const [bubble,setBubble]=useState<string|null>(null);
   const [doing,setDoing]=useState(false);
+  const [offered,setOffered]=useState(false);
+  const [guided,setGuided]=useState(captureOf(petState,name).pairings===0);
   const saving=useRef(false),mounted=useRef(true);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
-  const run=useRef(0), doingAt=useRef(false), pulseAt=useRef(petPulse);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;run.current++;};},[]);
+  const run=useRef(0), markBy=useRef(0), rewardBy=useRef(0), pulseAt=useRef(petPulse);
   const c=captureOf(petState,name);
   const word=BEHAVIOURS.find(b=>b.name===name)?.label??name;
   const target=POSE_FOR[name];
   const stars=Math.min(5,Math.floor(c.association/LEARNED*5));
 
-  const stop=()=>{run.current++;doingAt.current=false;setDoing(false);setBubble(null);setPhase('ready');void onPose('stand');};
-  useEffect(()=>stop,[name]);// eslint-disable-line react-hooks/exhaustive-deps
+  const stop=()=>{run.current++;markBy.current=0;setDoing(false);setBubble(null);setPhase('ready');void onPose('stand');};
+  useEffect(()=>{stop();setGuided(captureOf(petState,name).pairings===0);return()=>{run.current++;void onPose('stand');};},[name]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{if((unavailable&&phase!=='ready')||(busy&&phase==='offering')){stop();setStatus(`${unavailable??'Finish caring first.'} Training paused.`);}},[unavailable,busy]);// eslint-disable-line react-hooks/exhaustive-deps
 
   /** He tries things. Sometimes the right thing. */
@@ -54,28 +60,34 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
       await pause(learned&&i===0?250:1100+Math.random()*1300);
       if(run.current!==id)return;
       const hit=learned||i===2||i>0&&Math.random()<offerChance(captureOf(petState,name).association);
-      const distract=DISTRACT.filter(pose=>pose!==target);
+      const distract=DISTRACT.filter(pose=>bodyPoseFor(pose)!==bodyPoseFor(target));
       const pose=hit?target:distract[Math.floor(Math.random()*distract.length)];
-      setBubble(hit?null:Math.random()<.5?'?':null);
-      if(!hit)setStatus(pose==='down'?`${dogName} lies down…`:pose==='paw'?`${dogName} lifts a paw…`:`${dogName} wanders, sniffing…`);
+      setBubble(null);
+      setStatus(`Watch ${dogName}.`);
       const completed=await onPose(pose);
       if(run.current!==id)return;
       if(completed===null&&pose!=='stand'){stop();setStatus('That action was interrupted. Watch again when ready.');return;}
+      setOffered(true);
+      const hold=hit?Math.max(3000,OFFER_HOLD_MS):OFFER_HOLD_MS;
       if(hit){
-        doingAt.current=true;setDoing(true);setBubble(learned?'♥':'!');
-        setStatus(`Now say “${word}” once.`);
+        markBy.current=performance.now()+hold;
+        setDoing(true);
+        if(guided)setBubble('!');
         if(learned)sound.happyYip();
-        await pause(Math.max(3000,OFFER_HOLD_MS));
-        if(run.current!==id)return;
-        doingAt.current=false;setDoing(false);setBubble(null);
       }
+      setStatus(hit&&guided?`Now say “${word}” once.`:`${dogName} ${OFFER_TEXT[pose]??'settles'}.`);
+      await pause(hold);
+      if(run.current!==id)return;
+      markBy.current=0;
+      setDoing(false);
+      setBubble(null);
     }
     if(run.current===id){setPhase('ready');setBubble(null);void onPose('stand');setStatus('No rush. Watch again to catch the next one.');}
   };
 
   const cue=()=>{
     if(unavailable||saving.current||phase!=='ready')return;
-    const id=++run.current;setPhase('offering');
+    const id=++run.current;setOffered(false);setPhase('offering');
     const fresh=c.association<.4;
     setBubble(fresh?'?':null);
     setStatus(`Watch for ${word.toLowerCase()}.`);
@@ -96,12 +108,18 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
       setStatus(`${dogName} learned “${word}”!${open?` ${BEHAVIOURS.find(b=>b.name===open)?.label} opens tomorrow: one new word a day.`:''}`);
       window.setTimeout(()=>setBubble(null),1800);
     }else setStatus(msg);
+    if(after>before)setGuided(false);
   };
 
   /** "Sit!" — the marker. Only worth something if he is sitting right now. */
   const mark=()=>{
-    if(unavailable||saving.current||phase!=='offering'||!doingAt.current)return;
+    if(unavailable||saving.current||phase!=='offering')return;
+    if(performance.now()>=markBy.current){
+      if(!guided){stop();setStatus(`Wait until you see “${word}”, then try again.`);}
+      return;
+    }
     sound.markerClick();
+    markBy.current=0;rewardBy.current=performance.now()+PET_WINDOW_MS;
     run.current++;setPhase('marked');pulseAt.current=petPulse;
     setStatus('Now give one tiny treat.');
     const id=run.current;
@@ -114,7 +132,8 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
 
   const reward=(kind:'treat'|'pet'='treat')=>{
     if(unavailable||saving.current||phase!=='marked'||(busy&&kind==='treat'))return;
-    run.current++;setPhase('ready');setDoing(false);doingAt.current=false;setBubble('♥');
+    if(performance.now()>=rewardBy.current){stop();setStatus('Give the treat right after naming the action. Try again.');return;}
+    const rewardedRun=++run.current;setPhase('ready');setDoing(false);markBy.current=0;setBubble('♥');
     const known=captureOf(petState,name).association>=LEARNED;
     if(kind==='treat')sound.eatCrunch();
     void commit(s=>{
@@ -123,6 +142,7 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
       return known?grantWish(n,'trick',Date.now()).state:n;
     },known?`Good dog! ${dogName} remembers.`:'Good catch. A clear word and a little reward.');
     if(kind==='treat'&&!['sit','stay','wait'].includes(name))void onPose('reward');
+    else window.setTimeout(()=>{if(mounted.current&&run.current===rewardedRun)void onPose('stand');},450);
     const id=run.current;window.setTimeout(()=>{if(run.current===id&&mounted.current)setBubble(null);},1400);
   };
   // Direct petting remains an alternate reward for existing players.
@@ -146,7 +166,7 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
               <span className="capture-stars" aria-hidden="true">{Array.from({length:5},(_,i)=><i key={i} data-on={i<stars}>★</i>)}</span>
             </span>}
       </div>
-      <TrainingSteps name={name} word={word} step={phase==='marked'?2:doing?1:0}/>
+      <TrainingSteps name={name} word={word} step={phase==='marked'?2:doing&&guided?1:0}/>
       {/* THE ADVICE AND THE ACTION SHARE A LINE. The button was a full-width
           slab — a 455px box around 63px of ink, seven times the width of the
           word it carried. The care console already says it this way: the
@@ -155,10 +175,11 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
       <div className="capture-row">
         <p className="capture-status" aria-live="polite">{unavailable??(status||`Watch for ${word.toLowerCase()}.`)}</p>
         <div className="capture-actions">
-          <button type="button" className="btn btn-accent capture-primary" onClick={phase==='ready'?cue:phase==='marked'?()=>reward():mark} disabled={!!unavailable||!!busy||saving.current||(phase==='offering'&&!doing)}>
+          <button type="button" className="btn btn-accent capture-primary" onClick={phase==='ready'?cue:phase==='marked'?()=>reward():mark} disabled={!!unavailable||!!busy||saving.current||(phase==='offering'&&(guided?!doing:!offered))}>
             {phase==='ready'?<Eye size={19}/>:phase==='marked'?<Cookie size={19}/>:<MessageCircle size={19}/>}
-            {phase==='ready'?'Watch':phase==='marked'?'Tiny treat':doing?`Say “${word}”`:'Watch…'}
+            {phase==='ready'?'Watch':phase==='marked'?'Tiny treat':doing||(!guided&&offered)?`Say “${word}”`:'Watch…'}
           </button>
+          {phase==='ready'&&c.pairings>0&&<button type="button" className="btn btn-quiet" aria-pressed={guided} onClick={()=>setGuided(value=>!value)}>Guide</button>}
           {phase!=='ready'&&<button type="button" className="btn btn-quiet border-hairline" aria-label="Stop training" onClick={()=>{stop();setStatus('Paused. Watch again when ready.');}}><Square size={16}/></button>}
         </div>
       </div>

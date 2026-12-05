@@ -16,7 +16,7 @@ import type { PetState } from '../domain/types';
 import {Help} from './Help';
 import { happiness, readiness, temperament } from '../domain/pet';
 import { minutes } from '../domain/attention';
-import {ILLUSTRATIONS} from '../data/dogIllustrations';
+import {illustrationFor,ILLUSTRATIONS} from '../data/dogIllustrations';
 import {PhotoBooth} from './PhotoBooth';
 import {Camera,ShoppingBag,Stethoscope} from 'lucide-react';
 import {VitalsModal} from './VitalsModal';
@@ -121,7 +121,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
   ];
 
   /** One sentence, one control (domain/nextStep.ts). */
-  const step=nextStep(petState,dog.name,Date.now());
+  const step=nextStep(petState,dog.name,Date.now(),!!illustrationFor(dog));
 
   // Only the main console participates in the workspace grid and its measurements.
   return (

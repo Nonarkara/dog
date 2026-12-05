@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
   });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(()=>{Math.random=()=>0;});
     await page.clock.setFixedTime(new Date(2026, 10, 22, 12));
     await page.goto(process.env.DOG_URL || 'http://127.0.0.1:4190/?mode=play');
     await page.getByRole('tab', { name: 'Coach', exact: true }).click();
@@ -31,7 +32,19 @@ const assert = require('node:assert/strict');
     const rewarded = await association();
     assert(rewarded > before, 'A timely reward should teach the word');
 
-    await mark();
+    // The same Say button is available on the distractor. Clicking now must
+    // end the attempt without teaching the word.
+    await capture.getByRole('button',{name:'Watch',exact:true}).click();
+    await capture.getByRole('button',{name:'Watch…',exact:true}).waitFor();
+    assert(await capture.getByRole('button',{name:'Watch…',exact:true}).isDisabled(),'The last rewarded pose cannot accept a fresh marker');
+    await capture.getByText('Expo lies down.',{exact:true}).waitFor();
+    await capture.getByRole('button',{name:'Say “Sit”',exact:true}).click();
+    await capture.getByText(/then try again/).waitFor();
+    assert.equal(await association(),rewarded);
+
+    await capture.getByRole('button',{name:'Watch',exact:true}).click();
+    await capture.getByText('Expo sits.',{exact:true}).waitFor();
+    await capture.getByRole('button',{name:'Say “Sit”',exact:true}).click();
     await page.getByRole('tab', { name: 'Care', exact: true }).click();
     await capture.waitFor({ state: 'detached' });
     await page.waitForTimeout(3500);

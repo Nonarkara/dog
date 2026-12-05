@@ -61,7 +61,8 @@ const assert = require('node:assert/strict');
         }),
       };
     });
-    assert(annotations.names.includes('Expo'), "The selected dog's label stays readable");
+    await page.getByRole('heading',{name:'Park · Expo',exact:true}).waitFor();
+    assert.equal(await page.locator('.park-contact-shadow[data-selected="true"]').count(),1,'Mark just the selected dog in the scene');
     assert(!annotations.overlapsCleanup, 'Names and cleanup have separate space');
     await page.getByRole('button', { name: 'Clean up after your dog' }).click();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).pets['expo-2021'].poopCount === 0, key);

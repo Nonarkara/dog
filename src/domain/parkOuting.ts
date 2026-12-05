@@ -36,7 +36,8 @@ export function finishParkOuting(state:PetState,now:number,movingSeconds:number,
  const wish=grantWish(next,'walk',now);next=wish.state;
  const coinsAwarded=gameState(next).coins-gameState(state).coins;
  const trustAwarded=next.trust-state.trust;
- const facts=['Home from a sniff walk: a toilet break and a little company.'];
+ const relief=life.boredom<dailyLife(state).boredom?' Less bored.':'';
+ const facts=[`Home from a sniff walk.${relief}`];
  if(wish.granted)facts.push('Today’s walk wish fulfilled.');
  if(coinsAwarded>0)facts.push(`+${coinsAwarded} paw coins.`);
  return {state:next,credited:true,wished:wish.granted,coinsAwarded,trustAwarded,note:facts.join(' ')};

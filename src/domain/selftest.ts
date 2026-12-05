@@ -654,6 +654,12 @@ ok('Expo keeps watch from a lookout', share('expo-2021', 'lookout') > 0.3);
 ok('Mali goes to the bowl; Expo does not', share('mali-2022', 'bowl') > 0.2 && share('expo-2021', 'bowl') === 0);
 ok('Hachiku waits by the bench, and rarely visits', share('shiba-chai', 'wait') > 0.3 && share('shiba-chai', 'visit') < 0.1);
 ok('with no friend free, nobody tries to chase or visit', [0, 0.3, 0.6, 0.99].every((r) => !['chase', 'visit'].includes(chooseActivity('oreo-frenchie', r, false))));
+const visits = (sociability: number) => Array.from({length:1000},(_,index)=>chooseActivity('oreo-frenchie',index/1000,true,sociability)).filter(activity=>activity==='visit').length;
+ok('social care changes the chance an owned Oreo visits another dog', visits(.8)>visits(0)&&visits(0)>visits(-.8));
+const socialOreo = Array.from({length:24},(_,index)=>(index+1)*31_000).reduce((dog,now)=>socialize(dog,now),createPetState(0));
+ok('ordinary social encounters accumulate a trait used in activity choice',visits(socialOreo.personality.sociability)>visits(0));
+ok('the owned dog still needs a free friend', Array.from({length:100},(_,index)=>chooseActivity('oreo-frenchie',index/100,false,1)).every(activity=>activity!=='visit'&&activity!=='chase'));
+
 
 console.log('\nNEGLECT: HE RUNS AWAY, HE NEVER DIES');
 const t0 = new Date(2026, 9, 31, 12).getTime();
@@ -938,7 +944,7 @@ ok('the last cup left is always the bone', pickCup(2, [2], 0, () => .99) === 2);
   ok('an open wish is named with its control',(()=>{const s=nextStep(open,n,noon);return s.why==='wish'&&s.act==='walk'&&/walk/.test(s.text);})());
   ok('a granted wish stops nagging',nextStep({...open,wish:{...open.wish!,done:true}},n,noon).why!=='wish');
   ok('a trick wish opens Practice',nextStep({...open,wish:{...open.wish!,kind:'trick'}},n,noon).act==='practice');
-  ok('a cups wish has words but no false button',nextStep({...open,wish:{...open.wish!,kind:'cups'}},n,noon).act===undefined);
+  ok('a cups wish has a control that opens the game',nextStep({...open,wish:{...open.wish!,kind:'cups'}},n,noon).act==='cups');
   // The care console shows the sentence in at most two lines; on a 360 px
   // phone that is about 72 characters (measured: 76 overflowed, 70 fit), and a
   // name may be 24 characters long. A sweep of states reaches the branches; the

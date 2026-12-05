@@ -14,7 +14,6 @@ import type { PetState } from '../domain/types';
 import { dailyLife, dailyMood } from '../domain/dailyLife';
 import { sickCause, type Interaction } from '../domain/pet';
 import type { AvatarPose, AvatarInteractionTrigger } from './DogAvatar3D';
-import { DEFAULT_DOGS } from '../data/defaultDogs';
 import { artPoseFor, landmarksFor, poseAnchors, type ArtPose } from './illustratedRig';
 import {Hand,Heart,Music2,Wind,Bone,ChevronsDown,Moon,Thermometer,Droplets,Footprints,Utensils,Battery,Sparkles,Broom,RotateCw,Shapes,X} from 'lucide-react';
 import {TreatGame} from './TreatGame';
@@ -26,6 +25,7 @@ import {homeScene,isHome} from './homeScenes';
 interface Props extends PerformanceProps {
   controlsHost?: HTMLElement|null;
   carePending?: boolean;
+  cupsRequest?: number;
   dog: DogProfile; petState: PetState; pose?: AvatarPose;
   interactionTrigger: AvatarInteractionTrigger; onInteractionEnd?: () => void;
   onCare?: (action: Interaction) => void;
@@ -34,7 +34,7 @@ interface Props extends PerformanceProps {
   onPet?: (part?:TouchPart) => void; onClean?: () => void; onMiniGameComplete?: (won: boolean,kind?:'catch'|'find-treat') => void;
   fallback: React.ReactNode;
 }
-import {ILLUSTRATIONS} from '../data/dogIllustrations';
+import {illustrationFor} from '../data/dogIllustrations';
 export {ILLUSTRATIONS} from '../data/dogIllustrations';
 
 // A textured 2D skin, articulated on a fine mesh. The artwork stays one coherent
@@ -56,10 +56,7 @@ const APPROACH_SECONDS=1.8;
 const STILL_BEHAVIOURS=['watching','looking','sitting','resting','sighing'];
 
 export function IllustratedDog(props: Props) {
-  const starter=DEFAULT_DOGS.find(d=>d.id===props.dog.id);
-  const fields=['pattern','baseColor','secondaryColor','maskColor','pointColor','furFluff','earShape','tailShape'] as const;
-  const customized=starter&&fields.some(k=>props.dog.avatarConfig[k]!==starter.avatarConfig[k]);
-  const url=!customized&&ILLUSTRATIONS[props.dog.id];
+  const url=illustrationFor(props.dog);
   if(!url)return <>{props.fallback}</>;
   return <IllustratedStage key={props.dog.id+url} {...props} url={url}/>;
 }
@@ -138,6 +135,13 @@ function IllustratedStage(props: Props & {url:string}) {
     stopFun();runTrick('wiggle',true);pet('High five!');
   };
   const startFinding=()=>{if(!canPlay()||gameRef.current||findingRef.current)return;stopFun();setCheer(null);findingRef.current=true;setFinding(true);};
+  const handledCups=useRef(props.cupsRequest);
+  useEffect(()=>{
+    if(props.cupsRequest===handledCups.current)return;
+    handledCups.current=props.cupsRequest;
+    if(canPlay())startFinding();
+    else if(!findingRef.current)showCheer(`${dog.name} needs a break before playing.`);
+  },[props.cupsRequest]);
   const closeFinding=()=>{findingRef.current=false;setFinding(false);};
   useEffect(()=>{setHighFiveReady(false);if(trick?.kind!=='highfive')return;const t=setTimeout(()=>setHighFiveReady(true),650);return()=>clearTimeout(t);},[trick]);
   useEffect(()=>()=>{if(funTimer.current)clearTimeout(funTimer.current);if(cheerTimer.current)clearTimeout(cheerTimer.current);},[]);
@@ -253,13 +257,18 @@ function IllustratedStage(props: Props & {url:string}) {
       floorBox.half=Math.max(floorBox.half,.5-ink[0],ink[0]+ink[2]-.5);
       floorBox.top=Math.min(floorBox.top,ink[1]);
     }
-    // The widest gallop drawing: one cap for the whole gait, so he cannot change size mid-stride.
-    let runInk=0;for(let i=0;i<32;i++)runInk=Math.max(runInk,frameArt(artName,i).box[2]);
+    // Limit fit once per gait family. A wider drawing within one stride
+    // should never shrink the dog to fit the room for a single frame.
+    let runInk=0,walkInk=0;
+    for(let i=0;i<32;i++){
+      runInk=Math.max(runInk,frameArt(artName,i).box[2]);
+      walkInk=Math.max(walkInk,frameArt(artName,walkIndex(i)).box[2]);
+    }
     const facingE={v:1,from:1};
     // Load optional movement after the base dog is usable; actions never rebuild
     // the renderer or wait for this atlas, and a failed atlas preserves care.
     const atlasTimer=window.setTimeout(()=>{
-      void loadMotionAtlas(artName,renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,readMotionImage).then(image=>{
+      void loadMotionAtlas(artName,!matchMedia('(pointer: coarse)').matches&&renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,readMotionImage).then(image=>{
         if(disposed)return;
         const mask=document.createElement('canvas');mask.width=MOTION_LAYOUT.columns*48;mask.height=MOTION_LAYOUT.rows*48;
         const context=mask.getContext('2d');if(!context)return;
@@ -504,7 +513,7 @@ function IllustratedStage(props: Props & {url:string}) {
       skin.position.x=THREE.MathUtils.clamp(rawX,floorLo,Math.max(floorLo,floorHi));
       skin.position.y=(leap.current.direction&&!reduced.matches?Math.sin(jump*Math.PI)*Math.min(.2,Math.max(0,camera.top-.94*size)):0)+Math.abs(Math.sin(zTime*7))*.055*zoom*personality.bounce-.82*(1-size);
       const turning=pacing&&pacePhase==='turn';
-      const pivoting=!!atlas&&shownPose==='stand'&&transition===1&&!request&&(Math.abs(facingE.v)<.96||turning);
+      const pivoting=!reduced.matches&&!!atlas&&shownPose==='stand'&&transition===1&&!request&&(Math.abs(facingE.v)<.96||turning);
       const movement=!!atlas&&!reduced.matches&&!asleep&&!p.petState.sick&&shownPose==='stand'&&transition===1&&(!request||request.pose==='stand')&&(!action||action==='walk')&&!turning&&(zoomies||(pacing&&pacePhase==='walk')||kind==='come'||kind==='turn'||kind==='away'||kind==='back');
       const locomoting=!!(movement||pivoting)&&!!atlas;
       if(locomoting!==wasLocomoting){wasLocomoting=locomoting;locomotionChangedAt=now;}
@@ -564,7 +573,7 @@ function IllustratedStage(props: Props & {url:string}) {
         // Every authored view uses one fit, rather than changing the dog's
         // size and the floor clamp on each stride/turn drawing.
         // Each gait is drawn to the standing dog's size, as far as the stage is wide.
-        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*(index<32?runInk:ink[2]))));
+        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*(index<32?runInk:index<48||index>=MOTION_LAYOUT.walkMidStart?walkInk:ink[2]))));
         skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit;
         const half=2*fit*Math.max(.5-ink[0],ink[0]+ink[2]-.5);
         if(index<32)skin.position.x=THREE.MathUtils.clamp(skin.position.x,Math.min(0,camera.left+half),Math.max(0,camera.right-half));

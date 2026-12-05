@@ -3,7 +3,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import {Lightbulb,X} from 'lucide-react';
 import {modeKey} from '../utils/playMode';
 const TIPS={
- pet:{title:'Gentle company',text:'Stroke slowly. Each dog has a favorite spot—watch for a happy lean.'},
+ pet:{title:'Gentle company',text:'Stroke gently. A happy lean means yes.'},
  clean:{title:'Clean little home',text:'The broom clears mess and cleans the coat. Regular cleanup protects game health.'},
  feed:{title:'Meals and rewards',text:'Keep regular meals. Use tiny training rewards from the daily allowance; never skip meals to force learning.'},
  coins:{title:'Your pantry',text:'Time together earns paw coins. Six buy three meals; the rest save up for new rooms. Hungry dogs have an emergency bowl.'},

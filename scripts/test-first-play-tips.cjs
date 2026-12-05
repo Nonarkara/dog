@@ -1,8 +1,45 @@
 const{openToys}=require('./fixtures/open-toys.cjs');
-const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const{chromium,webkit}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.env.DOG_EVIDENCE||'/tmp/tama-first-play';fs.mkdirSync(out,{recursive:true});
-(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{const p=await b.newPage({viewport:{width:390,height:667}});await p.clock.setFixedTime(new Date(2026,9,30,12));await p.goto(url);await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
- const tip=async key=>{await p.locator(`[data-first-tip="${key}"]`).waitFor();const geometry=await p.evaluate(()=>{const tip=document.querySelector('.first-play-tip').getBoundingClientRect(),canvas=document.querySelector('.stage-canvas').getBoundingClientRect();return {tipTop:tip.top,canvasBottom:canvas.bottom,pageH:document.documentElement.scrollHeight};});assert(geometry.tipTop>=geometry.canvasBottom-1,'Guidance stays below the dog canvas');assert.equal(geometry.pageH,667);await p.getByRole('button',{name:'Got it, close this tip'}).click();};
+(async()=>{const b=await (process.env.DOG_WEBKIT?webkit.launch():chromium.launch({channel:process.env.DOG_BUNDLED_CHROMIUM?undefined:'chrome',headless:true}));try{const p=await b.newPage({viewport:{width:390,height:667}});await p.clock.setFixedTime(new Date(2026,9,30,12));await p.goto(url);await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
+ const tip=async key=>{
+  await p.locator(`[data-first-tip="${key}"]`).waitFor();
+  assert.equal(await p.locator('.stage-note-slot').evaluate(slot=>getComputedStyle(slot).position),'absolute','Feedback must not take space from the dog');
+  await p.getByRole('button',{name:'Got it, close this tip'}).click();
+ };
+ for(const [width,height] of [[320,568],[320,667],[345,755],[390,844]]){
+  const phone=await b.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  await phone.clock.setFixedTime(new Date(2026,11,5,13));
+  await phone.goto(url);
+  const canvas=phone.locator('.stage-canvas canvas');
+  await phone.waitForFunction(()=>+document.querySelector('.stage-canvas canvas')?.dataset.frames>5);
+  const bounds=await canvas.boundingBox();
+  const instance=await canvas.elementHandle();
+  const stable=async()=>{
+   const next=await canvas.boundingBox();
+   for(const property of ['x','y','width','height'])assert(Math.abs(bounds[property]-next[property])<=1,`${width}: Canvas ${property} changed from ${bounds[property]} to ${next[property]}`);
+   assert(await canvas.evaluate((element,original)=>element===original,instance),'Keep the illustrated canvas mounted');
+  };
+  await phone.getByRole('button',{name:'Pet Expo',exact:true}).click();
+  await phone.locator('[data-first-tip="pet"]').waitFor();
+  await stable();
+  const geometry=await phone.evaluate(()=>{
+   const slot=document.querySelector('.stage-note-slot');
+   const tip=slot.getBoundingClientRect();
+   const toy=document.querySelector('.toy-disclosure').getBoundingClientRect();
+   const stage=document.querySelector('.stage-canvas');
+   const floor=parseFloat(stage.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));
+   return {overflow:slot.scrollHeight-slot.clientHeight,tipTop:tip.top,toyBottom:toy.bottom,floor:stage.getBoundingClientRect().top+floor};
+  });
+  assert(geometry.overflow<=1,`${width}×${height}: the pet tip must fit in its entirety`);
+  assert(geometry.tipTop>=geometry.toyBottom-1,`${width}×${height}: the tip must not cover toys`);
+  assert(geometry.tipTop>=geometry.floor,`${width}×${height}: the tip must remain below the dog's floor`);
+  await phone.getByRole('button',{name:'Got it, close this tip'}).click();
+  await stable();
+  await phone.getByRole('button',{name:'Cups Expo now'}).click();
+  await phone.getByRole('button',{name:/cup 1/i}).waitFor();
+  await phone.close();
+ }
  await p.getByRole('button',{name:'Pet Expo',exact:true}).click();await tip('pet');await p.waitForTimeout(2100);await p.getByRole('button',{name:'Pet Expo',exact:true}).click();assert.equal(await p.locator('.first-play-tip').count(),0);await p.waitForTimeout(2100);
  await p.getByRole('button',{name:'Feed Expo',exact:true}).click();await tip('feed');await p.getByRole('button',{name:'Open food pantry'}).click(); // Feed now feeds directly; the pantry has its own door
  await p.getByRole('button',{name:/3 meals · 6 coins/}).click();await tip('coins');await p.getByRole('button',{name:'Close care extras'}).click();
@@ -17,5 +54,5 @@ await openToys(p);await tip('tricks');/* opening the toys is the first trick pre
  // A reload remembers seen action types, independent of canonical dog progress.
  await p.reload();await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);await p.getByRole('button',{name:'Pet Expo',exact:true}).click();assert.equal(await p.locator('.first-play-tip').count(),0);
  await p.getByRole('button',{name:'Open Commons park'}).click();await p.locator('[data-first-tip="park"]').waitFor();assert(await p.locator('.park-world').evaluate(e=>e.clientHeight>innerHeight*.5));const c=await p.context().newCDPSession(p),{data}=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(out+'/park-tip.png',Buffer.from(data,'base64'));
- console.log('PASS first-use pet/food/coins/clean/play/talk/bed/tricks/coach/park guidance, no canvas overlap, repeat/reload suppression.');
+ console.log('PASS first-use pet/food/coins/clean/play/talk/bed/tricks/coach/park guidance, stable canvas, clear paws and controls, repeat/reload suppression.');
  }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});

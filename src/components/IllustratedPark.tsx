@@ -123,7 +123,7 @@ export function IllustratedPark(props:Props){
    // A hungry dog says so without words: a bowl in a thought bubble.
    if(own)a.bubble=hungerBubble();
    raster(source).then(r=>{if(disposed||!actors.has(id))return;a.baseRaster=r;if(!a.poseRaster||a.requestedPose==='stand')a.poseRaster=r;if(!a.raster||a.requestedPose==='stand'){a.raster=r;material.uniforms.art.value=r.texture;}if(own)setReady(true);}).catch(()=>{if(!disposed&&own){setReady(true);latest.current.onError('The dog illustration could not load. Please try again.');}});
-   if(motionFile)loadMotionAtlas(motionFile,own&&renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,raster).then(atlas=>{if(disposed||actors.get(id)!==a)return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
+   if(motionFile)loadMotionAtlas(motionFile,own&&!matchMedia('(pointer: coarse)').matches&&renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,raster).then(atlas=>{if(disposed||actors.get(id)!==a)return;atlas.texture.generateMipmaps=false;atlas.texture.minFilter=THREE.LinearFilter;
      // Upload the motion sheet to the GPU now, while the dog stands still, not on his first step (a 120 ms hitch mid-walk).
      renderer.initTexture(atlas.texture);
     const tileSize=atlas.w/MOTION_LAYOUT.columns;a.motionFrames=Array.from({length:MOTION_LAYOUT.frames},(_,index)=>{const box=frameArt(motionFile,index).box;return {...atlas,w:tileSize,h:tileSize,left:box[0],right:box[0]+box[2],top:box[1],bottom:MOTION_FLOOR,pixelWidth:atlas.w,originX:(index%MOTION_LAYOUT.columns)*tileSize,originY:Math.floor(index/MOTION_LAYOUT.columns)*tileSize,tile:new THREE.Vector4(...tileUv(index))};});}).catch(()=>{/* Optional gait art never removes the available dog or blocks care. */});
@@ -143,9 +143,10 @@ export function IllustratedPark(props:Props){
    // A dog seen for the first time appears where it already is, not at a default spot.
    if(!a.hasWalked&&Math.hypot(a.x-a.tx,a.y-a.ty)>200*unit){a.x=a.tx;a.y=a.ty;}};
   const cheer=(id:string)=>{const a=actors.get(id);if(!a)return;const now=performance.now();a.petUntil=now+2200;a.tx=a.x;a.ty=a.y;sound.happyYip();};
-  const play=(id?:string)=>{const a=actors.get(ownId);if(!a||a.mode==='chase')return;
-   const b=id&&id!==ownId?actors.get(id):[...actors.values()].filter(c=>!c.own&&!c.remote&&c.raster).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
-   if(!b||!b.raster||b.remote)return;
+  const play=(id?:string)=>{const a=actors.get(ownId),state=latest.current.petState;
+   if(!a?.raster||a.mode==='chase'||state?.away||state?.sleep.asleep||state?.sick)return;
+   const b=id&&id!==ownId?actors.get(id):[...actors.values()].filter(c=>!c.own&&canPlay(c)).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
+   if(!b||!canPlay(b))return;
    const now=performance.now();a.mode='chase';a.partner=b.id;a.bowUntil=now+450;a.until=now+5600;a.sniffUntil=0;a.petUntil=0;face(a,b);
    b.mode='flee';b.partner=a.id;b.until=a.until;b.bowUntil=0;b.sniffUntil=0;b.petUntil=0;[b.tx,b.ty]=farPoint(b,a);b.heading=Math.atan2(b.ty-b.y,b.tx-b.x);
    a.tx=b.tx;a.ty=b.ty;a.heading=Math.atan2(b.y-a.y,b.x-a.x);
@@ -200,11 +201,18 @@ export function IllustratedPark(props:Props){
   const clampX=(x:number)=>Math.max(-roamX*unit,Math.min(roamX*unit,x)),clampY=(y:number)=>Math.max(roamTop*unit,Math.min(roamBottom*unit,y));
   const pick=<T,>(list:T[])=>list[Math.floor(Math.random()*list.length)];
   const hungry=()=>(latest.current.petState?.needs.hunger??100)<35;
-  const ownFree=()=>!!latest.current.ambient&&!latest.current.petState?.sleep.asleep&&!latest.current.petState?.sick&&!hungry();
+  const ownFree=()=>!!latest.current.ambient&&!latest.current.petState?.away&&!latest.current.petState?.sleep.asleep&&!latest.current.petState?.sick&&!hungry();
   // Your own dog can be GREETED while it stands idle, awake and fed (not steered, not asleep, not sick, not away).
   // It is never dragged off by a greeting, so petting and steering stay yours.
   const ownAvailable=()=>{const o=actors.get(ownId),s=latest.current.petState;return !!o&&!!o.raster&&!!s&&!s.away&&!s.sleep.asleep&&!s.sick&&!hungry()&&o.mode==='wander'&&o.speed<2&&Math.hypot(o.tx-o.x,o.ty-o.y)<6&&!keys.size&&!pointers.size;};
   let greetings=0;
+  const creditEncounter=(a:Actor,b:Actor,now:number)=>{
+   if((!a.own&&!b.own)||a.remote||b.remote||now-lastSocial<=30000)return;
+   const state=latest.current.petState;
+   if(state?.away||state?.sleep.asleep||state?.sick)return;
+   lastSocial=now;
+   latest.current.onSocialize();
+  };
   const canPlay=(b:Actor)=>!!b.raster&&!b.remote&&b.mode==='wander'&&(!b.own||ownFree());
   const farPoint=(b:Actor,from?:Actor):[number,number]=>{
    const base=from?Math.atan2(b.y-from.y,b.x-from.x)+(Math.random()-.5)*1.2:Math.random()*Math.PI*2;
@@ -228,7 +236,8 @@ export function IllustratedPark(props:Props){
    const friend=()=>fav&&Math.random()<.6?fav:pick(friends);
    const guest=!a.own&&!latest.current.ambient&&ownAvailable()?actors.get(ownId)!:null;
    const linger=(base:number)=>(base+Math.random()*base)*me.linger;
-   switch(chooseActivity(a.artId,Math.random(),friends.length>0||!!guest)){
+   const sociability=a.own&&latest.current.petState?.growth?latest.current.petState.personality.sociability:0;
+   switch(chooseActivity(a.artId,Math.random(),friends.length>0||!!guest,sociability)){
     case 'chase':{if(!friends.length&&guest){a.mode='visit';a.partner=guest.id;a.tx=clampX(guest.x+(a.x<guest.x?-118:118)*unit*depthScale(guest.y/unit));a.ty=clampY(guest.y+8*unit);a.until=now+7000;return;}const b=friend();a.mode='chase';a.partner=b.id;b.mode='flee';b.partner=a.id;[b.tx,b.ty]=farPoint(b,a);b.heading=Math.atan2(b.ty-b.y,b.tx-b.x);a.tx=b.tx;a.ty=b.ty;a.heading=Math.atan2(b.y-a.y,b.x-a.x);a.bowUntil=now+600;a.until=b.until=now+5200;
      const key=[a.id,b.id].sort().join('|')+':chase';
      if(now-(lastMoment.get(key)??-Infinity)>30000){lastMoment.set(key,now);latest.current.onDogPlay?.({kind:'chase',a:a.name,b:b.name});}
@@ -247,7 +256,7 @@ export function IllustratedPark(props:Props){
    if((a.mode==='chase'||a.mode==='flee'||a.mode==='visit')&&!partner){settle(a,now);return;}
    if(a.mode==='chase'&&partner&&now>a.bowUntil){
     a.tx=partner.x;a.ty=partner.y;
-    if(now>a.bowUntil+650&&Math.hypot(partner.x-a.x,partner.y-a.y)<58*unit*depthScale(partner.y/unit)){a.sniffUntil=partner.sniffUntil=now+1800;face(a,partner);
+    if(now>a.bowUntil+650&&Math.hypot(partner.x-a.x,partner.y-a.y)<58*unit*depthScale(partner.y/unit)){a.sniffUntil=partner.sniffUntil=now+1800;face(a,partner);creditEncounter(a,partner,now);
      const key=[a.id,partner.id].sort().join('|')+':tumble';
      if(now-(lastMoment.get(key)??-Infinity)>30000){lastMoment.set(key,now);latest.current.onDogPlay?.({kind:'tumble',a:a.name,b:partner.name});}
      settle(a,now);settle(partner,now);return;}
@@ -255,7 +264,7 @@ export function IllustratedPark(props:Props){
    if(a.mode==='flee'&&Math.hypot(a.tx-a.x,a.ty-a.y)<20*unit)[a.tx,a.ty]=farPoint(a,partner);
    if(a.mode==='visit'&&partner&&Math.hypot(a.tx-a.x,a.ty-a.y)<10*unit){
     if(Math.hypot(partner.x-a.x,partner.y-a.y)<130*unit*depthScale(partner.y/unit)&&partner.mode!=='chase'&&partner.mode!=='flee'&&(!partner.own||ownAvailable())){a.bowUntil=now+800;partner.bowUntil=Math.max(partner.bowUntil,now+1000);a.sniffUntil=now+2400;partner.sniffUntil=Math.max(partner.sniffUntil,now+2400);face(a,partner);greetings++;canvas.dataset.greetings=String(greetings);
-      if(partner.own){canvas.dataset.greetedOwn='true';if(now-lastSocial>30000){lastSocial=now;latest.current.onSocialize();}}}
+      if(partner.own||a.own){canvas.dataset.greetedOwn='true';creditEncounter(a,partner,now);}}
     settle(a,now);return;
    }
    if(a.mode==='walkto'&&Math.hypot(a.tx-a.x,a.ty-a.y)<10*unit){
@@ -312,7 +321,7 @@ export function IllustratedPark(props:Props){
     a.speed+=(wantedSpeed-a.speed)*(1-Math.exp(-dt*(moving?7:11)));
     if(!moving&&(now<a.petUntil||now<a.sniffUntil||now<a.bowUntil||still(a.mode)||(a.own&&resting)))a.speed=0;
     const step=moving?Math.min(distance,a.speed*depthScale(a.y/unit)*dt):0;let traveled=0;
-    if(step>.001){const oldX=a.x,oldY=a.y;let nx=a.x+Math.cos(a.heading)*step,ny=a.y+Math.sin(a.heading)*step;const px=(nx/unit+275)/180,py=(ny/unit-90)/115,d=Math.hypot(px,py);if(d<1){nx=(-275+px/Math.max(d,.001)*180)*unit;ny=(90+py/Math.max(d,.001)*115)*unit;}a.x=nx;a.y=ny;traveled=Math.hypot(a.x-oldX,a.y-oldY);a.stride+=traveled/a.strideSize;if(traveled<.01){a.tx=a.x;a.ty=a.y;a.speed=0;}a.hasWalked=true;if(a.own&&traveled>.01)p.onWalk?.(traveled/unit/depthScale(oldY/unit),dt);}
+    if(step>.001){const oldX=a.x,oldY=a.y;let nx=a.x+Math.cos(a.heading)*step,ny=a.y+Math.sin(a.heading)*step;const px=(nx/unit+275)/180,py=(ny/unit-90)/115,d=Math.hypot(px,py);if(d<1){nx=(-275+px/Math.max(d,.001)*180)*unit;ny=(90+py/Math.max(d,.001)*115)*unit;}a.x=nx;a.y=ny;traveled=Math.hypot(a.x-oldX,a.y-oldY);a.stride+=traveled/a.strideSize;if(traveled<.01){a.tx=a.x;a.ty=a.y;a.speed=0;}a.hasWalked=true;if(a.own&&!p.ambient&&a.mode==='wander'&&traveled>.01)p.onWalk?.(traveled/unit/depthScale(oldY/unit),dt);}
     else if(a.blend>.01){const nearest=Math.round(a.stride*2)/2;a.stride+=(nearest-a.stride)*Math.min(1,dt*10);}
     a.blend+=((traveled>.01?1:0)-a.blend)*(1-Math.exp(-dt*10));
     const view=viewFor(a.heading);if(step>.01)a.facing=view.facing;
@@ -373,6 +382,7 @@ export function IllustratedPark(props:Props){
     }
     if(a.own){const pawsJson=JSON.stringify(a.contacts.map(dot=>[Number(dot.getAttribute('cx')),Number(dot.getAttribute('cy')),dot.getAttribute('opacity')==='.18']));if(pawsJson!==lastPawsJson){lastPawsJson=pawsJson;canvas.dataset.paws=pawsJson;}canvas.dataset.gaitBlend=String(a.blend);}
     attr(a.shadow,'cx',String(a.x));attr(a.shadow,'cy',String(a.y+2));attr(a.shadow,'rx',String(a.w*.33));attr(a.shadow,'ry',String(6*unit*perspective));attr(a.shadow,'opacity',on&&a.raster?'0':(a.raster?'.12':'0'));
+    attr(a.shadow,'data-selected',String(a.id===focus));
     attr(a.heart,'transform',`translate(${a.x} ${a.y-a.h-14*perspective-(reduced.matches?0:(2200-Math.max(0,a.petUntil-now))*.014)}) scale(${unit*perspective})`);attr(a.heart,'opacity',petting?'1':'0');
     if(a.bubble){attr(a.bubble,'transform',`translate(${a.x+a.w*.3} ${a.y-a.h-30*unit*perspective}) scale(${unit*perspective})`);attr(a.bubble,'opacity',(a.remote?a.remoteHungry&&!a.remoteAsleep:hungry()&&!resting)&&a.raster?'1':'0');}
    }
@@ -408,8 +418,10 @@ export function IllustratedPark(props:Props){
    }
    camera.left=cx-width/(2*zoom);camera.right=cx+width/(2*zoom);camera.top=-cy+height/(2*zoom);camera.bottom=-cy-height/(2*zoom);camera.updateProjectionMatrix();attr(scenery,'viewBox',`${cx-width/(2*zoom)} ${cy-height/(2*zoom)} ${width/zoom} ${height/zoom}`);attr(overlay,'viewBox',scenery.getAttribute('viewBox')!);
    let visible=0;for(const a of actors.values())if(a.raster){const x=(a.x-cx)*zoom+width/2,y=(a.y-a.h/2-cy)*zoom+height/2;if(x>a.w*zoom*.3&&x<width-a.w*zoom*.3&&y>a.h*zoom*.25&&y<height-a.h*zoom*.25)visible++;}
-   const near=[...actors.values()].find(a=>!a.own&&a.raster&&Math.hypot(a.x-own.x,a.y-own.y)<86*unit);
-   if(near&&!resting&&now-lastSocial>30000){lastSocial=now;near.sniffUntil=own.sniffUntil=now+2200;near.facing=own.x>near.x?-1:1;own.facing=near.x>own.x?-1:1;p.onSocialize();}
+   const near=[...actors.values()].find(a=>!a.own&&canPlay(a)&&Math.hypot(a.x-own.x,a.y-own.y)<86*unit);
+   if(near&&ownAvailable()&&now-lastSocial>30000){
+    near.sniffUntil=own.sniffUntil=now+2200;face(own,near);creditEncounter(own,near,now);
+   }
    // Reserve space for ground actions first, then the selected dog's name.
    // Work in world units so these tests follow the same camera as the artwork.
    const left=cx-width/(2*zoom),right=cx+width/(2*zoom);
@@ -453,7 +465,7 @@ export function IllustratedPark(props:Props){
     let placed=false;
     const shift=Math.min(a.w*.25,30*unit);
     const labelSpots=[[a.x,below],[a.x,above],[a.x+shift,below],[a.x-shift,below],[a.x+shift,above],[a.x-shift,above]];
-    if(a===target)labelSpots.push([a.x,below+24*unit],[a.x,above-24*unit],[a.x,above-48*unit]);
+
     for(const [x,baseline] of labelSpots){
      const box={left:x+metrics.x-3,right:x+metrics.right+3,top:baseline+metrics.top-2,bottom:baseline+metrics.bottom+2};
      if(!clear(box))continue;

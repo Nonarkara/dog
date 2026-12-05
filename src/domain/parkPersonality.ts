@@ -46,8 +46,10 @@ export const personalityOf = (artId: string): ParkPersonality => PARK_PERSONALIT
  * The next activity for a dog, from a random number in [0, 1). Activities
  * that need a friend are skipped when no friend is free to play.
  */
-export function chooseActivity(artId: string, random: number, friendsFree: boolean): Activity {
-  const w = personalityOf(artId).weights;
+export function chooseActivity(artId: string, random: number, friendsFree: boolean, sociability=0): Activity {
+  const baseline = personalityOf(artId).weights;
+  const learned = Number.isFinite(sociability) ? Math.max(-1, Math.min(1, sociability)) : 0;
+  const w = {...baseline, visit: baseline.visit * (1 + learned * .75)};
   const options = (Object.keys(w) as Activity[]).filter((a) => w[a] > 0 && (friendsFree || (a !== 'visit' && a !== 'chase')));
   const total = options.reduce((sum, a) => sum + w[a], 0);
   let r = random * total;

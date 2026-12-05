@@ -987,7 +987,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
     <section className="panel region-commons h-full" aria-label="Commons">
       {/* ---- the head: what this region is, and its two controls -------- */}
       <header className="panel-head">
-        <h2 className="label text-zinc-300 truncate" title="A local simulated park; no online players">Park</h2>
+        <h2 className="label text-zinc-300 truncate" title={selectedRow?.name}>Park{selectedRow&&<span className="park-focus-name"> · {selectedRow.name}</span>}</h2>
         <div className="flex items-center gap-1.5 min-w-0">
           <label className="btn btn-quiet min-h-0 px-1.5 py-1 text-[10px] cursor-pointer shrink-0">
             <Upload size={11} aria-hidden="true" />
@@ -1048,7 +1048,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
         <div className="park-drawers" role="group" aria-label="Park details">
 
           <button type="button" aria-label={`${sceneCount} dogs`} aria-expanded={drawer==='dogs'} aria-controls="park-roster" onClick={()=>setDrawer(drawer==='dogs'?null:'dogs')}><Users size={18}/><span>{sceneCount}<span className="park-dogs-word"> dogs</span></span><ChevronDown className="park-roster-chevron" size={14}/></button>
-          <div className="park-selected-inline">{selectedRow&&<><span>{selectedRow.name}</span><button type="button" aria-label={`Pet ${selectedRow.name}`} title={`Pet ${selectedRow.name}`} onClick={()=>sceneApiRef.current?.pet(selectedRow.id)}><HandHeart size={20}/></button>{!petState?.sleep.asleep&&!petState?.sick&&<button type="button" aria-label={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} title={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} onClick={()=>{socialRef.current?.();sceneApiRef.current?.play?.(selectedRow.id===myDogRowId?undefined:selectedRow.id);}}><Volleyball size={20}/></button>}</>}</div>
+          <div className="park-selected-inline">{selectedRow&&<><span>{selectedRow.name}</span><button type="button" aria-label={`Pet ${selectedRow.name}`} title={`Pet ${selectedRow.name}`} onClick={()=>sceneApiRef.current?.pet(selectedRow.id)}><HandHeart size={20}/></button>{!legacyScene&&!petState?.sleep.asleep&&!petState?.sick&&<button type="button" aria-label={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} title={selectedRow.id===myDogRowId?`Play chase with ${myDog.name}`:`Play with ${selectedRow.name}`} onClick={()=>sceneApiRef.current?.play?.(selectedRow.id===myDogRowId?undefined:selectedRow.id)}><Volleyball size={20}/></button>}</>}</div>
           {!portalPlay&&<button type="button" className={liveRoom?'park-invite park-live-on':'park-invite'} aria-expanded={drawer==='live'} aria-controls="park-live" aria-label={liveRoom?'Live park':'Invite a friend to this park'} onClick={invite} title={liveRoom?'Live park':'Invite a friend to this park'}><Link2 size={18}/><span>{liveRoom?(live.status==='live'?`Live · ${friendCount+1}`:'Connecting…'):'Invite'}</span></button>}
           <div className="park-camera" role="group" aria-label="Park camera">
             <button type="button" aria-label="Zoom in" disabled={zoom>=1.5} onClick={()=>changeZoom(zoomRef.current*1.2)}><ZoomIn size={20}/></button>

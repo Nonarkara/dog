@@ -11,8 +11,8 @@ const filename = request => new URL(request.url()).pathname.split('/').pop();
     channel: process.env.DOG_BUNDLED_CHROMIUM ? 'chromium' : 'chrome',
     headless: true,
   }));
-  async function open(saveData = false) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  async function open(saveData = false, hasTouch = false) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', hasTouch });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(value => Object.defineProperty(navigator, 'connection', { value: { saveData: value } }), saveData);
@@ -82,6 +82,16 @@ const filename = request => new URL(request.url()).pathname.split('/').pop();
     assert(!lightRequests.includes('expo-motion.webp'), 'Data Saver never downloads the full sheet');
     assert.deepEqual(light.errors, []);
     await light.page.close();
+
+    const touch = await open(false,true);
+    const touchRequests = [];
+    touch.page.on('request',request=>touchRequests.push(filename(request)));
+    await start(touch.page);
+    await motionReady(touch.page);
+    assert(touchRequests.includes('expo-motion-lite.webp'),'Touch hardware uses the lighter registered atlas');
+    assert(!touchRequests.includes('expo-motion.webp'),'The home dog uploads the light texture for this phone viewport');
+    assert.deepEqual(touch.errors,[]);
+    await touch.page.close();
 
     const missing = await open();
     await missing.page.route(full, route => route.abort());
