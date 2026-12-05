@@ -64,6 +64,17 @@ const assert = require('node:assert/strict');
     await page.getByRole('heading',{name:'Park · Expo',exact:true}).waitFor();
     assert.equal(await page.locator('.park-contact-shadow[data-selected="true"]').count(),1,'Mark just the selected dog in the scene');
     assert(!annotations.overlapsCleanup, 'Names and cleanup have separate space');
+    const waste = page.locator('.park-ground-mess[visibility="visible"]');
+    const wastePosition = () => waste.evaluate(mark => ['x', 'y'].map(axis => mark.getAttribute(axis)));
+    const site = await wastePosition();
+    const ownX = await page.locator('.park-world canvas').evaluate(canvas => Number(canvas.dataset.dogWorldX));
+    await page.keyboard.down('d');
+    try {
+      await page.waitForFunction(x => Number(document.querySelector('.park-world canvas')?.dataset.dogWorldX) > x + 15, ownX);
+    } finally {
+      await page.keyboard.up('d');
+    }
+    assert.deepEqual(await wastePosition(), site, 'The ground marker must stay still as the dog walks');
     await page.getByRole('button', { name: 'Clean up after your dog' }).click();
     await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).pets['expo-2021'].poopCount === 0, key);
     await page.getByRole('button', { name: 'Chat', exact: true }).click();

@@ -19,7 +19,7 @@ await openToys(p);
  await p.getByRole('tab',{name:'Coach',exact:true}).click();const coach=p.locator('.region-coach'),deck=()=>p.locator('[data-practice-phase]');
  // Practice now starts with the capture game: the dog must offer a sit and be named and treated for it, until he has learned the word; only then does "Proof it" open the lure deck.
  const proof=async()=>{const b=p.getByRole('button',{name:/^Proof it/});await b.waitFor({timeout:5000}).catch(()=>{});if(await b.count())await b.click();};
- for(let i=0;i<8&&!(await p.getByText('Learned ✓',{exact:true}).count());i++){await p.getByRole('button',{name:'Watch',exact:true}).click();await p.getByRole('button',{name:/^Say /}).waitFor({timeout:30000});await p.getByRole('button',{name:/^Say /}).click();await p.getByRole('button',{name:'Tiny treat',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('[data-capture-phase]')||document.querySelector('[data-capture-phase]').dataset.capturePhase==='ready');await p.waitForTimeout(400);}
+ for(let i=0;i<8&&!(await p.getByText('Learned ✓',{exact:true}).count());i++){await p.getByRole('button',{name:'Watch',exact:true}).click();await p.locator('[data-capture-phase][data-capture-doing="true"]').waitFor({timeout:30000});await p.getByRole('button',{name:/^Say /}).click();await p.getByRole('button',{name:'Tiny treat',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('[data-capture-phase]')||document.querySelector('[data-capture-phase]').dataset.capturePhase==='ready');await p.waitForTimeout(400);}
  assert(await p.getByText('Learned ✓',{exact:true}).count(),'Sit should be learned through the capture game');
  await proof();
  await p.evaluate(()=>{window.dayRandom=Math.random;Math.random=()=>.01});

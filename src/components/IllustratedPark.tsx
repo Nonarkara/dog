@@ -81,7 +81,23 @@ export function IllustratedPark(props:Props){
    left:prop.left*unit,right:prop.right*unit,top:prop.topY*unit,bottom:(prop.id==='sign'?prop.topY+26:prop.groundY)*unit,
   }));
   const overlaps=(a:Box,b:Box)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-  const cleanup=document.createElement('button');cleanup.type='button';cleanup.className='park-cleanup';cleanup.setAttribute('aria-label','Clean up after your dog');cleanup.title='Clean up after your dog';cleanup.hidden=true;cleanup.innerHTML='<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M13 33q-9-5 0-11q-1-7 8-9q6-3 3-8q15 6 9 15q13 4 7 12q9 8-3 10H12q-14-2-5-9Z" fill="#a77a4a" stroke="#614c37" stroke-width="2"/><path d="M15 23h16M12 33h24" fill="none" stroke="#614c37" stroke-width="2"/></svg>';cleanup.querySelectorAll('path').forEach(path=>path.classList.add('park-poop'));cleanup.querySelector('svg')!.insertAdjacentHTML('beforeend','<path class="park-pee" d="M7 30Q3 23 15 24Q11 13 25 18Q40 11 38 23Q51 26 39 35Q19 43 7 30Z" fill="#dfc577" stroke="#9b7a36" stroke-width="2"/>');cleanup.onclick=()=>latest.current.onClean?.();host.append(cleanup);
+  const waste=document.createElementNS(NS,'svg');
+  waste.setAttribute('class','park-ground-mess');
+  waste.setAttribute('viewBox','0 0 48 48');
+  waste.setAttribute('width',String(34*unit));
+  waste.setAttribute('height',String(34*unit));
+  waste.setAttribute('visibility','hidden');
+  waste.innerHTML='<path class="park-poop" d="M13 33q-9-5 0-11q-1-7 8-9q6-3 3-8q15 6 9 15q13 4 7 12q9 8-3 10H12q-14-2-5-9Z" fill="#a77a4a" stroke="#614c37" stroke-width="2"/><path class="park-poop" d="M15 23h16M12 33h24" fill="none" stroke="#614c37" stroke-width="2"/><path class="park-pee" d="M7 30Q3 23 15 24Q11 13 25 18Q40 11 38 23Q51 26 39 35Q19 43 7 30Z" fill="#dfc577" stroke="#9b7a36" stroke-width="2"/>';
+  labels.append(waste);
+  const cleanup=document.createElement('button');
+  cleanup.type='button';
+  cleanup.className='park-cleanup';
+  cleanup.setAttribute('aria-label','Clean up after your dog');
+  cleanup.title='Clean up after your dog';
+  cleanup.hidden=true;
+  cleanup.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 7-8m-7 8c-3-1-6 1-7 4-1 2-2 3-3 3 3 3 8 3 11 0 2-2 2-5-1-7Z"/><path d="m8 15 4 4m-6-1 2 2"/></svg>';
+  cleanup.onclick=()=>latest.current.onClean?.();
+  host.append(cleanup);
 
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-200,200,300,-300,.1,50);camera.position.z=10;
   const geometry=new THREE.PlaneGeometry(2,2,48,48),rasters=new Map<string,Promise<Raster>>(),scratch=document.createElement('canvas'),scratchCtx=scratch.getContext('2d',{willReadFrequently:true});
@@ -435,6 +451,12 @@ export function IllustratedPark(props:Props){
    const mess=(p.petState?.poopCount??0)+(p.petState?.life?.peeCount??0);
    if(mess&&(!messSite||mess>messSite.count))messSite={x:own.x+own.w*.5,y:own.y+28*unit,count:mess};
    if(!mess)messSite=null;
+   attr(waste,'visibility',messSite?'visible':'hidden');
+   attr(waste,'data-kind',(p.petState?.poopCount??0)>0?'poop':'pee');
+   if(messSite){
+    attr(waste,'x',String(messSite.x-17*unit));
+    attr(waste,'y',String(messSite.y-17*unit));
+   }
    let marker:Box|undefined;
    if(messSite&&p.onClean){
     const radius=22/zoom,spacing=50/zoom;
@@ -445,13 +467,14 @@ export function IllustratedPark(props:Props){
      const box={left:mx-radius,right:mx+radius,top:my-radius,bottom:my+radius};
      if(!clear(box))continue;
      marker=box;
+     attr(cleanup,'data-offset',String(mx!==x||my!==y));
      cleanup.style.left=`${(mx-left)*zoom}px`;
      cleanup.style.top=`${(my-top)*zoom}px`;
      occupied.push(box);
      break;
     }
    }
-   cleanup.dataset.kind=(p.petState?.poopCount??0)>0?'poop':'pee';cleanup.hidden=!marker;
+   cleanup.hidden=!marker;
    for(const a of [target,...actors.values()].filter((a,index)=>index===0||a!==target)){
     if(!a.raster){attr(a.label,'opacity','0');continue;}
     let metrics=labelMetrics.get(a.label);

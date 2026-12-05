@@ -1367,7 +1367,8 @@ html {font-synthesis:none;}
 .cockpit--companion .cockpit-workspace:not(.cockpit-workspace--park){display:flex!important;flex-direction:column;}
 .cockpit--companion .region-stage{flex:1;min-height:0;width:100%;}
 .park-cleanup{position:absolute;z-index:4;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;}
-.park-cleanup[hidden]{display:none;}
+.park-cleanup[hidden],.park-cleanup[data-offset="false"] svg{display:none;}
+.park-cleanup[data-offset="true"]{background:var(--bg-surface);border:1px solid var(--border-dim);}
 .park-cleanup:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
 .practice-support{flex:none;min-height:0;font-size:12px;}
@@ -1380,7 +1381,7 @@ html {font-synthesis:none;}
 /* Short phones keep a larger share for the dog, with more Coach below the fold. */
 @media(max-height:740px){.cockpit-workspace--tall:has(.region-coach){grid-template-rows:minmax(0,1fr) auto minmax(286px,auto);}.training-pictures svg{height:48px;}}
 
-.park-cleanup[data-kind=pee] .park-poop,.park-cleanup[data-kind=poop] .park-pee{display:none;}
+.park-ground-mess[data-kind=pee] .park-poop,.park-ground-mess[data-kind=poop] .park-pee{display:none;}
 
 .email-signin-dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;overflow:auto;background:var(--bg-surface,#fff9ed);color:var(--text-main,#294434);border:1px solid var(--border-dim);font:inherit;}
 .email-signin-dialog::backdrop{background:rgb(41 68 52 / .3);}
