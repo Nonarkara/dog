@@ -53,6 +53,6 @@ await openToys(p);await tip('tricks');/* opening the toys is the first trick pre
  await p.getByRole('tab',{name:'Care',exact:true}).click();await p.getByRole('button',{name:'Play Expo',exact:true}).click();await p.getByRole('button',{name:/^Teach .+ ↗$/}).click();await tip('coach');
  // A reload remembers seen action types, independent of canonical dog progress.
  await p.reload();await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);await p.getByRole('button',{name:'Pet Expo',exact:true}).click();assert.equal(await p.locator('.first-play-tip').count(),0);
- await p.getByRole('button',{name:'Open Commons park'}).click();await p.locator('[data-first-tip="park"]').waitFor();assert(await p.locator('.park-world').evaluate(e=>e.clientHeight>innerHeight*.5));const c=await p.context().newCDPSession(p),{data}=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(out+'/park-tip.png',Buffer.from(data,'base64'));
+ await p.getByRole('button',{name:'Open Commons park'}).click();await p.locator('[data-first-tip="park"]').waitFor();assert(await p.locator('.park-world').evaluate(e=>e.clientHeight>innerHeight*.5));await p.screenshot({path:out+'/park-tip.png'});
  console.log('PASS first-use pet/food/coins/clean/play/talk/bed/tricks/coach/park guidance, stable canvas, clear paws and controls, repeat/reload suppression.');
  }finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});
