@@ -39,6 +39,7 @@ DOG_URL="$preview/?mode=play" node scripts/test-bedtime-rooms.cjs
 DOG_URL="$preview" node scripts/test-home-launch.cjs
 DOG_URL="$preview" node scripts/test-owned-offline.cjs
 DOG_URL="$preview" node scripts/test-coach-header.cjs
+DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-first-play-tips.cjs
 DOG_URL="$dev" node scripts/test-cloud-reliability.cjs

@@ -28,6 +28,7 @@ interface CarePanelProps {
   detailView?:boolean;
   extras?:React.ReactNode;
   onPantry?:()=>void;
+  onNotice?:(message:string)=>void;
   onHome?:(home:HomeId)=>void;
   onPalette?:(palette:string)=>void;
   /** The one control beside the one next thing: feed, walk, bed, medicine... */
@@ -78,7 +79,7 @@ function clockTime(at: number | null | undefined): string {
   return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=false, extras, onPantry, onHome, onPalette, onAct, busy=false }) => {
+export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=false, extras, onPantry, onNotice, onHome, onPalette, onAct, busy=false }) => {
   const deltas=useMeterDeltas(petState,dog.id);
   const details=useRef<HTMLDialogElement>(null);
   const [backupNote,setBackupNote]=useState('');
@@ -131,14 +132,15 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           <h2 className="label text-zinc-300">Care</h2>
           {!detailView&&playMode()==='own'&&<CloudSaveStatus/>}
           <Help label="How care works" text="Six bars: food, energy, clean, happiness, trust, excitement. A red bar needs you. The line under Now says the one thing to do next."/>
-          <span className="care-identity truncate text-[11px] text-zinc-500">
+          <span className="care-identity text-[11px] text-zinc-500">
             {dog.name} / {dog.breed}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {!detailView&&<PushOffer name={dog.name} answered={petState.careLog?.answered??0} detail={false} onNotice={onNotice}/>}
           {!detailView&&onPantry&&<button type="button" className="btn-quiet care-pantry-toggle" aria-label="Open food pantry" title="Pantry" onClick={onPantry}><ShoppingBag size={16} aria-hidden="true"/></button>}
           {detailView&&<button type="button" className="care-vitals-toggle btn-quiet text-[11px] px-1.5" aria-label={`Inspect ${dog.name} game vitals`} title="Game vitals" onClick={()=>setVitalsOpen(true)}><Stethoscope size={14} className="text-accent inline mr-1" aria-hidden="true"/>Vitals</button>}
-          {!detailView&&<button type="button" className="care-details-toggle btn-quiet" aria-label="History and care details" onClick={()=>{setDetailsOpen(true);details.current?.showModal();}}>History & details ↗</button>}
+          {!detailView&&<button type="button" className="care-details-toggle btn-quiet" aria-label="History and care details" onClick={()=>{setDetailsOpen(true);details.current?.showModal();}}><span className="care-details-long">History &amp; details ↗</span><span className="care-details-short" aria-hidden="true">Details ↗</span></button>}
           {!detailView&&<button type="button" className="btn-quiet care-photo-toggle" aria-label={`Take a photo with ${dog.name}`} title={`Photo with ${dog.name}`} onClick={()=>setBooth(true)}><Camera size={16} aria-hidden="true"/></button>}
         </div>
       </header>
@@ -157,15 +159,13 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
                 <div className="care-meter-symbols">
                   <span className="meter-symbol" title={m.label}>{React.createElement(({fullness:Utensils,energy:Battery,hygiene:Sparkles,happiness:Smile,trust:Heart,arousal:Activity})[m.key],{size:18,'aria-hidden':true})}<span className="sr-only">{m.label}</span></span>
                 </div>
-                {/* A low meter reads as its word, in the value's own slot. The
-                    word never takes a second row: a taller meter would change
-                    the care console's height and reflow the record below. The
-                    exact number stays on the bar and in the meter's aria-label. */}
+                {/* Detailed care spells out warnings. The compact row keeps its
+                    numbers, and the accessible meter gives both. */}
                 <div className="care-meter-value flex items-baseline gap-1">
                   {deltas[m.key] ? (
                     <span className="data care-meter-delta" aria-live="polite">{deltas[m.key]>0?'+':'−'}{Math.abs(deltas[m.key])}<span className="sr-only"> {m.label}</span></span>
                   ) : isLow && detailView ? (
-                    <span className="label text-rose-400 truncate" title={warningLabel}>{warningLabel}</span>
+                    <span className="label care-meter-warning text-rose-400">{warningLabel}</span>
                   ) : (
                     <>
                       <span className={`data text-[17px] leading-none ${isLow ? 'text-rose-400' : 'text-zinc-100'}`} title={isLow ? warningLabel : undefined}>{value}</span>
@@ -211,7 +211,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
             Total {minutes(petState.together?.totalSec ?? 0)}
             {(()=>{const w=wishFor(petState,Date.now());return <> · Wish: {WISH_SHORT[w.kind]}{w.done?' ✓':''}</>;})()}
           </p>
-          <PushOffer name={dog.name} answered={petState.careLog?.answered??0} detail={!!detailView}/>
+          {detailView&&<PushOffer name={dog.name} answered={petState.careLog?.answered??0} detail/>}
         </div>
 
         {detailView&&playMode()==='own'&&<div className="owned-diary"><p>{growthLabel(petState)} · your {dog.name}</p><p>{petState.character?`${dog.name} grew up ${CHARACTER_TEXT[petState.character.name]}`:'One minute of active attention on a new day helps your puppy grow. How you raise your puppy decides who your dog becomes.'}</p><button type="button" className="btn-quiet" onClick={()=>{try{downloadOwnedBackup(dog.name);setBackupNote('Backup downloaded. Restore it from the mode screen.');}catch{setBackupNote('Could not create a complete backup yet. Please try again.');}}}>Export your dog ↗</button>{backupNote&&<p role="status">{backupNote}</p>}</div>}

@@ -164,6 +164,7 @@ export const App: React.FC = () => {
   // A live park invite (?park=<room>) opens straight into the park.
   const [liveRoom,setLiveRoom]=useState<string|null>(()=>{if(portalPlay)return null;const room=new URLSearchParams(location.search).get('park');return room&&validRoom(room)?room:null;});
   const [activeRegion, setActiveRegion] = useState<RegionKey>(()=>liveRoom?'commons':'care');
+  const [focusedRegion,setFocusedRegion]=useState<RegionKey|null>(null);
   const [companionView,setCompanionView]=useState(false);
   // On a wide screen the column under Coach has room, so the record starts open there
   // and fills it with the dog's own facts; a reader who folds it away stays folded.
@@ -734,7 +735,7 @@ export const App: React.FC = () => {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <Suspense fallback={<RegionLoading label="Coach" />}>
@@ -946,7 +947,21 @@ export const App: React.FC = () => {
         ) : (
           <>
             {/* Which region, on a screen that can only show one. */}
-            <div role="tablist" aria-label="Regions" className="flex border-hairline bg-surface">
+            <div role="tablist" aria-label="Regions" className="flex border-hairline bg-surface"
+              onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setFocusedRegion(null);}}
+              onKeyDown={event=>{
+                const tabs=[...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+                const current=tabs.indexOf(event.target as HTMLButtonElement);
+                if(current<0)return;
+                let next:number;
+                if(event.key==='Home')next=0;
+                else if(event.key==='End')next=tabs.length-1;
+                else if(event.key==='ArrowLeft')next=(current+tabs.length-1)%tabs.length;
+                else if(event.key==='ArrowRight')next=(current+1)%tabs.length;
+                else return;
+                event.preventDefault();
+                tabs[next]?.focus();
+              }}>
               {REGIONS.map((r) => {
                 const active = r.key === activeRegion;
                 return (
@@ -957,8 +972,17 @@ export const App: React.FC = () => {
                     aria-label={r.label}
                     title={r.label}
                     aria-selected={active}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => {setIsDogMenuOpen(false);setLabelsVisible(false);setCareExtra(null);setActiveRegion(r.key);}}
+                    id={`region-tab-${r.key}`}
+                    aria-controls="region-panel"
+                    tabIndex={(focusedRegion??activeRegion)===r.key?0:-1}
+                    onFocus={()=>setFocusedRegion(r.key)}
+                    onClick={() => {
+                      setIsDogMenuOpen(false);setLabelsVisible(false);setCareExtra(null);setActiveRegion(r.key);
+                      if(r.key==='commons'){
+                        setFocusedRegion(null);
+                        requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.park-navigation--home')?.focus());
+                      }
+                    }}
                     className={`flex-1 flex items-center justify-center px-2 py-[2px] text-[11px] border-hairline-r last:border-hairline-r-0 ${
                       active ? 'bg-zinc-900 text-accent font-semibold' : 'text-zinc-400'
                     }`}
@@ -970,7 +994,7 @@ export const App: React.FC = () => {
               })}
             </div>
 
-            <div className="region-frame">{renderRegion(activeRegion)}</div>
+            <div className="region-frame" role="tabpanel" id="region-panel" aria-labelledby={`region-tab-${activeRegion}`}>{renderRegion(activeRegion)}</div>
           </>
         ))}
 

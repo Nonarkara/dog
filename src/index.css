@@ -836,7 +836,18 @@ html {font-synthesis:none;}
 .care-details-dialog {margin:auto;width:min(94vw,640px);max-height:90dvh;padding:8px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-strong);}
 .care-details-dialog::backdrop {background:rgba(40,38,30,.25);}
 .care-details-dialog .care-detail-view {height:auto;border:0;}
+.care-detail-view .care-identity {overflow-wrap:anywhere;}
 .care-details-dialog .care-body {flex:none;overflow:visible;}
+.care-detail-view .care-meter-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+@container dog-care (max-width:360px){
+ .care-detail-view .care-meter-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.care-detail-view .care-meter-warning {overflow-wrap:anywhere;}
+.care-details-short {display:none;}
+@media(max-width:359px){
+ .care-details-long {display:none;}
+ .care-details-short {display:inline;}
+}
 .care-details-close {display:block;margin-left:auto;min-height:32px;padding:2px 6px;}
 @container care-space (max-height:265px){
  .region-care:not(.care-detail-view)>.care-body .care-summary,
@@ -869,18 +880,18 @@ html {font-synthesis:none;}
 @media(max-width:330px){.app-brand {font-size:12px;}}
 /* Care is an instrument strip, never a stretched information box. */
 .care-console:not(.care-detail-view) {height:auto;flex:none;}
-.care-console:not(.care-detail-view) .care-identity,
+.care-console:not(.care-detail-view)>.panel-head .care-identity,
 .care-console:not(.care-detail-view)>.care-body>.care-history,
 .care-console:not(.care-detail-view)>.care-body .care-summary,
 .care-console:not(.care-detail-view)>.care-body .care-together,
 .care-console:not(.care-detail-view)>.care-body .care-now>.label {display:none;}
 .care-console:not(.care-detail-view)>.panel-head {padding:0 6px;flex-wrap:wrap;row-gap:0;}
 .care-console:not(.care-detail-view)>.panel-head>div:last-child {max-width:100%;flex-wrap:wrap;}
-.care-console:not(.care-detail-view) .care-details-toggle {display:block;font-size:12px;min-height:28px;padding:1px 4px;}
+.care-console:not(.care-detail-view)>.panel-head .care-details-toggle {display:block;font-size:12px;min-height:28px;padding:1px 4px;}
 /* 6px of air under the header rule: at 2px the meter digits touched the
    line above them, which reads as a collision, not as a group. */
 .care-console:not(.care-detail-view)>.care-body {flex:none;padding:6px 6px 2px;gap:3px;}
-.care-console:not(.care-detail-view) .care-now {padding-top:1px;}
+.care-console:not(.care-detail-view)>.care-body .care-now {padding-top:1px;}
 .cockpit-workspace--tall:has(>.region-frame>.care-console) {grid-template-rows:minmax(0,1fr) auto auto;}
 .cockpit-workspace--tall:has(>.region-frame>.care-console)>.region-frame {container-type:normal;}
 .cockpit-workspace--wide {grid-template-rows:auto auto minmax(0,1fr);}
@@ -1102,27 +1113,26 @@ html {font-synthesis:none;}
 .cockpit main>[role=tablist]>[role=tab],.cockpit .desktop-region-tabs>[role=tab] {min-height:32px;padding-block:2px;}
 .cockpit main>[role=tablist]>[role=tab] svg {width:18px;height:18px;}
 /* Six meters in one row whenever they fit: icon, number, bar. The bar says "percent". */
-.care-console:not(.care-detail-view) .care-meter-value .text-faint {display:none;}
+.care-console:not(.care-detail-view)>.care-body .care-meter-value .text-faint {display:none;}
 /* Scale digits with container width so 3-digit "100" never collides into the
    next meter's icon on phones while preserving hierarchy above the muted icon. */
-.care-console:not(.care-detail-view) .care-meter-value>.data {font-size:clamp(13.5px,3.6cqi,17px);font-weight:600;font-variant-numeric:tabular-nums;}
-.care-console:not(.care-detail-view) .care-meter .meter-symbol svg {width:13px;height:13px;}
-.care-console:not(.care-detail-view) .care-meter {grid-template-columns:14px minmax(0,1fr);gap:3px 2px;}
+.care-console:not(.care-detail-view)>.care-body .care-meter-value>.data {font-size:clamp(13.5px,3.6cqi,17px);font-weight:600;font-variant-numeric:tabular-nums;}
+.care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:13px;height:13px;}
+.care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:14px minmax(0,1fr);gap:3px 2px;}
 @container dog-care (min-width:21.25em){
- .care-console:not(.care-detail-view) .care-meter-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 8px;}
- .care-console:not(.care-detail-view) .care-meter .meter-symbol svg {width:14px;height:14px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 8px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:14px;height:14px;}
 }
 @container dog-care (min-width:37.5em){
- .care-console:not(.care-detail-view) .care-meter-grid {gap:3px 10px;}
- .care-console:not(.care-detail-view) .care-meter .meter-symbol svg {width:15px;height:15px;}
- .care-console:not(.care-detail-view) .care-meter {grid-template-columns:16px minmax(0,1fr);gap:3px 3px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter-grid {gap:3px 10px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:15px;height:15px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:16px minmax(0,1fr);gap:3px 3px;}
 }
-.care-console:not(.care-detail-view) .care-meter-value>.label {font-size:12px;line-height:1.2;letter-spacing:.04em;}
 /* The compact strip's advice: 13px, and a leading that lets TWO lines of it
    fit the console's 102px budget. At 1.35 two lines were 35.1px and a long
    dog name pushed the console half a pixel over the budget it has always
    had. The sentence keeps both lines and the whole instruction. */
-.care-console:not(.care-detail-view) .care-now p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
+.care-console:not(.care-detail-view)>.care-body .care-now p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
 .region-coach>.panel-head button {min-height:24px;padding:0 6px;font-size:11px;}
@@ -1260,7 +1270,7 @@ html {font-synthesis:none;}
 @layer base {.help-dot,.think-bubble {border-radius:50%!important;}}
 .help-dot {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:20px;padding:0;border:1px solid var(--border-strong);border-radius:50%!important;font-size:11px;line-height:1;color:var(--text-muted,inherit);background:transparent;flex:none;cursor:help;}
 .help-dot:hover,.help-dot:focus-visible {color:var(--accent);border-color:var(--accent);}
-.help-tip {position:fixed;z-index:60;width:240px;padding:8px 10px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--accent);font-size:12px;line-height:1.45;pointer-events:none;}
+.help-tip {position:fixed;z-index:60;width:min(20em,calc(100dvw - 16px));padding:8px 10px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--accent);font-size:12px;line-height:1.45;pointer-events:none;}
 /* Record folds to one row on wide screens: the papers are there when you want them. */
 .record-fold {border:1px solid var(--border-dim);background:var(--bg-surface);flex:none;display:flex;flex-direction:column;min-height:0;}
 .record-fold[data-open=true] {flex:1 1 0%;}
@@ -1406,7 +1416,7 @@ html {font-synthesis:none;}
 .care-console--extras .care-now{display:none;}
 .care-console>.care-body>.care-extras{height:auto;flex:none;border:0;border-top:1px solid var(--border-dim);}
 .care-console .care-extras .panel-head{padding-inline:0;}
-.care-pantry-toggle{min-width:28px;min-height:28px;padding:4px;}
+.care-pantry-toggle,.care-reminder-toggle{min-width:28px;min-height:28px;padding:4px;}
 .pantry-guide{font-size:13px;line-height:1.35;}.pantry-guide summary{cursor:pointer;min-height:24px;}.pantry-guide p{padding-block:4px;}
 /* Keep the command cluster on one compact row across every phone width. */
 .cockpit>header>div{height:auto;min-height:44px;flex-wrap:wrap;row-gap:0;}
@@ -1431,7 +1441,7 @@ html {font-synthesis:none;}
 .care-console--extras>.panel-head{display:none;}
 .care-console .care-extras .panel-head{padding-block:1px;}
 .care-console .care-extras .panel-head button{min-height:32px;padding-block:2px;}
-@container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view) .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
+@container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view)>.care-body .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
 @media(max-width:639px){.header-instruments .park-navigation{padding-inline:6px;}}
 @media(max-width:339px){
  .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){width:32px;min-width:32px;height:32px;min-height:32px;padding:2px;}
@@ -1450,9 +1460,7 @@ html {font-synthesis:none;}
 .push-offer-controls .btn-quiet{display:inline-flex;align-items:center;gap:5px;min-height:34px;}
 .push-offer-controls label{display:inline-flex;align-items:center;gap:5px;min-height:34px;cursor:pointer;}
 .push-offer>p{margin-top:3px;line-height:1.35;}
-.care-console:not(.care-detail-view) .push-offer {margin-top:3px;padding-top:3px;border-top:1px solid var(--border-dim);}
-.care-console:not(.care-detail-view) .push-offer-controls .btn-quiet {min-height:26px;padding:2px 6px;border-color:transparent;}
-.care-console--extras .push-offer{display:none;}
+
 
 /* Each care action rings the meter it moved and puts the change where the number was. */
 .care-meter [role="progressbar"]>div{transition:width .6s ease-out;}
@@ -1469,7 +1477,7 @@ html {font-synthesis:none;}
 .care-step-btn{flex:none;min-height:32px;padding:0 12px;background:var(--accent);color:var(--bg-surface);border:1px solid var(--accent);font-size:13px;font-weight:700;line-height:1;}
 /* The sentence is the advice: it wraps to two lines rather than losing its
    second half to an ellipsis, and the button stays a real 32 px target. */
-.care-console:not(.care-detail-view) .care-step>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.care-console:not(.care-detail-view)>.care-body .care-step>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
 .care-step-btn:active{transform:scale(.97);}
 .care-step-btn:disabled{opacity:.45;cursor:default;}
 .care-step[data-why=idle]>.care-step-btn,.care-step[data-why=wish]>.care-step-btn{background:transparent;color:var(--accent);}
