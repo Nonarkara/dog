@@ -7,7 +7,7 @@ export function EmailSignIn({back,onClose}:{back:string;onClose:()=>void}){
  useEffect(()=>{let active=true,client:EmailClient|null=null;const target=host.current!;setLoading(true);setError('');
   loadEmailClient().then(async clerk=>{if(!active)return;client=clerk;rememberEmail(true);if(clerk.session){const token=await bounded(clerk.session.getToken({skipCache:true}),5000);if(!active)return;if(token){location.assign(back);return;}await bounded(clerk.signOut(),5000);if(!active)return;}
    const style=getComputedStyle(dialog.current!);
-   clerk.mountSignIn(target,{routing:'virtual',forceRedirectUrl:back,signUpForceRedirectUrl:back,appearance:{variables:{fontFamily:style.fontFamily,colorPrimary:style.getPropertyValue('--accent').trim()||'#365f43',colorBackground:style.getPropertyValue('--bg-surface').trim()||'#fff9ed',colorText:style.color,borderRadius:'2px'}}});setLoading(false);
+   clerk.mountSignIn(target,{routing:'virtual',forceRedirectUrl:back,signUpForceRedirectUrl:back,appearance:{variables:{fontFamily:style.fontFamily,colorPrimary:style.getPropertyValue('--accent').trim()||'#365f43',colorBackground:style.getPropertyValue('--bg-surface').trim()||'#fff9ed',colorText:style.color,borderRadius:'0px'}}});setLoading(false);
   }).catch(e=>{if(active){setLoading(false);setError(e instanceof Error?e.message:'Email sign-in could not load.');}});
   return()=>{active=false;if(client)client.unmountSignIn(target);};
  },[back,retry]);
