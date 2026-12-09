@@ -38,6 +38,20 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
   if (part === 'limits') for (const k of Object.keys(b.reasons ?? {})) if (!(k in (a.reasons ?? {}))) fail.push(`${file}: new reason ${k}`);
 }
 
+// Known (excused) findings may only be removed or narrowed: no new excuse, no wider surface or width
+// list, no looser selector or pattern, no later expiry.
+{
+  const a = old('design/surface-receipt.json'), b = now('design/surface-receipt.json');
+  if (a && b) {
+    const sub = (x, y) => y === '*' || (x !== '*' && x.every((v) => y.includes(v)));
+    for (const k of b.known ?? []) {
+      const narrowed = (a.known ?? []).some((o) => o.rule === k.rule && o.selector === k.selector && o.match === k.match
+        && sub(k.surfaces, o.surfaces) && sub(k.widths, o.widths) && k.expires <= o.expires);
+      if (!narrowed) fail.push(`design/surface-receipt.json: known ${k.rule} ${k.selector ?? k.match} (${k.finding}) is new, wider or later than on ${BASE}`);
+    }
+  }
+}
+
 if (fail.length && process.env.DOG_BASELINE_REASON) {
   console.warn(`baseline ratchet: ${fail.length} increase(s) let through for review — "${process.env.DOG_BASELINE_REASON}"\n  ${fail.join('\n  ')}`);
 } else if (fail.length) {

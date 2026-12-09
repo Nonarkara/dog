@@ -39,47 +39,81 @@ function strip(text, file) {
   return text;
 }
 
-// Tailwind classes only count inside className strings, so prose like "rounded corners" is not a hit.
-function classTokens(line) {
+// Tailwind classes only count inside className values and cn()/clsx()/twMerge() calls (any number of
+// lines), so prose like "rounded corners" is not a hit. Each token keeps its index for the line number.
+function balanced(text, i, open, close) {
+  for (let depth = 0, j = i; j < text.length; j++) {
+    if (text[j] === open) depth++;
+    else if (text[j] === close && --depth === 0) return text.slice(i, j + 1);
+  }
+  return text.slice(i);
+}
+function classTokens(text) {
   const out = [];
-  for (const m of line.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\}|\{'([^']*)'\}|\{"([^"]*)"\})/g)) {
-    for (const t of (m[1] ?? m[2] ?? m[3] ?? m[4]).split(/\s+/)) if (t) out.push(t.slice(t.lastIndexOf(':') + 1));
+  const take = (chunk, at) => {
+    for (const lit of chunk.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
+      let k = at + lit.index + 1;
+      for (const t of (lit[1] ?? lit[2] ?? lit[3]).split(/(\s+)/)) {
+        if (t.trim()) out.push({ what: t.slice(t.lastIndexOf(':') + 1), index: k });
+        k += t.length;
+      }
+    }
+  };
+  for (const m of text.matchAll(/className=(?=["'{])/g)) {
+    const at = m.index + m[0].length;
+    take(text[at] === '{' ? balanced(text, at, '{', '}') : text.slice(at, text.indexOf(text[at], at + 1) + 1), at);
+  }
+  for (const m of text.matchAll(/\b(?:cn|clsx|classNames|twMerge|cva)\(/g)) take(balanced(text, m.index + m[0].length - 1, '(', ')'), m.index + m[0].length - 1);
+  return [...new Map(out.map((c) => [c.index, c])).values()]; // cn() inside className is one token, not two
+}
+// Declarations anywhere in the text, CSS or a JS style object, values may span lines.
+const decls = (text, prop) => [...text.matchAll(new RegExp(`(?<![\\w-])(?:${prop})\\s*:\\s*([^;}]+)`, 'g'))]
+  .map((m) => ({ index: m.index, what: m[1].split(/,\s*[a-zA-Z-]+\s*:/)[0].replace(/,\s*$/, '').trim().replace(/^['"]|['"]$/g, '').replace(/\s+/g, ' ') }));
+// Split a shadow list on commas that are not inside parentheses: every layer must be inset.
+const layers = (v) => v.split(/,(?![^(]*\))/).map((x) => x.trim());
+// Any gradient fill, wherever it is written (a property, a custom property, a style object), except a mask.
+function gradients(text) {
+  const out = [];
+  for (const m of text.matchAll(/(?:repeating-)?(?:linear|radial|conic)-gradient\(/g)) {
+    const before = text.slice(Math.max(0, m.index - 300), m.index);
+    const prop = before.match(/([A-Za-z-]+)\s*:[^;:{}]*$/)?.[1] ?? '';
+    if (!/^(-webkit-)?mask(-image)?$|^(Webkit)?[Mm]askImage$/.test(prop)) out.push({ index: m.index, what: `${prop || '?'}: ${m[0]}` });
   }
   return out;
 }
-const decls = (line, prop) => [...line.matchAll(new RegExp(`(?:${prop})\\s*:\\s*([^;}\\n]+)`, 'g'))]
-  .map((m) => m[1].replace(/,\s*$/, '').split(/,\s*[a-zA-Z-]+\s*:/)[0].trim().replace(/^['"]|['"]$/g, ''));
 
 const BANNED_FACE = /\b(Roboto|Inter|Poppins|Montserrat|Open Sans|Lato|DM Sans|Space Grotesk|Geist|Plus Jakarta Sans|Manrope|Nunito|Outfit|Sora|Syne|Satoshi|Clash Display|Cabinet Grotesk|Sarabun)\b|Looped/;
+const at = (re, text) => [...text.matchAll(re)].map((m) => ({ index: m.index, what: m[0] }));
 const RULES = {
-  'HL-radius': (l, cls) => [
-    ...decls(l, 'border(?:-(?:top|bottom)-(?:left|right))?-radius|border(?:Top|Bottom)?(?:Left|Right)?Radius')
-      .filter((v) => !/^(0(px)?|50%)(\s*!important)?$/.test(v)),
-    ...cls.filter((t) => /^rounded(-|$)/.test(t) && t !== 'rounded-none' && t !== 'rounded-full'),
+  'HL-radius': (t, cls) => [
+    ...decls(t, 'border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius|border(?:Top|Bottom|Start|End)?(?:Left|Right|Start|End)?Radius')
+      .filter((d) => !/^(0(px)?|50%)(\s*!important)?$/.test(d.what)),
+    ...cls.filter((c) => /^rounded(-|$)/.test(c.what) && c.what !== 'rounded-none' && c.what !== 'rounded-full'),
   ],
-  'HL-shadow': (l, cls) => [
-    ...decls(l, 'box-shadow|boxShadow').filter((v) => v !== 'none' && !v.startsWith('inset')),
-    ...decls(l, 'text-shadow|textShadow').filter((v) => v !== 'none'),
-    ...(l.match(/drop-shadow\(/g) ?? []),
-    ...cls.filter((t) => /^(drop-)?shadow(-|$)/.test(t) && t !== 'shadow-none'),
+  'HL-shadow': (t, cls) => [
+    ...decls(t, 'box-shadow|boxShadow').filter((d) => d.what !== 'none' && !layers(d.what).every((l) => l.startsWith('inset'))),
+    ...decls(t, 'text-shadow|textShadow').filter((d) => d.what !== 'none'),
+    ...at(/drop-shadow\(/g, t),
+    ...cls.filter((c) => /^(drop-)?shadow(-|$)/.test(c.what) && c.what !== 'shadow-none'),
   ],
-  'HL-gradient': (l, cls) => [
-    ...decls(l, 'background(?:-image)?|backgroundImage').filter((v) => /gradient\(/.test(v)),
-    ...decls(l, 'backdrop-filter|backdropFilter|-webkit-backdrop-filter').filter((v) => v !== 'none'),
+  'HL-gradient': (t, cls) => [
+    ...gradients(t),
+    ...decls(t, 'backdrop-filter|backdropFilter|-webkit-backdrop-filter|WebkitBackdropFilter').filter((d) => d.what !== 'none'),
     // non-slop-allow: glass -- the detector's own pattern for that tell, not styling
-    ...cls.filter((t) => /^(bg-gradient|backdrop-blur)/.test(t)),
+    ...cls.filter((c) => /^(bg-gradient|backdrop-blur)/.test(c.what)),
   ],
-  'HL-font': (l) => (/font-family|fontFamily|fonts\.googleapis|@import/.test(l) && BANNED_FACE.test(l) ? [l.match(BANNED_FACE)[0]] : []),
-  'HL-size': (l, cls) => [
-    ...decls(l, 'font-size|fontSize').filter((v) => !v.startsWith('var(--text-')),
-    ...cls.filter((t) => /^text-(xs|sm|base|lg|[0-9]?xl|\[)/.test(t)),
+  'HL-font': (t) => decls(t, 'font-family|fontFamily|font').concat(at(/fonts\.googleapis[^"')]*/g, t))
+    .filter((d) => BANNED_FACE.test(d.what)).map((d) => ({ index: d.index, what: d.what.match(BANNED_FACE)[0] })),
+  'HL-size': (t, cls) => [
+    ...decls(t, 'font-size|fontSize').filter((d) => !d.what.startsWith('var(--text-')),
+    ...cls.filter((c) => /^text-(xs|sm|base|lg|[0-9]?xl|\[)/.test(c.what)),
   ],
-  'HL-z': (l, cls) => [
-    ...decls(l, 'z-index|zIndex').filter((v) => !v.startsWith('var(--z-') && v !== 'auto'),
-    ...cls.filter((t) => /^-?z-(\d|\[)/.test(t)),
+  'HL-z': (t, cls) => [
+    ...decls(t, 'z-index|zIndex').filter((d) => !d.what.startsWith('var(--z-') && d.what !== 'auto'),
+    ...cls.filter((c) => /^-?z-(\d|\[)/.test(c.what)),
   ],
-  'HL-emoji': (l, cls, file) => (file.endsWith('.tsx') ? l.match(/\p{Emoji_Presentation}|\p{Extended_Pictographic}️/gu) ?? [] : []),
-  'HL-blue': (l) => l.match(/#3b82f6\b/gi) ?? [],
+  'HL-emoji': (t, cls, file) => (file.endsWith('.tsx') ? at(/\p{Emoji_Presentation}|\p{Extended_Pictographic}️/gu, t) : []),
+  'HL-blue': (t) => at(/#3b82f6\b/gi, t),
 };
 const SPARKLE = /\b(Sparkles?|Wand2?|WandSparkles|Bot)\b/;
 
@@ -90,14 +124,13 @@ const allow = (style.match(/```house-law-allow\n([\s\S]*?)```/)?.[1] ?? '').spli
 const hits = [];
 for (const [file, raw] of files) {
   const text = strip(raw, file);
+  const lineOf = (i) => text.slice(0, i).split('\n').length;
   for (const m of text.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]lucide-react['"]/g)) {
     const bad = m[1].split(',').map((s) => s.trim().split(/\s+as\s+/)[0]).filter((n) => SPARKLE.test(n));
-    if (bad.length) hits.push({ rule: 'HL-sparkle', file, line: text.slice(0, m.index).split('\n').length, what: bad.join(', ') });
+    if (bad.length) hits.push({ rule: 'HL-sparkle', file, line: lineOf(m.index), what: bad.join(', ') });
   }
-  text.split('\n').forEach((l, i) => {
-    const cls = file.endsWith('.tsx') ? classTokens(l) : [];
-    for (const [rule, test] of Object.entries(RULES)) for (const what of test(l, cls, file)) hits.push({ rule, file, line: i + 1, what });
-  });
+  const cls = file.endsWith('.tsx') ? classTokens(text) : [];
+  for (const [rule, test] of Object.entries(RULES)) for (const h of test(text, cls, file)) hits.push({ rule, file, line: lineOf(h.index), what: h.what });
 }
 
 const failing = hits.filter((h) => !REPORT_ONLY.has(h.rule) && !allow.includes(`${h.rule} ${h.file}`));

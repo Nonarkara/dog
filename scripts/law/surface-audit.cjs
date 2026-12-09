@@ -5,7 +5,8 @@
 //   --write       record new surfaces and improvements in the receipt (never raises a number)
 //   --shots       save screenshots to .audit/law/<date>/
 //   --only=id,id  limit to some surfaces
-//   --inject-css="..."  add CSS before measuring, to prove a law fails (falsification runs only)
+//   --inject-css="..." / --inject-js="..."  change the page before measuring, to prove a law fails
+//                 (falsification only; @layer !important rules beat injected CSS, so radius needs --inject-js)
 const { createServer } = require('node:http');
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { extname, join, resolve } = require('node:path');
@@ -19,7 +20,8 @@ const RECEIPT = 'design/surface-receipt.json';
 const TODAY = new Date().toISOString().slice(0, 10);
 const BANNED_FACE = /^(roboto|inter|poppins|montserrat|open sans|lato|dm sans|space grotesk|geist|plus jakarta sans|manrope|nunito|outfit|sora|syne|satoshi|sarabun)$|looped/i;
 // Slack for numbers that move a pixel between identical loads (animated dog, font hinting).
-const SLACK = { sizes: 0, dense: 0, prose: 2, gap: 2, height: 0.02 };
+// prose is measured with canvas text metrics, which differ by a few ch between macOS and Linux fonts.
+const SLACK = { sizes: 0, dense: 0, prose: 5, gap: 2, height: 0.02 };
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
 function serve(dir) {
@@ -47,8 +49,9 @@ function measure({ banned }) {
   for (const e of all) {
     const s = getComputedStyle(e), r = e.getBoundingClientRect();
     const rad = parseFloat(s.borderTopLeftRadius) || 0;
-    if (rad > 0.5 && rad < Math.min(r.width, r.height) / 2 - 0.5) hit('radius', e, `${s.borderTopLeftRadius} on ${Math.round(r.width)}x${Math.round(r.height)}`);
-    if (s.boxShadow !== 'none' && !s.boxShadow.includes('inset')) hit('shadow', e, s.boxShadow.slice(0, 50));
+    const circle = Math.abs(r.width - r.height) <= 1 && rad >= Math.min(r.width, r.height) / 2 - 0.5; // pills are not circles
+    if (rad > 0.5 && !circle) hit('radius', e, `${s.borderTopLeftRadius} on ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (s.boxShadow !== 'none' && !s.boxShadow.split(/,(?![^(]*\))/).every((l) => l.includes('inset'))) hit('shadow', e, s.boxShadow.slice(0, 50));
     if (/gradient\(/.test(s.backgroundImage)) hit('gradient', e, s.backgroundImage.slice(0, 50));
     const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
     // Panels hide sideways overflow, so a box too wide for its panel is cut off instead of scrolling the page.
@@ -112,6 +115,7 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     let opener = null;
     for (const step of surface.steps || []) await step(page);
     if (surface.dialog) opener = await page.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 80));
+    if (arg('inject-js')) { await page.evaluate(arg('inject-js')); await page.waitForTimeout(100); } // falsification only
     if (arg('inject-css')) { await page.addStyleTag({ content: arg('inject-css') }); await page.waitForTimeout(100); } // falsification only
     await page.addScriptTag({ path: join(__dirname, '../spatial/spatial-probe.js') });
     const probe = await page.evaluate(() => window.__SPATIAL_MEASURE__('law', innerWidth, document));
@@ -151,16 +155,32 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     if (!only || only.includes(id)) for (const vp of [WIDTHS[1], WIDTHS[4]]) jobs.push([s, vp, pass]);
   }
   const results = []; let next = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => { while (next < jobs.length) { const j = jobs[next++]; results.push(await auditOne(browser, base, ...j, shots)); } }));
+  // A 2-core CI runner times out clicks with six browsers at once; a step that still fails after one
+  // fresh retry is reported as unreachable, and every retry is printed so flakiness stays visible.
+  const workers = process.env.CI ? 2 : 6, retried = [];
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < jobs.length) {
+      const j = jobs[next++];
+      let r = await auditOne(browser, base, ...j, shots);
+      if (r.hits.some((h) => h.rule === 'unreachable')) { retried.push(`${r.id}@${r.w}`); r = await auditOne(browser, base, ...j, shots); }
+      results.push(r);
+    }
+  }));
   await browser.close(); server?.close();
 
   const file = existsSync(RECEIPT) ? JSON.parse(readFileSync(RECEIPT, 'utf8')) : { note: '', receipt: {}, known: [] };
   const known = file.known || [];
+  // A known entry must name what it excuses: a selector substring, a measurement pattern, or both.
+  // `surfaces` and `widths` are lists, or '*'. Broad excuses are how a gate goes quiet.
+  for (const x of known) if (!x.selector && !x.match) { console.error(`known entry for ${x.rule} (${x.finding}) names no selector or match`); process.exit(1); }
+  const inList = (list, v) => list === '*' || (Array.isArray(list) && list.includes(v));
+  const covers = (x, h, r) => x.rule === h.rule && inList(x.surfaces, r.id) && inList(x.widths, r.w)
+    && (!x.selector || h.selector.includes(x.selector)) && (!x.match || new RegExp(x.match).test(h.measurement));
   const fails = [], noted = [], worse = [];
   for (const r of results.sort((a, b) => a.id.localeCompare(b.id) || a.w - b.w)) {
     const key = `${r.id}@${r.w}`;
     for (const h of r.hits) {
-      const k = known.find((x) => x.rule === h.rule && (x.surface === '*' || x.surface === r.id) && (x.width === '*' || x.width === r.w) && (!x.selector || h.selector.includes(x.selector)));
+      const k = known.find((x) => covers(x, h, r));
       const line = `${key}  ${h.rule}  ${h.selector}  ${h.measurement}`;
       if (k && k.expires >= TODAY) noted.push(`${line}  [known ${k.finding}, expires ${k.expires}]`);
       else fails.push(k ? `${line}  [known ${k.finding} EXPIRED ${k.expires}]` : line);
@@ -176,6 +196,7 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
   if (has('write')) { file.receipt = Object.fromEntries(Object.entries(file.receipt).sort()); writeFileSync(RECEIPT, JSON.stringify(file, null, 2) + '\n'); }
 
   console.log(`surface law: ${results.length} renders (${SURFACES.length} surfaces x ${WIDTHS.length} widths + stress)${shots ? `, screenshots in ${shots}` : ''}`);
+  if (retried.length) console.log(`retried once after an unreachable step: ${retried.join(', ')}`);
   if (noted.length) console.log(`known, dated (${noted.length}):\n  ${noted.join('\n  ')}`);
   if (worse.length) console.error(`receipt got worse (${worse.length}):\n  ${worse.join('\n  ')}`);
   if (fails.length) console.error(`hard-law hits (${fails.length}):\n  ${fails.join('\n  ')}`);

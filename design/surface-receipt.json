@@ -964,93 +964,1339 @@
   "known": [
     {
       "rule": "target-floor",
-      "surface": "*",
-      "width": "*",
-      "selector": "button.help-dot",
-      "finding": "F2",
-      "why": "help dots are 20x20/20x24/20x32, under the 24 px floor",
-      "expires": "2026-12-31"
+      "surfaces": [
+        "bedtime",
+        "care-help",
+        "labels-on",
+        "pantry",
+        "park",
+        "park+broken-art",
+        "park+font-200",
+        "park+reduced-motion",
+        "photo-no-camera",
+        "play-care",
+        "play-care+broken-art",
+        "play-care+font-200",
+        "play-care+offline",
+        "play-care+reduced-motion",
+        "play-coach",
+        "play-commons",
+        "play-record",
+        "play-record+broken-art",
+        "play-record+font-200",
+        "play-record+offline",
+        "play-record+reduced-motion",
+        "quiet",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines",
+        "toys"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F10",
+      "why": "the mode link in the top bar is 19-22 px tall",
+      "expires": "2026-12-31",
+      "selector": "a \"Tama-Dog-Chi modes\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "vitals"
+      ],
+      "widths": [
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F11",
+      "why": "the vitals disclosure summary is 21 px tall",
+      "expires": "2026-12-31",
+      "selector": "summary.cursor-pointer \"Simulated pulse, breathi\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "play-record",
+        "play-record+broken-art",
+        "play-record+reduced-motion",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.truncate.text-[11px] \"Expo / Thai Bangkaew Dog\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "play-record",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.record-tab-label.truncate \"Vaccines\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "play-record",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.record-tab-label.truncate \"Parasites\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-history"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"Clinical exams, dental w\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-history"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"Starter example · Checku\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-history"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"Starter example · Dental\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-parasites"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"Flea, tick and heartworm\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-parasites"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.data.truncate \"Given 01 Oct 2026, due 0\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-parasites"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.data.truncate \"Given 01 Sep 2026, due 0\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.truncate.text-[10px] \"Capture date is stamped \""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.block.truncate \"Expo resting head on gre\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.data.mt-0.5 \"Close-up, 25 Oct 2026\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.block.truncate \"Front portrait with rega\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.data.mt-0.5 \"Front, 24 Oct 2026\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.block.truncate \"Side profile showing dar\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "span.data.mt-0.5 \"Side, 22 Oct 2026\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-photos"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"No model attached. House\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-vaccines"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.truncate.text-[10px] \"Stored doses and the nex\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-vaccines"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.data.truncate \"Given 12 Apr 2026, due 1\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "record-vaccines"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F12",
+      "why": "record text cut off with no full text",
+      "expires": "2026-12-31",
+      "selector": "p.data.truncate \"Given 10 Aug 2026, due 1\""
+    },
+    {
+      "rule": "console-error",
+      "surfaces": [
+        "park+offline",
+        "play-record+offline"
+      ],
+      "widths": [
+        390,
+        1440
+      ],
+      "finding": "F13",
+      "why": "offline after load: code fetched only when opened fails",
+      "expires": "2026-12-31",
+      "match": "^Failed to fetch dynamically imported module",
+      "selector": "page"
     },
     {
       "rule": "occluded",
-      "surface": "photo-no-camera",
-      "width": "*",
-      "selector": "",
-      "finding": "F3",
-      "why": "the no-camera photo booth is a non-modal overlay sitting on every page control",
-      "expires": "2026-12-31"
+      "surfaces": [
+        "play-care+font-200",
+        "play-record+font-200"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F14",
+      "why": "record tool icons and 200%-text controls sit on the Record row toggle",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet \"Record›\"",
+      "match": "^covered by button\\.btn-quiet\\.min-h-8 \"Attach a 3D model file\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "play-record",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines"
+      ],
+      "widths": [
+        1024
+      ],
+      "finding": "F14",
+      "why": "record tool icons and 200%-text controls sit on the Record row toggle",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet \"Record›\"",
+      "match": "^covered by svg$"
+    },
+    {
+      "rule": "radius",
+      "surfaces": [
+        "bedtime"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How bedtime works\""
+    },
+    {
+      "rule": "radius",
+      "surfaces": [
+        "bedtime",
+        "care-help",
+        "history",
+        "labels-on",
+        "pantry",
+        "photo-no-camera",
+        "play-care",
+        "play-care+broken-art",
+        "play-care+font-200",
+        "play-care+offline",
+        "play-care+reduced-motion",
+        "play-coach",
+        "play-commons",
+        "play-record",
+        "play-record+broken-art",
+        "play-record+font-200",
+        "play-record+offline",
+        "play-record+reduced-motion",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines",
+        "toys",
+        "vitals"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How training works\""
+    },
+    {
+      "rule": "radius",
+      "surfaces": [
+        "pantry"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How food works\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "bedtime"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How bedtime works\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "bedtime",
+        "care-help",
+        "labels-on",
+        "pantry",
+        "photo-no-camera",
+        "play-care",
+        "play-care+broken-art",
+        "play-care+font-200",
+        "play-care+offline",
+        "play-care+reduced-motion",
+        "play-coach",
+        "play-commons",
+        "play-record",
+        "play-record+broken-art",
+        "play-record+font-200",
+        "play-record+offline",
+        "play-record+reduced-motion",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines",
+        "toys"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How training works\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "bedtime",
+        "care-help",
+        "labels-on",
+        "pantry",
+        "photo-no-camera",
+        "play-care",
+        "play-care+broken-art",
+        "play-care+font-200",
+        "play-care+offline",
+        "play-care+reduced-motion",
+        "play-coach",
+        "play-commons",
+        "play-record",
+        "play-record+broken-art",
+        "play-record+font-200",
+        "play-record+offline",
+        "play-record+reduced-motion",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines",
+        "toys"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"What is the record\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "care-help",
+        "history",
+        "photo-no-camera",
+        "play-care",
+        "play-care+broken-art",
+        "play-care+font-200",
+        "play-care+offline",
+        "play-care+reduced-motion",
+        "play-coach",
+        "play-commons",
+        "play-record",
+        "play-record+broken-art",
+        "play-record+font-200",
+        "play-record+offline",
+        "play-record+reduced-motion",
+        "record-history",
+        "record-parasites",
+        "record-photos",
+        "record-vaccines",
+        "toys"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How care works\""
+    },
+    {
+      "rule": "target-floor",
+      "surfaces": [
+        "pantry"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F2",
+      "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How food works\""
     },
     {
       "rule": "dialog-escape",
-      "surface": "photo-no-camera",
-      "width": "*",
-      "selector": "",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
       "finding": "F3",
-      "why": "Escape does not close the photo booth",
-      "expires": "2026-12-31"
-    },
-    {
-      "rule": "target-floor",
-      "surface": "*",
-      "width": "*",
-      "selector": "a \"Tama-Dog-Chi modes\"",
-      "finding": "F10",
-      "why": "the mode link in the top bar is 19-22 px tall",
-      "expires": "2026-12-31"
-    },
-    {
-      "rule": "target-floor",
-      "surface": "*",
-      "width": "*",
-      "selector": "Simulated pulse",
-      "finding": "F11",
-      "why": "the vitals disclosure summary is 21 px tall",
-      "expires": "2026-12-31"
-    },
-    {
-      "rule": "clipped-text",
-      "surface": "*",
-      "width": "*",
-      "selector": ".truncate",
-      "finding": "F12",
-      "why": "record dates, labels and notes are cut off with no full text on hover or for readers",
-      "expires": "2026-12-31"
-    },
-    {
-      "rule": "clipped-text",
-      "surface": "*",
-      "width": "*",
-      "selector": "span.data",
-      "finding": "F12",
-      "why": "photo capture dates in the record are clipped",
-      "expires": "2026-12-31"
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "match": "^still open after Escape$"
     },
     {
       "rule": "occluded",
-      "surface": "*",
-      "width": "*",
-      "selector": "\"Record›\"",
-      "finding": "F14",
-      "why": "the record tool icons sit on top of the Record row toggle",
-      "expires": "2026-12-31"
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "a \"Tama-Dog-Chi modes\"",
+      "match": "^covered by span\\.label\\.text-\\[12px\\] \"Photo with Expo\"$"
     },
     {
-      "rule": "console-error",
-      "surface": "park+offline",
-      "width": "*",
-      "selector": "",
-      "finding": "F13",
-      "why": "offline after load: the park code is fetched only when opened, so it fails",
-      "expires": "2026-12-31"
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Expo\"",
+      "match": "^covered by span\\.label\\.text-\\[12px\\] \"Photo with Expo\"$"
     },
     {
-      "rule": "console-error",
-      "surface": "play-record+offline",
-      "width": "*",
-      "selector": "",
-      "finding": "F13",
-      "why": "offline after load: the record code is fetched only when opened, so it fails",
-      "expires": "2026-12-31"
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.park-navigation \"Open Commons park\"",
+      "match": "^covered by div\\.flex\\.items-center \"Photo with Expo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.companion-toggle \"Quiet companion view\"",
+      "match": "^covered by div\\.flex\\.items-center \"Photo with Expo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by button\\.btn\\.btn-quiet \"Close the photo booth\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.toy-disclosure \"Tricks and toys\"",
+      "match": "^covered by video\\.max-h-full\\.max-w-full$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#region-tab-care \"Care\"",
+      "match": "^covered by p\\.text-\\[12px\\]\\.leading-snug \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#region-tab-coach \"Coach\"",
+      "match": "^covered by p\\.text-\\[12px\\]\\.leading-snug \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#region-tab-record \"Record\"",
+      "match": "^covered by p\\.text-\\[12px\\]\\.leading-snug \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#region-tab-commons \"Commons\"",
+      "match": "^covered by p\\.text-\\[12px\\]\\.leading-snug \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How care works\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.care-pantry-toggle \"Open food pantry\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.care-details-toggle.btn-quiet \"History and care details\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.care-photo-toggle \"Take a photo with Expo\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.care-step-btn \"Cups Expo now\"",
+      "match": "^covered by button\\.btn\\.btn-accent \"Take the photo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Feed Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Pet Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Play Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Walk Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Clean Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.btn-quiet \"Inspect Expo game vitals\"",
+      "match": "^covered by div\\.flex\\.items-center$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Bedtime and wake options for Expo\"",
+      "match": "^covered by button\\.btn\\.btn-accent \"Take the photo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Show control labels for Expo\"",
+      "match": "^covered by button\\.btn\\.btn-accent \"Take the photo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        390
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by svg$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.toy-disclosure \"Tricks and toys\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by path$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.btn-quiet \"Inspect Expo game vitals\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Bedtime and wake options for Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.px-2 \"Show control labels for Expo\"",
+      "match": "^covered by div\\.border-hairline-t\\.bg-black \"StandSitBowPaw\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.care-step-btn \"Cups Expo now\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"How training works\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.min-h-0 \"PRACTICE\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.min-h-0 \"REAL LOG\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.training-word \"Sit\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn.btn-accent \"Watch\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "summary.label \"Words Expo knows\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "summary \"Guide & history\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet \"Record›\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1024,
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.help-dot \"What is the record\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#record-tab-identity \"Identity, 17 recorded facts\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#record-tab-vaccines \"Vaccines, 4 vaccinations\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#record-tab-parasites \"Parasites, 2 parasite records\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#record-tab-history \"History, 2 medical records\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        1440
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button#record-tab-photos \"Photos, 3 photos\"",
+      "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
     }
   ]
 }
