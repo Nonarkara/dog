@@ -236,7 +236,10 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
   const unused = arg('only') ? [] : known.filter((x) => !x.used);
   if (unused.length) console.log(`unused known entries (fixed? delete them):\n  ${unused.map((x) => `${x.finding} ${x.rule} ${x.selector ?? ''} ${x.match ?? ''} [${x.surfaces}] [${x.widths}]`).join('\n  ')}`);
   if (noted.length) console.log(`known, dated (${noted.length}):\n  ${noted.join('\n  ')}`);
-  if (worse.length) console.error(`receipt got worse (${worse.length}):\n  ${worse.join('\n  ')}`);
+  // Receipts are measured on a local build with no Worker; a live site renders account lines the
+  // local build cannot, so a live run enforces the hard laws and only reports receipt differences.
+  const live = !!arg('base');
+  if (worse.length) (live ? console.log : console.error)(`receipt ${live ? 'differs from the local build (live, not failing)' : 'got worse'} (${worse.length}):\n  ${worse.join('\n  ')}`);
   if (fails.length) console.error(`hard-law hits (${fails.length}):\n  ${fails.join('\n  ')}`);
-  process.exit(fails.length || worse.length ? 1 : 0);
+  process.exit(fails.length || (worse.length && !live) ? 1 : 0);
 })();
