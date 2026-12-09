@@ -8,7 +8,7 @@ turns ONE photograph of a real animal into a textured mesh, verifies the mesh
 from four sides, and reports the numbers the delivery targets care about.
 
     uv run --with playwright python3 scripts/make-dog-model.py \
-        --image public/expo/expo-single.jpg --out public/expo/expo.glb
+        --image design/source/expo-single.jpg --out public/expo/expo.glb
 
 WHY A SCRIPT AND NOT A PARAGRAPH
 --------------------------------

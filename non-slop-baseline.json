@@ -319,16 +319,16 @@
       "scope": "file"
     },
     {
-      "key": "heavy-image@public/expo/expo-single.jpg",
+      "key": "heavy-image@design/source/expo-single.jpg",
       "rule": "heavy-image",
-      "file": "public/expo/expo-single.jpg",
+      "file": "design/source/expo-single.jpg",
       "severity": "P2",
       "scope": "file"
     },
     {
-      "key": "heavy-image@public/expo/expo-studio-reference.png",
+      "key": "heavy-image@design/source/expo-studio-reference.png",
       "rule": "heavy-image",
-      "file": "public/expo/expo-studio-reference.png",
+      "file": "design/source/expo-studio-reference.png",
       "severity": "P2",
       "scope": "file"
     },

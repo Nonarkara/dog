@@ -108,14 +108,14 @@ curl instead, at about 20 MB/s.
 **The whole recipe is one command now.**
 
 ```
-python3 scripts/make-dog-model.py --image public/expo/expo-single.jpg --out public/expo/expo.glb
+python3 scripts/make-dog-model.py --image design/source/expo-single.jpg --out public/expo/expo.glb
 ```
 
 It checks the weights, generates, renders the mesh from four sides with
 Blender, and reports the triangle count and the delivery budget against the
 targets above.
 
-**Expo's reference plate already exists.** `public/expo/expo-single.jpg` is a
+**Expo's reference plate already exists.** `design/source/expo-single.jpg` is a
 photoreal full-body studio render made from Expo's own photographs, with the
 mask, blaze, mane, ear carriage, amber eyes and plume tail all preserved.
 
