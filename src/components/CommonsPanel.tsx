@@ -287,7 +287,10 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setWatching(false);};
    document.addEventListener('visibilitychange',visible);document.addEventListener('fullscreenchange',fs);window.addEventListener('pointermove',touch);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',esc);
    return()=>{clearTimeout(idle);void lock?.release().catch(()=>{});document.removeEventListener('visibilitychange',visible);document.removeEventListener('fullscreenchange',fs);window.removeEventListener('pointermove',touch);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',esc);
-   inerted.forEach(el=>{el.inert=false;});if(opener?.isConnected)opener.focus();
+   inerted.forEach(el=>{el.inert=false;});
+   // Focus outside the fullscreen element is ignored until fullscreen ends.
+   const back=()=>{if(opener?.isConnected)opener.focus();};
+   if(document.fullscreenElement)document.addEventListener('fullscreenchange',back,{once:true});else back();
 };
   },[watching]);
   const [clearPending,setClearPending]=useState(false);

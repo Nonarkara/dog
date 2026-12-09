@@ -66,6 +66,10 @@ const out=process.env.DOG_EVIDENCE||'/tmp/dog-park-perspective';fs.mkdirSync(out
    await q.mouse.click(rect.x+x,rect.y+y);
    await q.waitForFunction(id=>JSON.parse(document.querySelector('.park-world canvas').dataset.dogBoxes||'[]').some(o=>o.id===id&&o.pet),small.id,{timeout:3000});
    await q.screenshot({path:out+'/small-dog-pet.png'});}
+  // Leaving watch mode gives the page back: nothing inert, focus on the control that opened it.
+  await exit.click();
+  await q.waitForFunction(()=>!document.querySelector('.park-world--watching')&&!document.fullscreenElement&&!document.querySelector('[inert]'));
+  await q.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Watch the park full screen',null,{timeout:2000});
   assert.deepEqual(errors,[]);
   console.log('PASS park depth: back dogs draw smaller; a tap beside a full-size dog walks; a tap within 120 px of a small far dog pets it.',out);
  }finally{await b.close();}
