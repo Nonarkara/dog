@@ -54,7 +54,7 @@ export const ParkConsent: React.FC<{onChoose:(agree:boolean)=>Promise<boolean>;o
     setBusy(false);
   };
   return <dialog ref={ref} className="care-details-dialog park-consent" lang={lang} aria-labelledby="park-consent-title" onCancel={e=>{e.preventDefault();if(!busy)onClose?.();}}>
-    <div className="park-consent-head"><h2 id="park-consent-title">{t.title}</h2><button type="button" className="btn-quiet" onClick={()=>setLang(l=>l==='en'?'th':'en')}>{t.other}</button></div>
+    <div className="park-consent-head"><h2 id="park-consent-title">{t.title}</h2><button type="button" className="btn-quiet" lang={lang==='en'?'th':'en'} onClick={()=>setLang(l=>l==='en'?'th':'en')}>{t.other}</button></div>
     <p>{t.intro}</p>
     <ul>{t.items.map(i=><li key={i}>{i}</li>)}</ul>
     <p>{t.not}</p>

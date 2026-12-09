@@ -333,13 +333,6 @@
       "scope": "file"
     },
     {
-      "key": "html-lang@scripts/illustrated/fixture.html",
-      "rule": "html-lang",
-      "file": "scripts/illustrated/fixture.html",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
       "key": "img-alt@src/components/Entry.tsx",
       "rule": "img-alt",
       "file": "src/components/Entry.tsx",
@@ -364,13 +357,6 @@
       "key": "index-key@src/components/CaptureGame.tsx",
       "rule": "index-key",
       "file": "src/components/CaptureGame.tsx",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "index-key@src/components/CommonsPanel.tsx",
-      "rule": "index-key",
-      "file": "src/components/CommonsPanel.tsx",
       "severity": "P1",
       "scope": "file"
     },
@@ -407,20 +393,6 @@
       "rule": "type-scale",
       "file": "src/index.css",
       "severity": "P2",
-      "scope": "file"
-    },
-    {
-      "key": "viewport@scripts/illustrated/fixture.html",
-      "rule": "viewport",
-      "file": "scripts/illustrated/fixture.html",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "viewport@scripts/preview-glb.html",
-      "rule": "viewport",
-      "file": "scripts/preview-glb.html",
-      "severity": "P1",
       "scope": "file"
     },
     {

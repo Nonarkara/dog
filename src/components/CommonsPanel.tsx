@@ -65,7 +65,11 @@ interface ParkMessage {
   text: string;
   /** Only real messages carry a clock time. Seeded lines are older than the session. */
   time?: string;
+  /** Stable identity: the log drops its oldest line, so a position is not one. */
+  id: number;
 }
+let messageSeq = 0;
+const withId = (m: Omit<ParkMessage, 'id'>): ParkMessage => ({ ...m, id: ++messageSeq });
 
 /** The shape the importer needs out of a friend's exported dog file. */
 interface DogRecord {
@@ -116,7 +120,7 @@ interface SceneApi {
 
 // The park is local: three lines of scene furniture, and the selected dog
 // already in the scene. No clock times — these did not happen just now.
-const seedMessages = (dog: DogProfile): ParkMessage[] => [
+const seedMessages = (dog: DogProfile): ParkMessage[] => ([
   {
     sender: 'Somtum (Thai Ridgeback)',
     text: 'Just finished five laps around the agility ramp.',
@@ -129,7 +133,7 @@ const seedMessages = (dog: DogProfile): ParkMessage[] => [
     sender: `${dog.name} (${dog.breed})`,
     text: 'Claimed the quiet spot by the pavilion. Settling in for a watch.',
   },
-];
+] as Omit<ParkMessage, 'id'>[]).map(withId);
 
 const PARK_ACTIONS: MetaverseNeighborDog['action'][] = [
   'sniffing', 'walking', 'sitting', 'barking', 'running',
@@ -882,11 +886,11 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
     sound.bark();
     setChatLog((prev) => [
       ...prev.slice(-8),
-      {
+      withId({
         sender: `${myDog.name} (${myDog.breed})`,
         text: message,
         time: clockNow(),
-      },
+      }),
     ]);
     setChatInput('');
   };
@@ -920,13 +924,13 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
 
     setChatLog((prev) => [
       ...prev.slice(-8),
-      {
+      withId({
         sender: 'Park',
         text: sceneApiRef.current
           ? `${visitor.name} the ${visitor.breed} has entered the park.`
           : `${visitor.name} the ${visitor.breed} joined the visitor list — the park renderer is unavailable on this browser.`,
         time: clockNow(),
-      },
+      }),
     ]);
   };
 
@@ -942,14 +946,14 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
     sound.happyYip();
     setChatLog((prev) => [
       ...prev.slice(-8),
-      {
+      withId({
         sender: 'Park',
         text:
           count === 1
             ? 'The visitor has left the park.'
             : `The ${count} visitors have left the park.`,
         time: clockNow(),
-      },
+      }),
     ]);
   };
 
@@ -1145,9 +1149,9 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
             The one place in this panel where a list is honestly longer than
             the space it was given. */}
         <div id="park-chat" hidden={drawer!=='chat'} className="park-chat panel-scroll px-2 py-1.5">
-          {chatLog.map((message, index) => (
+          {chatLog.map((message) => (
             <div
-              key={index}
+              key={message.id}
               className="border-hairline-b pb-1 mb-1 last:border-hairline-b-0 last:mb-0 last:pb-0"
             >
               <div className="flex items-baseline justify-between gap-2">
