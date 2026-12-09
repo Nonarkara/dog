@@ -11,7 +11,7 @@ concurrency:
 jobs:
   domain-auth-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +35,10 @@ jobs:
           DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
       - name: Spatial gate (three entry routes, every breakpoint)
         run: npm run gate
+      - name: Rendered law (every surface, five widths, stress passes)
+        run: npm run test:law
+        env:
+          DOG_BUNDLED_CHROMIUM: '1'
       - run: npm run test:release-smoke
         env:
           DOG_BUNDLED_CHROMIUM: '1'

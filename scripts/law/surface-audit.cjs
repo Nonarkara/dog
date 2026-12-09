@@ -1,0 +1,183 @@
+// Rendered law: every surface in surfaces.cjs, five widths, plus stress passes.
+// Hard laws fail at once. Receipt numbers (design/surface-receipt.json) may only fall.
+//   node scripts/law/surface-audit.cjs --dir dist            (CI: serves dist on a free port)
+//   node scripts/law/surface-audit.cjs --base https://dog.nonarkara.org
+//   --write       record new surfaces and improvements in the receipt (never raises a number)
+//   --shots       save screenshots to .audit/law/<date>/
+//   --only=id,id  limit to some surfaces
+//   --inject-css="..."  add CSS before measuring, to prove a law fails (falsification runs only)
+const { createServer } = require('node:http');
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { extname, join, resolve } = require('node:path');
+const { chromium } = require('playwright');
+const SURFACES = require('./surfaces.cjs');
+
+const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=').slice(1).join('=') ?? (process.argv.includes(`--${k}`) ? process.argv[process.argv.indexOf(`--${k}`) + 1] : undefined);
+const has = (k) => process.argv.includes(`--${k}`);
+const WIDTHS = [[320, 568], [390, 844], [768, 1024], [1024, 768], [1440, 900]];
+const RECEIPT = 'design/surface-receipt.json';
+const TODAY = new Date().toISOString().slice(0, 10);
+const BANNED_FACE = /^(roboto|inter|poppins|montserrat|open sans|lato|dm sans|space grotesk|geist|plus jakarta sans|manrope|nunito|outfit|sora|syne|satoshi|sarabun)$|looped/i;
+// Slack for numbers that move a pixel between identical loads (animated dog, font hinting).
+const SLACK = { sizes: 0, dense: 0, prose: 2, gap: 2, height: 0.02 };
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json' };
+function serve(dir) {
+  const root = resolve(dir);
+  const server = createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let f = join(root, p);
+    if (!f.startsWith(root) || !existsSync(f) || p.endsWith('/')) f = join(root, 'index.html');
+    res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }).end(readFileSync(f));
+  });
+  return new Promise((r) => server.listen(0, '127.0.0.1', () => r([server, `http://127.0.0.1:${server.address().port}`])));
+}
+
+// Runs inside the page. Returns hard-law hits and receipt numbers.
+function measure({ banned }) {
+  const BANNED = new RegExp(banned, 'i');
+  const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && +s.opacity > 0; };
+  const sel = (e) => { let s = e.tagName.toLowerCase(); if (e.id) s += `#${e.id}`; else if (typeof e.className === 'string' && e.className.trim()) s += '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.'); const n = e.getAttribute('aria-label') || e.textContent?.trim().slice(0, 24); return n ? `${s} "${n.replace(/\s+/g, ' ')}"` : s; };
+  const hits = []; const hit = (rule, e, m) => hits.push({ rule, selector: typeof e === 'string' ? e : sel(e), measurement: m });
+  const doc = document.documentElement, W = innerWidth, H = innerHeight;
+  const over = doc.scrollWidth - W; if (over > 2) hit('overflow', 'document', `${over}px wider than ${W}`);
+
+  const all = [...document.querySelectorAll('body *')].filter((e) => !e.closest('svg') || e.tagName === 'svg').filter(vis);
+  const sizes = new Set(); let prose = 0;
+  for (const e of all) {
+    const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    const rad = parseFloat(s.borderTopLeftRadius) || 0;
+    if (rad > 0.5 && rad < Math.min(r.width, r.height) / 2 - 0.5) hit('radius', e, `${s.borderTopLeftRadius} on ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (s.boxShadow !== 'none' && !s.boxShadow.includes('inset')) hit('shadow', e, s.boxShadow.slice(0, 50));
+    if (/gradient\(/.test(s.backgroundImage)) hit('gradient', e, s.backgroundImage.slice(0, 50));
+    const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
+    // Panels hide sideways overflow, so a box too wide for its panel is cut off instead of scrolling the page.
+    // (Text truncation is judged by clipped-text below.)
+    if (!text && (s.overflowX === 'hidden' || s.overflowX === 'clip') && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 2) hit('clipped-box', e, `${e.scrollWidth}>${e.clientWidth}`);
+    // Panels hide sideways overflow, so content that is too wide is cut off instead of scrolling the page.
+    if (!text || r.width <= 2 || r.height <= 2) continue; // visually hidden (sr-only) text is not clipped text
+    sizes.add(s.fontSize);
+    const face = s.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
+    if (BANNED.test(face)) hit('banned-font', e, face);
+    if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 2 && !e.title && !e.getAttribute('aria-label')) hit('clipped-text', e, `${e.scrollWidth}>${e.clientWidth}`);
+    if (e.textContent.trim().length > 80 && /^(block|list-item|flow-root)$/.test(s.display)) {
+      const c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontSize} ${s.fontFamily}`;
+      prose = Math.max(prose, Math.round((r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / c.measureText('0').width));
+    }
+  }
+
+  // While a modal is open the page behind it is inert: only the modal's own controls can be covered.
+  const modal = [...document.querySelectorAll('dialog,[aria-modal=true]')].find((d) => (d.matches(':modal') || d.getAttribute('aria-modal') === 'true') && vis(d));
+  let dense = 0;
+  const controls = [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=switch]')].filter(vis);
+  for (const e of controls) {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    const inlineLink = e.tagName === 'A' && s.display === 'inline' && e.parentElement && e.parentElement.textContent.trim().length > e.textContent.trim().length;
+    if (inlineLink || r.width <= 2 || r.height <= 2) continue; // a visually hidden input is operated through its label
+    if (modal && !modal.contains(e)) continue;
+    if (r.width < 24 || r.height < 24) hit('target-floor', e, `${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (Math.min(r.width, r.height) < 32) dense++;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (cx < 0 || cy < 0 || cx >= W || cy >= H || s.pointerEvents === 'none' || e.disabled) continue;
+    // A control scrolled out of its own scroll area is not covered; it is just not in view.
+    let inView = true;
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).overflow === 'visible') continue;
+      const ar = a.getBoundingClientRect();
+      if (cx < ar.left || cx > ar.right || cy < ar.top || cy > ar.bottom) { inView = false; break; }
+    }
+    if (!inView) continue;
+    const top = document.elementFromPoint(cx, cy);
+    if (top && top !== e && !e.contains(top) && !top.contains(e)) hit('occluded', e, `covered by ${sel(top)}`);
+  }
+  return { hits, receipt: { sizes: sizes.size, dense, prose, height: Math.round((doc.scrollHeight / H) * 100) / 100 } };
+}
+
+async function auditOne(browser, base, surface, [w, h], pass, shots) {
+  const p = pass ? SURFACES.STRESS.passes[pass] : {};
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(p.context || {}) });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !pass) errors.push(m.text()); });
+  await page.clock.setFixedTime(new Date(2026, 10, 4, 12)); // the dog sleeps at night
+  if (p.init) await page.addInitScript(p.init);
+  if (p.route) await page.route(p.route, (r) => r.abort());
+  const id = pass ? `${surface.id}+${pass}` : surface.id;
+  const out = { id, w, hits: [], receipt: null };
+  try {
+    await page.goto(base + surface.route, { waitUntil: p.offline ? 'networkidle' : 'load' });
+    if (p.offline) await ctx.setOffline(true);
+    await page.waitForTimeout(1800);
+    let opener = null;
+    for (const step of surface.steps || []) await step(page);
+    if (surface.dialog) opener = await page.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 80));
+    if (arg('inject-css')) { await page.addStyleTag({ content: arg('inject-css') }); await page.waitForTimeout(100); } // falsification only
+    await page.addScriptTag({ path: join(__dirname, '../spatial/spatial-probe.js') });
+    const probe = await page.evaluate(() => window.__SPATIAL_MEASURE__('law', innerWidth, document));
+    const m = await page.evaluate(measure, { banned: BANNED_FACE.source });
+    out.hits = m.hits;
+    out.receipt = { ...m.receipt, gap: Math.max(0, ...(probe.findings || []).filter((f) => f.kind === 'dead' || f.kind === 'hole').map((f) => f.metric)) };
+    if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: join(shots, `${id}@${w}.png`) }); }
+    if (surface.dialog) {
+      const open = () => page.evaluate(() => !![...document.querySelectorAll('[role=dialog],dialog[open],[aria-modal=true]')].find((d) => d.getClientRects().length));
+      if (await open()) {
+        await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+        if (await open()) out.hits.push({ rule: 'dialog-escape', selector: 'dialog', measurement: 'still open after Escape' });
+        else if (opener) {
+          const back = await page.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 80));
+          if (back !== opener && /^<body/.test(back || '<body')) out.hits.push({ rule: 'dialog-escape', selector: 'focus', measurement: 'focus not returned to opener' });
+        }
+      }
+    }
+  } catch (e) {
+    out.hits.push({ rule: 'unreachable', selector: id, measurement: (process.env.LAW_DEBUG ? e.message.split('\n').slice(-6).join(' | ') : e.message.split('\n')[0]).slice(0, 400) });
+  }
+  for (const e of errors) out.hits.push({ rule: 'console-error', selector: 'page', measurement: e.slice(0, 120) });
+  await ctx.close();
+  return out;
+}
+
+(async () => {
+  let server, base = arg('base');
+  if (!base) [server, base] = await serve(arg('dir') || 'dist');
+  const only = arg('only')?.split(',');
+  const shots = has('shots') ? `.audit/law/${TODAY}` : null;
+  const browser = await chromium.launch(process.env.DOG_BUNDLED_CHROMIUM ? {} : { channel: 'chrome' }).catch(() => chromium.launch());
+  const jobs = [];
+  for (const s of SURFACES) if (!only || only.includes(s.id)) for (const vp of WIDTHS) jobs.push([s, vp, null]);
+  for (const id of SURFACES.STRESS.surfaces) for (const pass of Object.keys(SURFACES.STRESS.passes)) {
+    const s = SURFACES.find((x) => x.id === id);
+    if (!only || only.includes(id)) for (const vp of [WIDTHS[1], WIDTHS[4]]) jobs.push([s, vp, pass]);
+  }
+  const results = []; let next = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (next < jobs.length) { const j = jobs[next++]; results.push(await auditOne(browser, base, ...j, shots)); } }));
+  await browser.close(); server?.close();
+
+  const file = existsSync(RECEIPT) ? JSON.parse(readFileSync(RECEIPT, 'utf8')) : { note: '', receipt: {}, known: [] };
+  const known = file.known || [];
+  const fails = [], noted = [], worse = [];
+  for (const r of results.sort((a, b) => a.id.localeCompare(b.id) || a.w - b.w)) {
+    const key = `${r.id}@${r.w}`;
+    for (const h of r.hits) {
+      const k = known.find((x) => x.rule === h.rule && (x.surface === '*' || x.surface === r.id) && (x.width === '*' || x.width === r.w) && (!x.selector || h.selector.includes(x.selector)));
+      const line = `${key}  ${h.rule}  ${h.selector}  ${h.measurement}`;
+      if (k && k.expires >= TODAY) noted.push(`${line}  [known ${k.finding}, expires ${k.expires}]`);
+      else fails.push(k ? `${line}  [known ${k.finding} EXPIRED ${k.expires}]` : line);
+    }
+    if (!r.receipt) continue;
+    const was = file.receipt[key];
+    if (!was) { if (!has('write')) worse.push(`${key}: no receipt record (run with --write and commit it)`); else file.receipt[key] = r.receipt; continue; }
+    for (const [m, v] of Object.entries(r.receipt)) {
+      if (v > was[m] + SLACK[m]) worse.push(`${key}: ${m} ${was[m]} -> ${v}`);
+      else if (has('write') && v < was[m]) was[m] = v;
+    }
+  }
+  if (has('write')) { file.receipt = Object.fromEntries(Object.entries(file.receipt).sort()); writeFileSync(RECEIPT, JSON.stringify(file, null, 2) + '\n'); }
+
+  console.log(`surface law: ${results.length} renders (${SURFACES.length} surfaces x ${WIDTHS.length} widths + stress)${shots ? `, screenshots in ${shots}` : ''}`);
+  if (noted.length) console.log(`known, dated (${noted.length}):\n  ${noted.join('\n  ')}`);
+  if (worse.length) console.error(`receipt got worse (${worse.length}):\n  ${worse.join('\n  ')}`);
+  if (fails.length) console.error(`hard-law hits (${fails.length}):\n  ${fails.join('\n  ')}`);
+  process.exit(fails.length || worse.length ? 1 : 0);
+})();

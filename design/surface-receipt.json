@@ -1,0 +1,1056 @@
+{
+  "note": "Rendered law receipt (scripts/law/surface-audit.cjs). Numbers per surface@width may only fall: sizes = distinct text sizes, dense = controls under 32 px, prose = widest prose line in ch, gap = largest unexplained empty band in px, height = page height / viewport height. known = dated hard-law hits that are recorded findings (design/findings-2026-12.md); an expired entry fails.",
+  "receipt": {
+    "bedtime@1024": {
+      "sizes": 6,
+      "dense": 14,
+      "prose": 48,
+      "height": 1,
+      "gap": 0
+    },
+    "bedtime@1440": {
+      "sizes": 7,
+      "dense": 15,
+      "prose": 65,
+      "height": 1,
+      "gap": 0
+    },
+    "bedtime@320": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 21,
+      "height": 1,
+      "gap": 0
+    },
+    "bedtime@390": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 26,
+      "height": 1,
+      "gap": 0
+    },
+    "bedtime@768": {
+      "sizes": 6,
+      "dense": 4,
+      "prose": 55,
+      "height": 1,
+      "gap": 0
+    },
+    "care-help@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "care-help@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "care-help@320": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 19,
+      "height": 1,
+      "gap": 0
+    },
+    "care-help@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 19,
+      "height": 1,
+      "gap": 0
+    },
+    "care-help@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 19,
+      "height": 1,
+      "gap": 0
+    },
+    "entry-about@1024": {
+      "sizes": 4,
+      "dense": 0,
+      "prose": 47,
+      "height": 1,
+      "gap": 0
+    },
+    "entry-about@1440": {
+      "sizes": 4,
+      "dense": 0,
+      "prose": 47,
+      "height": 1,
+      "gap": 0
+    },
+    "entry-about@320": {
+      "sizes": 4,
+      "dense": 0,
+      "prose": 23,
+      "height": 1,
+      "gap": 0
+    },
+    "entry-about@390": {
+      "sizes": 4,
+      "dense": 0,
+      "prose": 29,
+      "height": 1,
+      "gap": 0
+    },
+    "entry-about@768": {
+      "sizes": 4,
+      "dense": 0,
+      "prose": 47,
+      "height": 1,
+      "gap": 0
+    },
+    "entry@1024": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "entry@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "entry@320": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "entry@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "entry@768": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "history@1024": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "history@1440": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "history@320": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "history@390": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "history@768": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 137
+    },
+    "labels-on@1024": {
+      "sizes": 5,
+      "dense": 13,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "labels-on@1440": {
+      "sizes": 6,
+      "dense": 14,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "labels-on@320": {
+      "sizes": 2,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "labels-on@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "labels-on@768": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+broken-art@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+broken-art@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+font-200@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+font-200@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+offline@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+offline@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+reduced-motion@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+reduced-motion@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose@1024": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose@320": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose@768": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "pantry@1024": {
+      "sizes": 6,
+      "dense": 14,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "pantry@1440": {
+      "sizes": 7,
+      "dense": 15,
+      "prose": 35,
+      "height": 1,
+      "gap": 0
+    },
+    "pantry@320": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 23,
+      "height": 1,
+      "gap": 0
+    },
+    "pantry@390": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 28,
+      "height": 1,
+      "gap": 0
+    },
+    "pantry@768": {
+      "sizes": 6,
+      "dense": 4,
+      "prose": 58,
+      "height": 1,
+      "gap": 0
+    },
+    "park+broken-art@1440": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+broken-art@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+font-200@1440": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+font-200@390": {
+      "sizes": 3,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+offline@1440": {
+      "sizes": 0,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+offline@390": {
+      "sizes": 0,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+reduced-motion@1440": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+reduced-motion@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park@1024": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park@1440": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park@320": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park@768": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "photo-no-camera@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 72,
+      "height": 1,
+      "gap": 0
+    },
+    "photo-no-camera@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 103,
+      "height": 1,
+      "gap": 0
+    },
+    "photo-no-camera@320": {
+      "sizes": 5,
+      "dense": 5,
+      "prose": 19,
+      "height": 1,
+      "gap": 0
+    },
+    "photo-no-camera@390": {
+      "sizes": 5,
+      "dense": 5,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
+    "photo-no-camera@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 53,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+broken-art@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+broken-art@390": {
+      "sizes": 5,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+font-200@1440": {
+      "sizes": 7,
+      "dense": 14,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+font-200@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+offline@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+offline@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+reduced-motion@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+reduced-motion@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care@320": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-coach@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "play-coach@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-coach@320": {
+      "sizes": 5,
+      "dense": 10,
+      "prose": 22,
+      "height": 1,
+      "gap": 0
+    },
+    "play-coach@390": {
+      "sizes": 5,
+      "dense": 10,
+      "prose": 27,
+      "height": 1,
+      "gap": 0
+    },
+    "play-coach@768": {
+      "sizes": 5,
+      "dense": 12,
+      "prose": 55,
+      "height": 1,
+      "gap": 0
+    },
+    "play-commons@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "play-commons@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-commons@320": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-commons@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-commons@768": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+broken-art@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+broken-art@390": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+font-200@1440": {
+      "sizes": 7,
+      "dense": 14,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+font-200@390": {
+      "sizes": 5,
+      "dense": 2,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+offline@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+offline@390": {
+      "sizes": 0,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+reduced-motion@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+reduced-motion@390": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record@1024": {
+      "sizes": 7,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record@320": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 19,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record@390": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record@768": {
+      "sizes": 5,
+      "dense": 3,
+      "prose": 55,
+      "height": 1,
+      "gap": 0
+    },
+    "quiet@1024": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "quiet@1440": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "quiet@320": {
+      "sizes": 2,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "quiet@390": {
+      "sizes": 2,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "quiet@768": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "record-history@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "record-history@1440": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "record-history@320": {
+      "sizes": 3,
+      "dense": 1,
+      "prose": 23,
+      "height": 1,
+      "gap": 0
+    },
+    "record-history@390": {
+      "sizes": 4,
+      "dense": 1,
+      "prose": 28,
+      "height": 1,
+      "gap": 0
+    },
+    "record-history@768": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 56,
+      "height": 1,
+      "gap": 0
+    },
+    "record-parasites@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "record-parasites@1440": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "record-parasites@320": {
+      "sizes": 3,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "record-parasites@390": {
+      "sizes": 4,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "record-parasites@768": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "record-photos@1024": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "record-photos@1440": {
+      "sizes": 6,
+      "dense": 18,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "record-photos@320": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 23,
+      "height": 1,
+      "gap": 0
+    },
+    "record-photos@390": {
+      "sizes": 5,
+      "dense": 2,
+      "prose": 28,
+      "height": 1,
+      "gap": 0
+    },
+    "record-photos@768": {
+      "sizes": 6,
+      "dense": 3,
+      "prose": 56,
+      "height": 1,
+      "gap": 0
+    },
+    "record-vaccines@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "record-vaccines@1440": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "record-vaccines@320": {
+      "sizes": 3,
+      "dense": 1,
+      "prose": 23,
+      "height": 1,
+      "gap": 0
+    },
+    "record-vaccines@390": {
+      "sizes": 4,
+      "dense": 1,
+      "prose": 28,
+      "height": 1,
+      "gap": 0
+    },
+    "record-vaccines@768": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 56,
+      "height": 1,
+      "gap": 0
+    },
+    "toys@1024": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "toys@1440": {
+      "sizes": 7,
+      "dense": 18,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "toys@320": {
+      "sizes": 4,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "toys@390": {
+      "sizes": 4,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "toys@768": {
+      "sizes": 6,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "vitals@1024": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "vitals@1440": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "vitals@320": {
+      "sizes": 5,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "vitals@390": {
+      "sizes": 5,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "vitals@768": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    }
+  },
+  "known": [
+    {
+      "rule": "target-floor",
+      "surface": "*",
+      "width": "*",
+      "selector": "button.help-dot",
+      "finding": "F2",
+      "why": "help dots are 20x20/20x24/20x32, under the 24 px floor",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "occluded",
+      "surface": "photo-no-camera",
+      "width": "*",
+      "selector": "",
+      "finding": "F3",
+      "why": "the no-camera photo booth is a non-modal overlay sitting on every page control",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "dialog-escape",
+      "surface": "photo-no-camera",
+      "width": "*",
+      "selector": "",
+      "finding": "F3",
+      "why": "Escape does not close the photo booth",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "target-floor",
+      "surface": "*",
+      "width": "*",
+      "selector": "a \"Tama-Dog-Chi modes\"",
+      "finding": "F10",
+      "why": "the mode link in the top bar is 19-22 px tall",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "target-floor",
+      "surface": "*",
+      "width": "*",
+      "selector": "Simulated pulse",
+      "finding": "F11",
+      "why": "the vitals disclosure summary is 21 px tall",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "clipped-text",
+      "surface": "*",
+      "width": "*",
+      "selector": ".truncate",
+      "finding": "F12",
+      "why": "record dates, labels and notes are cut off with no full text on hover or for readers",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "clipped-text",
+      "surface": "*",
+      "width": "*",
+      "selector": "span.data",
+      "finding": "F12",
+      "why": "photo capture dates in the record are clipped",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "occluded",
+      "surface": "*",
+      "width": "*",
+      "selector": "\"Record›\"",
+      "finding": "F14",
+      "why": "the record tool icons sit on top of the Record row toggle",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "console-error",
+      "surface": "park+offline",
+      "width": "*",
+      "selector": "",
+      "finding": "F13",
+      "why": "offline after load: the park code is fetched only when opened, so it fails",
+      "expires": "2026-12-31"
+    },
+    {
+      "rule": "console-error",
+      "surface": "play-record+offline",
+      "width": "*",
+      "selector": "",
+      "finding": "F13",
+      "why": "offline after load: the record code is fetched only when opened, so it fails",
+      "expires": "2026-12-31"
+    }
+  ]
+}
