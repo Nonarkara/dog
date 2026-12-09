@@ -10,7 +10,7 @@ import { relative } from 'node:path';
 
 const args = new Set(process.argv.slice(2));
 const mode = args.has('--hook') ? 'hook' : args.has('--staged') ? 'staged' : 'all';
-const SCOPE = /^(src\/.+\.(css|ts|tsx)|index\.html)$/;
+const SCOPE = /^(src\/.+\.(css|scss|ts|tsx|js|jsx)|public\/.+\.css|index\.html)$/;
 // ponytail: report mode until Phase 4 introduces --text-* and --z-* tokens; then move them out of this set.
 const REPORT_ONLY = new Set(['HL-size', 'HL-z']);
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' });
@@ -28,14 +28,15 @@ if (mode === 'hook') {
   files = git('diff', '--cached', '--name-only', '--diff-filter=ACMR').split('\n').filter((f) => SCOPE.test(f))
     .map((f) => [f, git('show', `:${f}`)]);
 } else {
-  files = git('ls-files', 'src', 'index.html').split('\n').filter((f) => SCOPE.test(f)).map((f) => [f, readFileSync(f, 'utf8')]);
+  files = git('ls-files', 'src', 'public', 'index.html').split('\n').filter((f) => SCOPE.test(f)).map((f) => [f, readFileSync(f, 'utf8')]);
 }
 
 // Comments carry prose ("no rounded corners"), not styling: blank them, keeping line numbers.
 const blank = (s) => s.replace(/[^\n]/g, ' ');
 function strip(text, file) {
   text = text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank);
-  if (/\.tsx?$/.test(file)) text = text.replace(/(^|[^:'"`\\])\/\/[^\n]*/g, (m, p) => p + blank(m.slice(p.length)));
+  // A // comment starts a line or follows whitespace or code punctuation; "a//b" and https:// stay.
+  if (/\.(tsx?|jsx?)$/.test(file)) text = text.replace(/(^|[\s;{}(),])\/\/[^\n]*/gm, (m, p) => p + blank(m.slice(p.length)));
   return text;
 }
 
@@ -50,16 +51,11 @@ function balanced(text, i, open, close) {
 }
 function classTokens(text) {
   const out = [];
+  // Every class-like run in the chunk, so a ${...} expression or a quote cannot hide a token.
   const take = (chunk, at) => {
-    for (const lit of chunk.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) {
-      let k = at + lit.index + 1;
-      for (const t of (lit[1] ?? lit[2] ?? lit[3]).split(/(\s+)/)) {
-        if (t.trim()) out.push({ what: t.slice(t.lastIndexOf(':') + 1), index: k });
-        k += t.length;
-      }
-    }
+    for (const t of chunk.matchAll(/[\w:[\]\/.%#-]+/g)) out.push({ what: t[0].slice(t[0].lastIndexOf(':') + 1), index: at + t.index });
   };
-  for (const m of text.matchAll(/className=(?=["'{])/g)) {
+  for (const m of text.matchAll(/class(?:Name)?=(?=["'{])/g)) {
     const at = m.index + m[0].length;
     take(text[at] === '{' ? balanced(text, at, '{', '}') : text.slice(at, text.indexOf(text[at], at + 1) + 1), at);
   }
@@ -67,7 +63,7 @@ function classTokens(text) {
   return [...new Map(out.map((c) => [c.index, c])).values()]; // cn() inside className is one token, not two
 }
 // Declarations anywhere in the text, CSS or a JS style object, values may span lines.
-const decls = (text, prop) => [...text.matchAll(new RegExp(`(?<![\\w-])(?:${prop})\\s*:\\s*([^;}]+)`, 'g'))]
+const decls = (text, prop) => [...text.matchAll(new RegExp(`(?<![\\w-])["']?(?:${prop})["']?\\s*:\\s*([^;}]+)`, 'g'))]
   .map((m) => ({ index: m.index, what: m[1].split(/,\s*[a-zA-Z-]+\s*:/)[0].replace(/,\s*$/, '').trim().replace(/^['"]|['"]$/g, '').replace(/\s+/g, ' ') }));
 // Split a shadow list on commas that are not inside parentheses: every layer must be inset.
 const layers = (v) => v.split(/,(?![^(]*\))/).map((x) => x.trim());
@@ -112,9 +108,14 @@ const RULES = {
     ...decls(t, 'z-index|zIndex').filter((d) => !d.what.startsWith('var(--z-') && d.what !== 'auto'),
     ...cls.filter((c) => /^-?z-(\d|\[)/.test(c.what)),
   ],
-  'HL-emoji': (t, cls, file) => (file.endsWith('.tsx') ? at(/\p{Emoji_Presentation}|\p{Extended_Pictographic}️/gu, t) : []),
+  'HL-emoji': (t, cls, file) => /\.(tsx?|jsx?)$/.test(file) ? at(PICTO, t)
+    : decls(t, 'content').filter((d) => new RegExp(PICTO.source, 'u').test(d.what)),
   'HL-blue': (t) => at(/#3b82f6\b/gi, t),
 };
+// Colour emoji: anything shown as emoji by default, anything forced to emoji with U+FE0F, and the few
+// marks phones draw in colour even without it. Text marks (arrows, triangles, the plain heart) stay:
+// the house prefers a symbol to a sentence.
+const PICTO = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|[\u2600-\u2603\u263A\u2764]/gu;
 const SPARKLE = /\b(Sparkles?|Wand2?|WandSparkles|Bot)\b/;
 
 const style = existsSync('STYLE.md') ? readFileSync('STYLE.md', 'utf8') : '';
@@ -129,7 +130,10 @@ for (const [file, raw] of files) {
     const bad = m[1].split(',').map((s) => s.trim().split(/\s+as\s+/)[0]).filter((n) => SPARKLE.test(n));
     if (bad.length) hits.push({ rule: 'HL-sparkle', file, line: lineOf(m.index), what: bad.join(', ') });
   }
-  const cls = file.endsWith('.tsx') ? classTokens(text) : [];
+  for (const m of text.matchAll(/import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react['"]/g))
+    for (const u of text.matchAll(new RegExp(`\\b${m[1]}\\.(\\w+)`, 'g'))) if (SPARKLE.test(u[1])) hits.push({ rule: 'HL-sparkle', file, line: lineOf(u.index), what: u[0] });
+  for (const m of text.matchAll(/from\s*['"]lucide-react\/[^'"]*?(sparkle|wand|bot)[^'"]*['"]/gi)) hits.push({ rule: 'HL-sparkle', file, line: lineOf(m.index), what: m[0] });
+  const cls = /\.(tsx|jsx)$/.test(file) ? classTokens(text) : [];
   for (const [rule, test] of Object.entries(RULES)) for (const h of test(text, cls, file)) hits.push({ rule, file, line: lineOf(h.index), what: h.what });
 }
 

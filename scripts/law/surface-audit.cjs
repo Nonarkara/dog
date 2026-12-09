@@ -53,6 +53,15 @@ function measure({ banned }) {
     if (rad > 0.5 && !circle) hit('radius', e, `${s.borderTopLeftRadius} on ${Math.round(r.width)}x${Math.round(r.height)}`);
     if (s.boxShadow !== 'none' && !s.boxShadow.split(/,(?![^(]*\))/).every((l) => l.includes('inset'))) hit('shadow', e, s.boxShadow.slice(0, 50));
     if (/gradient\(/.test(s.backgroundImage)) hit('gradient', e, s.backgroundImage.slice(0, 50));
+    // ::before / ::after paint like elements: the same three laws apply to them.
+    for (const pe of ['::before', '::after']) {
+      const ps = getComputedStyle(e, pe);
+      if (ps.content === 'none' || ps.content === 'normal' || ps.display === 'none') continue;
+      const pw = parseFloat(ps.width) || 0, ph = parseFloat(ps.height) || 0, pr = parseFloat(ps.borderTopLeftRadius) || 0;
+      if (pr > 0.5 && !(Math.abs(pw - ph) <= 1 && pr >= Math.min(pw, ph) / 2 - 0.5)) hit('radius', e, `${pe} ${ps.borderTopLeftRadius} on ${Math.round(pw)}x${Math.round(ph)}`);
+      if (ps.boxShadow !== 'none' && !ps.boxShadow.split(/,(?![^(]*\))/).every((l) => l.includes('inset'))) hit('shadow', e, `${pe} ${ps.boxShadow.slice(0, 44)}`);
+      if (/gradient\(/.test(ps.backgroundImage)) hit('gradient', e, `${pe} ${ps.backgroundImage.slice(0, 44)}`);
+    }
     const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
     // Panels hide sideways overflow, so a box too wide for its panel is cut off instead of scrolling the page.
     // (Text truncation is judged by clipped-text below.)
@@ -189,10 +198,13 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     const was = file.receipt[key];
     if (!was) { if (!has('write')) worse.push(`${key}: no receipt record (run with --write and commit it)`); else file.receipt[key] = r.receipt; continue; }
     for (const [m, v] of Object.entries(r.receipt)) {
-      if (v > was[m] + SLACK[m]) worse.push(`${key}: ${m} ${was[m]} -> ${v}`);
+      if (!(m in was)) { if (has('write')) was[m] = v; else worse.push(`${key}: ${m} has no receipt value`); }
+      else if (v > was[m] + SLACK[m]) worse.push(`${key}: ${m} ${was[m]} -> ${v}`);
       else if (has('write') && v < was[m]) was[m] = v;
     }
   }
+  // A receipt record whose surface no longer renders is coverage lost, not a fix.
+  if (!arg('only')) { const rendered = new Set(results.map((r) => `${r.id}@${r.w}`)); for (const k of Object.keys(file.receipt)) if (!rendered.has(k)) worse.push(`${k}: has a receipt but was not rendered`); }
   if (has('write')) { file.receipt = Object.fromEntries(Object.entries(file.receipt).sort()); writeFileSync(RECEIPT, JSON.stringify(file, null, 2) + '\n'); }
 
   console.log(`surface law: ${results.length} renders (${SURFACES.length} surfaces x ${WIDTHS.length} widths + stress)${shots ? `, screenshots in ${shots}` : ''}`);

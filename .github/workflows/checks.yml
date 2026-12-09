@@ -32,7 +32,11 @@ jobs:
       - name: Design law (slop scan, house law, receipts only shrink, law files)
         run: npm run check
         env:
-          DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
+      - name: Design review trailer (builder is not auditor; warns until 23 Dec 2026, then fails)
+        run: node scripts/test-review-trailer.mjs
+        env:
+          DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
       - name: Spatial gate (three entry routes, every breakpoint)
         run: npm run gate
       - name: Rendered law (every surface, five widths, stress passes)

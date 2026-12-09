@@ -1,5 +1,5 @@
-// Known-issue lists may only shrink. Compares each receipt with origin/main:
-// a new key, or a larger number under an existing key, fails.
+// Known-issue lists may only shrink. Compares each receipt with origin/main (or DOG_BASELINE_REF):
+// a new key, a removed measure, a larger number, a wider excuse or a new allow line fails.
 // A human-reviewed exception: DOG_BASELINE_REASON="<sentence>" (printed; CI never sets it).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -35,6 +35,7 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
     if (!(k in was)) fail.push(`${file}: new ${part} key ${k}`);
     else if (v > was[k]) fail.push(`${file}: ${part}.${k} grew ${was[k]} -> ${v}`);
   }
+  for (const k of Object.keys(was)) if (!(k in is)) fail.push(`${file}: ${part}.${k} was removed (a deleted measure is a silenced one)`);
   if (part === 'limits') for (const k of Object.keys(b.reasons ?? {})) if (!(k in (a.reasons ?? {}))) fail.push(`${file}: new reason ${k}`);
 }
 
@@ -50,6 +51,14 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
       if (!narrowed) fail.push(`design/surface-receipt.json: known ${k.rule} ${k.selector ?? k.match} (${k.finding}) is new, wider or later than on ${BASE}`);
     }
   }
+}
+
+// The owner's house-law allow list in STYLE.md: no new line without a reviewed reason.
+{
+  const block = (t) => (t?.match(/```house-law-allow\n([\s\S]*?)```/)?.[1] ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  let a = ''; try { a = execFileSync('git', ['show', `${BASE}:STYLE.md`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch {}
+  const was = new Set(block(a));
+  for (const l of block(existsSync('STYLE.md') ? readFileSync('STYLE.md', 'utf8') : '')) if (!was.has(l)) fail.push(`STYLE.md: new house-law-allow line "${l}" (needs the owner: DOG_BASELINE_REASON)`);
 }
 
 if (fail.length && process.env.DOG_BASELINE_REASON) {
