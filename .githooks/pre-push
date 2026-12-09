@@ -1,0 +1,7 @@
+#!/bin/sh
+# Versioned pre-push gate. The same commands run in CI before any deploy.
+git fetch -q origin main 2>/dev/null
+npm run -s check || exit 1
+npx tsc --noEmit || exit 1
+npm run -s test:domain >/dev/null || { echo "pre-push: test:domain failed"; exit 1; }
+node scripts/test-review-trailer.mjs || exit 1

@@ -11,9 +11,11 @@ concurrency:
 jobs:
   domain-auth-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the baseline ratchet compares receipts with the previous main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -27,6 +29,12 @@ jobs:
       - run: npm run test:room
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Design law (slop scan, house law, receipts only shrink, law files)
+        run: npm run check
+        env:
+          DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - name: Spatial gate (three entry routes, every breakpoint)
+        run: npm run gate
       - run: npm run test:release-smoke
         env:
           DOG_BUNDLED_CHROMIUM: '1'

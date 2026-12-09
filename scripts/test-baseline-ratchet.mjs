@@ -1,0 +1,46 @@
+// Known-issue lists may only shrink. Compares each receipt with origin/main:
+// a new key, or a larger number under an existing key, fails.
+// A human-reviewed exception: DOG_BASELINE_REASON="<sentence>" (printed; CI never sets it).
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+
+const BASE = process.env.DOG_BASELINE_REF || 'origin/main';
+const old = (f) => { try { return JSON.parse(execFileSync('git', ['show', `${BASE}:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; } };
+const now = (f) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null);
+const fail = [];
+try { execFileSync('git', ['rev-parse', '--verify', '--quiet', `${BASE}^{commit}`], { stdio: 'ignore' }); }
+catch { console.error(`baseline ratchet: cannot read ${BASE}; fetch it (CI needs fetch-depth: 0)`); process.exit(1); }
+
+// non-slop-baseline.json: entries keyed by `key`.
+{
+  const a = old('non-slop-baseline.json'), b = now('non-slop-baseline.json');
+  if (a && b) {
+    const was = new Set(a.entries.map((e) => e.key));
+    for (const e of b.entries) if (!was.has(e.key)) fail.push(`non-slop-baseline.json: new entry ${e.key}`);
+    if (b.entries.length > a.entries.length) fail.push(`non-slop-baseline.json: ${a.entries.length} -> ${b.entries.length} entries`);
+  } else if (a && !b) fail.push('non-slop-baseline.json was deleted');
+}
+
+// Numeric receipts: every leaf number may only fall; no new leaf keys.
+function leaves(o, p = '', out = {}) {
+  if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) leaves(v, p ? `${p}.${k}` : k, out);
+  else if (typeof o === 'number') out[p] = o;
+  return out;
+}
+for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design/surface-receipt.json', 'receipt']]) {
+  const a = old(file), b = now(file);
+  if (!a || !b) continue; // a new receipt starts its own history on its first merge
+  const was = leaves(a[part]), is = leaves(b[part]);
+  for (const [k, v] of Object.entries(is)) {
+    if (!(k in was)) fail.push(`${file}: new ${part} key ${k}`);
+    else if (v > was[k]) fail.push(`${file}: ${part}.${k} grew ${was[k]} -> ${v}`);
+  }
+  if (part === 'limits') for (const k of Object.keys(b.reasons ?? {})) if (!(k in (a.reasons ?? {}))) fail.push(`${file}: new reason ${k}`);
+}
+
+if (fail.length && process.env.DOG_BASELINE_REASON) {
+  console.warn(`baseline ratchet: ${fail.length} increase(s) let through for review — "${process.env.DOG_BASELINE_REASON}"\n  ${fail.join('\n  ')}`);
+} else if (fail.length) {
+  console.error(`baseline ratchet: known issues may only shrink (vs ${BASE})\n  ${fail.join('\n  ')}`);
+  process.exit(1);
+} else console.log(`baseline ratchet: no receipt grew (vs ${BASE})`);

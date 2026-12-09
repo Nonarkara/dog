@@ -23,7 +23,9 @@
     "gate:live": "widths=$(node scripts/breakpoints.mjs) && test -n \"$widths\" && node scripts/spatial/spatial-check.mjs --base https://dog.nonarkara.org --routes '/,/?mode=play,/?mode=own' --baseline design/spatial-baseline.json --widths \"$widths\" --report",
     "gate:falsify": "node scripts/spatial/spatial-falsify.mjs dist",
     "check:slop": "node .non-slop/bin/non-slop.mjs scan . --baseline non-slop-baseline.json --fail-on=P1",
-    "check": "npm run check:slop"
+    "check": "npm run check:slop && npm run test:house && node scripts/test-baseline-ratchet.mjs && node scripts/test-law-files.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "test:house": "node scripts/test-house-law.mjs"
   },
   "dependencies": {
     "@clerk/backend": "3.26.5",

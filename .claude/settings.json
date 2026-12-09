@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.non-slop/bin/non-slop.mjs\" scan --hook --baseline \"$CLAUDE_PROJECT_DIR/non-slop-baseline.json\"" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/test-house-law.mjs\" --hook" }
+        ]
+      }
+    ]
+  }
+}

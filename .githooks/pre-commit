@@ -1,0 +1,5 @@
+#!/bin/sh
+# Versioned, installed by `npm install` (package.json "prepare"). Same checks run in CI.
+command -v node >/dev/null 2>&1 || { echo "pre-commit: node not found"; exit 1; }
+node .non-slop/bin/non-slop.mjs scan --staged --baseline non-slop-baseline.json --fail-on "${NON_SLOP_FAIL_ON:-P1}" || exit 1
+node scripts/test-house-law.mjs --staged || exit 1
