@@ -20,3 +20,4 @@ public/dogs/play/interactions/*.metadata.json
 
 # non-slop render screenshots
 non-slop-shots/
+bun.lock
