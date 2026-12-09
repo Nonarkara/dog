@@ -1,0 +1,64 @@
+# SLOP-BINDING: the field guide bound to Tama-Dog-Chi
+
+Vendored guide: `docs/design/SLOP-FIELD-GUIDE.md`
+Guide SHA-256: d85e7064f839414861b68d01905b13a8923f2e51980e8e72a653706cdaa81bc4
+Source: `/Users/nonarkara/Projects/SLOP-FIELD-GUIDE.md` (workspace canonical, copied 9 Dec 2026).
+`scripts/test-law-files.mjs` fails if the copy drifts from this hash. To update the guide,
+copy it again and change the hash in the same commit.
+
+## Precedence
+
+Human task and contrast → `STYLE.md` → this binding → `.non-slop/MSH.md` → the guide → framework defaults.
+Anything `STYLE.md` names (handwriting face, Wada palettes, 2D dogs, 34/32 px dense cells, ambient dog
+motion) is a choice, not slop. Never strip it.
+
+## House rules, as bound here
+
+| Rule | Here | Machine check |
+|---|---|---|
+| Radius | 0, except true circles (50%) | `HL-radius` static, `radius` rendered |
+| Shadows | none; `inset` and focus outlines only | `HL-shadow`, `shadow` |
+| Gradients | none | `HL-gradient`, `gradient` |
+| Faces | `Non Architecture` (STYLE.md); banned list per workspace R5, plus looped Thai and Sarabun | `HL-font`, `banned-font` |
+| Text sizes | at most 3 per page, as tokens (after Phase 4 F1) | `HL-size` (report mode until F1), receipt `sizes` |
+| Accent | each dog's credited Wada palette replaces the single amber (STYLE.md); never `#3b82f6` | `HL-blue` |
+| Targets | 24 px floor; 32 px park cells, 34 px toolbar cells (STYLE.md); 44 px isolated primary actions | `target-floor`, receipt `dense`/`primary` |
+| Stacking | named z tokens (after Phase 4 F5) | `HL-z` (report mode until F5) |
+| Icons | no emoji as icons; no Sparkles/Wand2/Bot | `HL-emoji`, `HL-sparkle` |
+
+A deliberate exception goes in the `house-law-allow` block of `STYLE.md` (`rule path reason`), written by
+the owner. Code never silently routes around a rule.
+
+## Hard laws and receipts
+
+Hard laws fail at once: house rules above, horizontal overflow > 2 px, a control under 24 px, an occluded
+control, clipped text, a dialog that ignores Escape, a page error.
+Receipts may only shrink: `non-slop-baseline.json`, `design/spatial-baseline.json`,
+`design/surface-receipt.json`. `scripts/test-baseline-ratchet.mjs` compares each with `origin/main`;
+a new key or a larger number fails. `DOG_BASELINE_REASON` prints an exception for a human to review;
+CI never sets it.
+
+## Where the checks run
+
+| Place | Command |
+|---|---|
+| Agent edit (Claude Code) | `.claude/settings.json` PostToolUse: `non-slop scan --hook`, `test-house-law.mjs --hook` |
+| Commit | `.githooks/pre-commit` (installed by `npm install` via `prepare`) |
+| Push | `.githooks/pre-push`: `npm run check`, `tsc`, `test:domain`, review trailer (warning) |
+| CI, before any deploy | `npm run check`, `npm run gate`, `npm run test:law` |
+
+## Viewports
+
+320×568, 390×844, 768×1024, 1024×768, 1440×900 for every surface in `scripts/law/surfaces.cjs`, plus the
+repo's own breakpoint sweep (`node scripts/breakpoints.mjs`) for the spatial gate.
+
+## Evidence rule
+
+A finding is a pattern ID plus a selector and a measurement, or a `file:line`, or a screenshot region.
+"Looks generic" is not a finding.
+
+## Builder is not auditor
+
+Commits touching `src/**/*.css`, `src/components/**` or `index.html` carry
+`Design-Review: <reviewer> <PASS|REVISE> <evidence>` from someone other than the author.
+`scripts/test-review-trailer.mjs` warns from 9 Dec 2026 and fails from 23 Dec 2026.
