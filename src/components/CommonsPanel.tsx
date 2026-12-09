@@ -320,6 +320,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const [visitors, setVisitors] = useState<MetaverseNeighborDog[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [parkAttempt, setParkAttempt] = useState(0);
   const [moment,setMoment]=useState<DogPlayMoment|null>(null);
   const momentTimer=useRef(0);
   const showMoment=(kind:DogPlayKind,a:string,b:string)=>{
@@ -1030,13 +1031,17 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
             never grow the region. */}
         <div ref={worldRef} className={`park-world relative w-full overflow-hidden border-hairline-b${watching?' park-world--watching':''}${watching&&watchIdle?' park-world--idle':''}`}>
           <div ref={mountRef} className="absolute inset-0 cursor-crosshair" hidden={!legacyScene}/>
-          {!legacyScene&&<IllustratedPark appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={()=>petCallback.current?.()} onClean={onClean} onSocialize={()=>socialRef.current?.()} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
+          {!legacyScene&&<IllustratedPark key={parkAttempt} appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={()=>petCallback.current?.()} onClean={onClean} onSocialize={()=>socialRef.current?.()} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
 
           {webglError && (
-            <div className="absolute inset-0 flex items-center justify-center p-4">
-              <div className="text-center max-w-[36ch]">
+            <div className="park-error absolute inset-0 flex items-center justify-center p-4">
+              <div role="alert" className="text-center max-w-[36ch] border-hairline bg-[var(--bg-surface)] p-3">
                 <p className="label mb-1">Park scene unavailable</p>
-                <p className="text-[11px] leading-relaxed text-zinc-400">{webglError}</p><button type="button" className="btn-quiet" onClick={()=>{setWebglError(null);setLegacyScene(!legacyScene);}}>Try {legacyScene?'illustrated':'simple 3D'} view</button>
+                <p className="text-[11px] leading-relaxed text-zinc-400">{webglError}</p>
+                <div className="flex flex-wrap justify-center gap-2 mt-2">
+                  <button type="button" className="btn btn-accent text-[13px] px-3" onClick={()=>{setWebglError(null);setParkAttempt(a=>a+1);}}>Try again</button>
+                  <button type="button" className="btn-quiet" onClick={()=>{setWebglError(null);setLegacyScene(!legacyScene);}}>Try {legacyScene?'illustrated':'simple 3D'} view</button>
+                </div>
               </div>
             </div>
           )}

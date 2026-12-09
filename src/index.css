@@ -1041,6 +1041,8 @@ html {font-synthesis:none;}
 @media(max-height:650px){.park-world {min-height:0;}}
 .illustrated-park {z-index:0;isolation:isolate;}
 .park-camera {z-index:3;}
+/* A failed scene's message sits above the dogs and the camera, so nothing draws over it. */
+.park-error {z-index:4;}
 .park-world>.absolute:has(.text-center) {z-index:4;}
 .illustrated-park>canvas {cursor:pointer;}
 .park-clear-confirm {display:flex;align-items:center;gap:8px;flex:none;padding:3px 6px;font-size:14px;}
