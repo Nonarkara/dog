@@ -18,6 +18,24 @@ const record = async (page) => {
   if (await fold.count() && (await fold.first().isVisible())) { await fold.first().click({ timeout: 10000 }); await page.waitForTimeout(500); }
 };
 
+// Change the saved Play dog the way the app stores it, then reload: states a player reaches with time.
+const seed = (patch) => async (page) => {
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('canine_os_save_v3') || 'null')?.pets?.['expo-2021'], null, { timeout: 10000 });
+  await page.evaluate((src) => {
+    const key = 'canine_os_save_v3', save = JSON.parse(localStorage.getItem(key)), pet = save.pets['expo-2021'], now = Date.now();
+    save.pets['expo-2021'] = { ...pet, ...new Function(`return (${src})`)()(now, pet) };
+    localStorage.setItem(key, JSON.stringify(save));
+  }, patch.toString());
+  await page.reload();
+  await page.waitForTimeout(1500);
+};
+// Adopt a dog under a given name and arrive at its home.
+const adopt = (name) => async (page) => {
+  await page.getByRole('textbox', { name: /name/i }).first().fill(name);
+  await page.getByRole('button', { name: /^Bring .* home/ }).first().click({ timeout: 10000 });
+  await page.waitForTimeout(2000);
+};
+
 module.exports = [
   { id: 'entry', route: '/' },
   { id: 'entry-about', route: '/', steps: [click('Read about this project')], dialog: true },
@@ -40,6 +58,15 @@ module.exports = [
   { id: 'photo-no-camera', route: '/?mode=play', steps: [click(/^Take a photo with/, { wait: 1500 })], dialog: true },
   { id: 'quiet', route: '/?mode=play', steps: [click('Quiet companion view')] },
   { id: 'park', route: '/?mode=play', steps: [click('Open Commons park', { wait: 1500 })] },
+  { id: 'park-roster', route: '/?mode=play', steps: [click('Open Commons park', { wait: 1500 }), click(/^\d+ dogs?$/)] },
+  { id: 'park-watch', route: '/?mode=play', steps: [click('Open Commons park', { wait: 1500 }), click('Watch the park full screen', { wait: 1000 })] },
+  { id: 'first-tip', route: '/?mode=play', steps: [click(/^Pet Expo$/, { wait: 800 })] },
+  { id: 'coach-watch', route: '/?mode=play', steps: [tab('Coach'), click('Watch', { exact: true, wait: 800 })] },
+  { id: 'sleeping', route: '/?mode=play', steps: [seed((now) => ({ sleep: { asleep: true, fellAsleepAt: now - 600000, wokenAt: null, wakeCount: 0, restlessness: 0.1 } }))] },
+  { id: 'sick', route: '/?mode=play', steps: [seed((now) => ({ sick: true, sickSince: now - 3600000 }))] },
+  { id: 'hungry', route: '/?mode=play', steps: [seed((now, pet) => ({ needs: { ...pet.needs, hunger: 6 } }))] },
+  { id: 'own-name-long', route: '/?mode=own', steps: [adopt('Sawasdee-Krungthep-Mahan')] },
+  { id: 'own-name-thai', route: '/?mode=own', steps: [adopt('เอ็กซ์โปผู้พิทักษ์ป่าใหญ่')] },
 ];
 
 // Stress passes, each applied to the busiest surfaces (ids above).

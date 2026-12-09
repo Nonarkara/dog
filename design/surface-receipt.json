@@ -71,6 +71,41 @@
       "height": 1,
       "gap": 0
     },
+    "coach-watch@1024": {
+      "sizes": 7,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 605
+    },
+    "coach-watch@1440": {
+      "sizes": 8,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 734
+    },
+    "coach-watch@320": {
+      "sizes": 6,
+      "dense": 10,
+      "prose": 22,
+      "height": 1,
+      "gap": 97
+    },
+    "coach-watch@390": {
+      "sizes": 6,
+      "dense": 10,
+      "prose": 27,
+      "height": 1,
+      "gap": 254
+    },
+    "coach-watch@768": {
+      "sizes": 6,
+      "dense": 12,
+      "prose": 55,
+      "height": 1,
+      "gap": 430
+    },
     "entry-about@1024": {
       "sizes": 4,
       "dense": 0,
@@ -141,6 +176,41 @@
       "height": 1,
       "gap": 0
     },
+    "first-tip@1024": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "first-tip@1440": {
+      "sizes": 7,
+      "dense": 18,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "first-tip@320": {
+      "sizes": 4,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "first-tip@390": {
+      "sizes": 4,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "first-tip@768": {
+      "sizes": 6,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "history@1024": {
       "sizes": 7,
       "dense": 1,
@@ -175,6 +245,41 @@
       "prose": 0,
       "height": 1,
       "gap": 137
+    },
+    "hungry@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "hungry@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "hungry@320": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "hungry@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "hungry@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
     },
     "labels-on@1024": {
       "sizes": 5,
@@ -302,6 +407,76 @@
       "height": 1,
       "gap": 0
     },
+    "own-name-long@1024": {
+      "sizes": 6,
+      "dense": 17,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-long@1440": {
+      "sizes": 7,
+      "dense": 19,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-long@320": {
+      "sizes": 5,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-long@390": {
+      "sizes": 5,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-long@768": {
+      "sizes": 6,
+      "dense": 8,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-thai@1024": {
+      "sizes": 6,
+      "dense": 18,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-thai@1440": {
+      "sizes": 7,
+      "dense": 19,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-thai@320": {
+      "sizes": 5,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-thai@390": {
+      "sizes": 5,
+      "dense": 7,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-name-thai@768": {
+      "sizes": 6,
+      "dense": 8,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "pantry@1024": {
       "sizes": 6,
       "dense": 14,
@@ -392,6 +567,76 @@
       "prose": 0,
       "height": 1,
       "gap": 0
+    },
+    "park-roster@1024": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park-roster@1440": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park-roster@320": {
+      "sizes": 2,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park-roster@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park-roster@768": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park-watch@1024": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 636
+    },
+    "park-watch@1440": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 768
+    },
+    "park-watch@320": {
+      "sizes": 2,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 440
+    },
+    "park-watch@390": {
+      "sizes": 3,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 716
+    },
+    "park-watch@768": {
+      "sizes": 4,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 892
     },
     "park@1024": {
       "sizes": 4,
@@ -890,6 +1135,76 @@
       "height": 1,
       "gap": 0
     },
+    "sick@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "sick@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "sick@320": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "sick@390": {
+      "sizes": 4,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "sick@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "sleeping@1024": {
+      "sizes": 6,
+      "dense": 16,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "sleeping@1440": {
+      "sizes": 7,
+      "dense": 17,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "sleeping@320": {
+      "sizes": 5,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "sleeping@390": {
+      "sizes": 5,
+      "dense": 5,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "sleeping@768": {
+      "sizes": 6,
+      "dense": 6,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "toys@1024": {
       "sizes": 6,
       "dense": 17,
@@ -967,12 +1282,19 @@
       "surfaces": [
         "bedtime",
         "care-help",
+        "coach-watch",
+        "first-tip",
+        "hungry",
         "labels-on",
+        "own-name-long",
+        "own-name-thai",
         "pantry",
         "park",
         "park+broken-art",
         "park+font-200",
         "park+reduced-motion",
+        "park-roster",
+        "park-watch",
         "photo-no-camera",
         "play-care",
         "play-care+broken-art",
@@ -991,6 +1313,8 @@
         "record-parasites",
         "record-photos",
         "record-vaccines",
+        "sick",
+        "sleeping",
         "toys"
       ],
       "widths": [
@@ -1384,8 +1708,13 @@
       "surfaces": [
         "bedtime",
         "care-help",
+        "coach-watch",
+        "first-tip",
         "history",
+        "hungry",
         "labels-on",
+        "own-name-long",
+        "own-name-thai",
         "pantry",
         "photo-no-camera",
         "play-care",
@@ -1404,6 +1733,8 @@
         "record-parasites",
         "record-photos",
         "record-vaccines",
+        "sick",
+        "sleeping",
         "toys",
         "vitals"
       ],
@@ -1458,7 +1789,12 @@
       "surfaces": [
         "bedtime",
         "care-help",
+        "coach-watch",
+        "first-tip",
+        "hungry",
         "labels-on",
+        "own-name-long",
+        "own-name-thai",
         "pantry",
         "photo-no-camera",
         "play-care",
@@ -1477,6 +1813,8 @@
         "record-parasites",
         "record-photos",
         "record-vaccines",
+        "sick",
+        "sleeping",
         "toys"
       ],
       "widths": [
@@ -1496,7 +1834,12 @@
       "surfaces": [
         "bedtime",
         "care-help",
+        "coach-watch",
+        "first-tip",
+        "hungry",
         "labels-on",
+        "own-name-long",
+        "own-name-thai",
         "pantry",
         "photo-no-camera",
         "play-care",
@@ -1515,6 +1858,8 @@
         "record-parasites",
         "record-photos",
         "record-vaccines",
+        "sick",
+        "sleeping",
         "toys"
       ],
       "widths": [
@@ -1530,7 +1875,12 @@
       "rule": "target-floor",
       "surfaces": [
         "care-help",
+        "coach-watch",
+        "first-tip",
         "history",
+        "hungry",
+        "own-name-long",
+        "own-name-thai",
         "photo-no-camera",
         "play-care",
         "play-care+broken-art",
@@ -1548,6 +1898,8 @@
         "record-parasites",
         "record-photos",
         "record-vaccines",
+        "sick",
+        "sleeping",
         "toys"
       ],
       "widths": [
@@ -1578,6 +1930,278 @@
       "why": "help dots: 20x20/20x24/20x32 px, some oval, under the 24 px floor",
       "expires": "2026-12-31",
       "selector": "button.help-dot \"How food works\""
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "a \"Tama-Dog-Chi modes\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Expo\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.park-navigation \"Back to dog\"",
+      "match": "^covered by button\\.park-watch-exit \"Stop watching\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by button\\.park-watch-exit \"Stop watching\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"5 dogs\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.park-invite \"Invite a friend to this park\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"Zoom in\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"Zoom out\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"Find my dog\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"Watch the park full screen\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button \"Chat\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.park-navigation \"Back to dog\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "own-name-long"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F27",
+      "why": "the dog-name chip cuts off a long or Thai name with no full text",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Sawasdee-Krungthep-Mahan\""
+    },
+    {
+      "rule": "clipped-text",
+      "surfaces": [
+        "own-name-thai"
+      ],
+      "widths": [
+        320,
+        390
+      ],
+      "finding": "F27",
+      "why": "the dog-name chip cuts off a long or Thai name with no full text",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"เอ็กซ์โปผู้พิทักษ์ป่าใหญ\""
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "hungry"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F28",
+      "why": "the stage status action sits under .dog-art-layer (z 2 over z 1): it cannot be tapped",
+      "expires": "2026-12-31",
+      "selector": "button \"feed Expo: A little hungry · feed\"",
+      "match": "^covered by canvas$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "sick"
+      ],
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F28",
+      "why": "the stage status action sits under .dog-art-layer (z 2 over z 1): it cannot be tapped",
+      "expires": "2026-12-31",
+      "selector": "button \"medicine Expo: Feeling poorly · medicine\"",
+      "match": "^covered by canvas$"
     },
     {
       "rule": "dialog-escape",
@@ -1989,20 +2613,6 @@
         "photo-no-camera"
       ],
       "widths": [
-        390
-      ],
-      "finding": "F3",
-      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
-      "expires": "2026-12-31",
-      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
-      "match": "^covered by svg$"
-    },
-    {
-      "rule": "occluded",
-      "surfaces": [
-        "photo-no-camera"
-      ],
-      "widths": [
         390,
         768,
         1024,
@@ -2297,6 +2907,36 @@
       "expires": "2026-12-31",
       "selector": "button#record-tab-photos \"Photos, 3 photos\"",
       "match": "^covered by div\\.flex-1\\.min-h-0 \"Camera unavailable\\. Allo\"$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "photo-no-camera"
+      ],
+      "widths": [
+        390
+      ],
+      "finding": "F3",
+      "why": "the no-camera photo booth: an overlay on every control, Escape leaves it open",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by svg$"
+    },
+    {
+      "rule": "occluded",
+      "surfaces": [
+        "park-watch"
+      ],
+      "widths": [
+        768,
+        1024,
+        1440
+      ],
+      "finding": "F26",
+      "why": "park watch: controls stay focusable under the full-screen canvas",
+      "expires": "2026-12-31",
+      "selector": "button.btn-quiet.min-h-10 \"Reset all dog profiles to the factory defaults\"",
+      "match": "^covered by svg$"
     }
   ]
 }
