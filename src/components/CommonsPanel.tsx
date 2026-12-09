@@ -270,6 +270,10 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const stopWatching=()=>{setWatching(false);if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});};
   useEffect(()=>{
    if(!watching)return;
+   // The page behind watch mode is inert: keyboard and readers stay in the park until it closes.
+   const opener=document.activeElement as HTMLElement|null,inerted:HTMLElement[]=[];
+   for(let n:HTMLElement|null=worldRef.current;n&&n!==document.body;n=n.parentElement)for(const sib of Array.from(n.parentElement?.children??[]))if(sib!==n&&sib instanceof HTMLElement&&!sib.inert){sib.inert=true;inerted.push(sib);}
+   worldRef.current?.querySelector<HTMLElement>('.park-watch-exit')?.focus();
    let lock:{release:()=>Promise<void>}|null=null;
    const wake=()=>{const nav=navigator as Navigator&{wakeLock?:{request:(t:'screen')=>Promise<{release:()=>Promise<void>}>}};nav.wakeLock?.request('screen').then(l=>{lock=l;}).catch(()=>{});};
    wake();
@@ -279,6 +283,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setWatching(false);};
    document.addEventListener('visibilitychange',visible);document.addEventListener('fullscreenchange',fs);window.addEventListener('pointermove',touch);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',esc);
    return()=>{clearTimeout(idle);void lock?.release().catch(()=>{});document.removeEventListener('visibilitychange',visible);document.removeEventListener('fullscreenchange',fs);window.removeEventListener('pointermove',touch);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',esc);
+   inerted.forEach(el=>{el.inert=false;});if(opener?.isConnected)opener.focus();
 };
   },[watching]);
   const [clearPending,setClearPending]=useState(false);

@@ -86,7 +86,7 @@ function measure({ banned }) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     const inlineLink = e.tagName === 'A' && s.display === 'inline' && e.parentElement && e.parentElement.textContent.trim().length > e.textContent.trim().length;
     if (inlineLink || r.width <= 2 || r.height <= 2) continue; // a visually hidden input is operated through its label
-    if (modal && !modal.contains(e)) continue;
+    if ((modal && !modal.contains(e)) || e.closest('[inert]')) continue; // an inert control cannot be reached or covered
     // The hit area is not the visual box: an absolutely placed ::before/::after with negative insets
     // takes taps for its control (a 20 px dot with a 26 px hit area passes the 24 px floor).
     let hw = r.width, hh = r.height;
