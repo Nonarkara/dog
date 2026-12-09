@@ -52,3 +52,15 @@ Severity: S0 blocker · S1 major · S2 minor · S3 nit.
 | 3 · teach one word | open | no commit since the plan; 6609294 (reward required) predates it |
 | 4 · truthful walks, readable pack | open | only c995223 (park mess planted) touches the park since the plan |
 | 5 · returning to an owned dog | partly | 4d897fc (offline reopen); trait-driven park choices not started |
+
+### Phase 4 reviews (branch opus/phase4-fixes), 9 Dec 2026
+
+Builder: Opus 5.5. Reviewers: separate Sonnet 5.5 sessions, briefed with the contract only.
+
+| Cycle | Verdict | Confirmed findings | Repair |
+|---|---|---|---|
+| 1 | REVISE | F27 chip: a title alone is unreachable on touch, and ellipsis never draws on a flex box | cc7e528 (truncating span; the clipped-text law tightened) |
+| 2 | REVISE | Record tools crossing the toggle at 1024 (15 px); watch-mode exit left focus on BODY; park art failure had no Try again | 0e3f9a3 (+ `overlap` law), 393a13d, 2a89b10 (F32) |
+| 3 | REVISE, then all four fixes confirmed on ac3c0fd | toy captions over the second column at 320; "Paw" cut in the photo booth at 320; Escape left fullscreen on; region error an unboxed fill | ac3c0fd |
+
+Not checked by any reviewer: real phones, Safari, iOS long-press for toy captions, native Escape out of fullscreen, the real camera path. Still open from this branch: F4/F30 (tip strip under 600 px tall), F25, F31 (owner), F33.
