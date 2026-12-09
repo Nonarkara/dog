@@ -68,7 +68,7 @@ function measure({ banned }) {
     if (!text && (s.overflowX === 'hidden' || s.overflowX === 'clip') && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 2) hit('clipped-box', e, `${e.scrollWidth}>${e.clientWidth}`);
     // Panels hide sideways overflow, so content that is too wide is cut off instead of scrolling the page.
     if (!text || r.width <= 2 || r.height <= 2) continue; // visually hidden (sr-only) text is not clipped text
-    sizes.add(s.fontSize);
+    if (parseFloat(s.fontSize) > 0) sizes.add(s.fontSize); // 0 px text is hidden (a ::before shows the label), not a size
     const face = s.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
     if (BANNED.test(face)) hit('banned-font', e, face);
     if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 2 && !e.title && !e.getAttribute('aria-label')) hit('clipped-text', e, `${e.scrollWidth}>${e.clientWidth}`);
@@ -87,7 +87,16 @@ function measure({ banned }) {
     const inlineLink = e.tagName === 'A' && s.display === 'inline' && e.parentElement && e.parentElement.textContent.trim().length > e.textContent.trim().length;
     if (inlineLink || r.width <= 2 || r.height <= 2) continue; // a visually hidden input is operated through its label
     if (modal && !modal.contains(e)) continue;
-    if (r.width < 24 || r.height < 24) hit('target-floor', e, `${Math.round(r.width)}x${Math.round(r.height)}`);
+    // The hit area is not the visual box: an absolutely placed ::before/::after with negative insets
+    // takes taps for its control (a 20 px dot with a 26 px hit area passes the 24 px floor).
+    let hw = r.width, hh = r.height;
+    for (const pe of ['::before', '::after']) {
+      const ps = getComputedStyle(e, pe);
+      if (ps.content === 'none' || ps.content === 'normal' || ps.display === 'none' || ps.position !== 'absolute' || ps.pointerEvents === 'none') continue;
+      const out = (v) => Math.max(0, -(parseFloat(v) || 0));
+      hw = Math.max(hw, r.width + out(ps.left) + out(ps.right)); hh = Math.max(hh, r.height + out(ps.top) + out(ps.bottom));
+    }
+    if (hw < 24 || hh < 24) hit('target-floor', e, `${Math.round(r.width)}x${Math.round(r.height)}${hw > r.width || hh > r.height ? ` (hit ${Math.round(hw)}x${Math.round(hh)})` : ''}`);
     if (Math.min(r.width, r.height) < 32) dense++;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (cx < 0 || cy < 0 || cx >= W || cy >= H || s.pointerEvents === 'none' || e.disabled) continue;
@@ -100,7 +109,10 @@ function measure({ banned }) {
     }
     if (!inView) continue;
     const top = document.elementFromPoint(cx, cy);
-    if (top && top !== e && !e.contains(top) && !top.contains(e)) hit('occluded', e, `covered by ${sel(top)}`);
+    // data-tap-through="canvas": the stage canvas lies over this control on purpose and forwards taps that
+    // miss the dog to it (IllustratedDog.tsx, pointerdown). Only a canvas may cover such a control.
+    const through = e.dataset.tapThrough === 'canvas' && top && top.tagName === 'CANVAS';
+    if (top && top !== e && !e.contains(top) && !top.contains(e) && !through) hit('occluded', e, `covered by ${sel(top)}`);
   }
   return { hits, receipt: { sizes: sizes.size, dense, prose, height: Math.round((doc.scrollHeight / H) * 100) / 100 } };
 }
@@ -190,6 +202,7 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     const key = `${r.id}@${r.w}`;
     for (const h of r.hits) {
       const k = known.find((x) => covers(x, h, r));
+      if (k) k.used = true;
       const line = `${key}  ${h.rule}  ${h.selector}  ${h.measurement}`;
       if (k && k.expires >= TODAY) noted.push(`${line}  [known ${k.finding}, expires ${k.expires}]`);
       else fails.push(k ? `${line}  [known ${k.finding} EXPIRED ${k.expires}]` : line);
@@ -209,6 +222,10 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
 
   console.log(`surface law: ${results.length} renders (${SURFACES.length} surfaces x ${WIDTHS.length} widths + stress)${shots ? `, screenshots in ${shots}` : ''}`);
   if (retried.length) console.log(`retried once after an unreachable step: ${retried.join(', ')}`);
+  // An excuse that matched nothing this run is a fixed finding: delete it so it cannot cover a return.
+  // Printed, not failed, because a timing-dependent finding (F13) may simply not show on a fast run.
+  const unused = arg('only') ? [] : known.filter((x) => !x.used);
+  if (unused.length) console.log(`unused known entries (fixed? delete them):\n  ${unused.map((x) => `${x.finding} ${x.rule} ${x.selector ?? ''} ${x.match ?? ''} [${x.surfaces}] [${x.widths}]`).join('\n  ')}`);
   if (noted.length) console.log(`known, dated (${noted.length}):\n  ${noted.join('\n  ')}`);
   if (worse.length) console.error(`receipt got worse (${worse.length}):\n  ${worse.join('\n  ')}`);
   if (fails.length) console.error(`hard-law hits (${fails.length}):\n  ${fails.join('\n  ')}`);
