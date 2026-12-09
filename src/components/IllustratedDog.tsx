@@ -15,7 +15,7 @@ import { dailyLife, dailyMood } from '../domain/dailyLife';
 import { sickCause, type Interaction } from '../domain/pet';
 import type { AvatarPose, AvatarInteractionTrigger } from './DogAvatar3D';
 import { artPoseFor, landmarksFor, poseAnchors, type ArtPose } from './illustratedRig';
-import {Hand,Heart,Music2,Wind,Bone,ChevronsDown,Moon,Thermometer,Droplets,Footprints,Utensils,Battery,Sparkles,Broom,RotateCw,Shapes,X} from 'lucide-react';
+import {Hand,Heart,Music2,Wind,Bone,ChevronsDown,Moon,Thermometer,Droplets,Footprints,Utensils,Battery,Broom,RotateCw,Shapes,X} from 'lucide-react';
 import {TreatGame} from './TreatGame';
 import {PLAY_PERSONALITIES,type Trick} from './dogPlay';
 import { sound } from '../utils/proceduralAudio';

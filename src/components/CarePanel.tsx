@@ -10,7 +10,7 @@ import {growthLabel,CHARACTER_TEXT,wishFor,WISH_SHORT} from '../domain/life';
 import {recordSources} from '../utils/recordProvenance';
 import { dailyLife } from '../domain/dailyLife';
 import React, {useRef,useState} from 'react';
-import {Utensils, Battery, Sparkles, Smile, Heart, Activity, Clock} from 'lucide-react';
+import {Utensils, Battery, Droplets, Broom, Smile, Heart, Activity, Clock} from 'lucide-react';
 import type { DogProfile } from '../types/dog';
 import type { PetState } from '../domain/types';
 import {Help} from './Help';
@@ -157,7 +157,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
             return (
               <div key={m.key} className="care-meter care-meter-reading min-w-0" data-moved={deltas[m.key]?(deltas[m.key]>0?'up':'down'):undefined}>
                 <div className="care-meter-symbols">
-                  <span className="meter-symbol" title={m.label}>{React.createElement(({fullness:Utensils,energy:Battery,hygiene:Sparkles,happiness:Smile,trust:Heart,arousal:Activity})[m.key],{size:18,'aria-hidden':true})}<span className="sr-only">{m.label}</span></span>
+                  <span className="meter-symbol" title={m.label}>{React.createElement(({fullness:Utensils,energy:Battery,hygiene:Droplets,happiness:Smile,trust:Heart,arousal:Activity})[m.key],{size:18,'aria-hidden':true})}<span className="sr-only">{m.label}</span></span>
                 </div>
                 {/* Detailed care spells out warnings. The compact row keeps its
                     numbers, and the accessible meter gives both. */}
@@ -225,7 +225,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           <dl className="care-history-times mt-1">
             {CARE_LOG.map((row) => (
               <div key={row.key} className="flex items-baseline justify-between gap-1 min-w-0">
-                <dt className="label truncate" title={row.label}>{React.createElement(({fed:Utensils,played:Smile,walked:Activity,groomed:Sparkles})[row.key]||Clock,{size:14,'aria-hidden':true})}<span className="sr-only">{row.label}</span></dt>
+                <dt className="label truncate" title={row.label}>{React.createElement(({fed:Utensils,played:Smile,walked:Activity,groomed:Broom})[row.key]||Clock,{size:14,'aria-hidden':true})}<span className="sr-only">{row.label}</span></dt>
                 <dd className="data text-[10px] text-zinc-300 shrink-0">{since(row.at)}</dd>
               </div>
             ))}

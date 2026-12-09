@@ -27,3 +27,19 @@ Motion: immediate response to care, short completion, joint in-betweens across
 available authored frames; stop on interruption or hidden page. Reduced-motion
 preference suppresses optional micro-motion. Ambient dog behavior is deliberate
 product behavior requested by the owner, not decorative UI autoplay.
+
+## Type scale (modular 1.25)
+
+| Step | Size | Use |
+|------|------|-----|
+| –2   | 10px | metadata, timestamps, cup numbers |
+| –1   | 11px | small labels, captions, breed |
+| 0    | 12px | body text, UI labels, care meter labels |
+| +1   | 13px | secondary text, entry reading |
+| +2   | 14px | primary UI text, controls, care console |
+| +3   | 15px | base cockpit text, entry dog name |
+| +4   | 18px | headings, entry reading title |
+| +5   | 22px | large choices, entry choice |
+| +6   | clamp(22px,4vw,32px) | hero display (entry h1) |
+
+9 declared sizes mapped to 9 scale steps. The clamp step is responsive by design.
