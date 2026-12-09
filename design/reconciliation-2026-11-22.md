@@ -48,3 +48,16 @@ refused the unswept new cliff. No gate budget was relaxed. Email-auth, care,
 park-room and push suites also pass, including SQLite schedules and service
 worker notification routing. Actual email delivery and physical-phone push
 remain outside these automated checks.
+
+## Branch state, December 2026
+
+Merged branches with no commits ahead of main were deleted on 9 December 2026.
+Four branches stay unmerged on purpose:
+
+- `codex/minimax-nov5-rescue`: one unique commit, rejected in
+  `design/reconciliation-2026-11-05.md`.
+- `origin/cursor/leave-open-care-502c`: closed PR #1; its useful parts were
+  integrated selectively.
+- `wip/spatial-gate`: one unique commit, superseded by the shipped spatial gate.
+- `experiment/3d-ink-fur`: parked by the owner (`STYLE.md`); not merged. It is now
+  also pushed to origin so the only copy is no longer local.
