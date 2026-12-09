@@ -1173,7 +1173,7 @@ html {font-synthesis:none;}
 .practice-real-notes {padding:2px 6px;}
 .practice-real-notes summary {min-height:24px;font-size:11px;}
 .training-tip {padding:1px 6px;font-size:13px;}
-.training-tip>button {min-width:28px;min-height:28px;padding:2px;}
+.training-tip>button {min-width:32px;min-height:32px;padding:2px;}
 /* The first-time tip is one or two lines under the dog, not a third panel. */
 .stage-note-slot .first-play-tip {font-size:13px;line-height:1.35;padding:2px 6px;}
 .stage-note-slot .first-play-tip .label {display:none;}
@@ -1194,7 +1194,7 @@ html {font-synthesis:none;}
 .practice-attempts>div {flex:1 1 0%;min-height:0;overflow-y:auto;scrollbar-width:thin;}
 /* The photo booth lives beside "History & details" in the care head — a
    28 px icon button, label-sized, the care head's own row. */
-.care-photo-toggle {width:28px;height:28px;min-height:28px;padding:4px;flex:none;}
+.care-photo-toggle {width:32px;height:32px;min-height:32px;padding:4px;flex:none;} /* STYLE.md dense floor (F9) */
 /* MSH B4: Record docks under Coach on desktop; the column has a job, no tab row. */
 .desktop-detail {grid-row:2;gap:4px;}
 .desktop-detail>.region-record {flex:1 1 0%;min-height:0;}
@@ -1204,6 +1204,7 @@ html {font-synthesis:none;}
  .cockpit .record-tab-label {font-size:12px;letter-spacing:-.01em;}
  .record-identity {grid-template-columns:minmax(0,1fr);height:auto;}
 }
+@media (max-width:359px){.region-record [role=tablist]>[role=tab] {padding-inline:0;}} /* "Parasites" needs the 8 px at 320 */
 /* A fading last line says the record scrolls where overlay scrollbars never show. */
 .record-scroll {mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),transparent);padding-bottom:20px;}
 @media print {.record-scroll {mask-image:none;padding-bottom:0;}}
@@ -1286,8 +1287,9 @@ html {font-synthesis:none;}
 .record-fold {border:1px solid var(--border-dim);background:var(--bg-surface);flex:none;display:flex;flex-direction:column;min-height:0;}
 .record-fold[data-open=true] {flex:1 1 0%;}
 .record-fold-head {display:flex;align-items:center;gap:8px;padding:0 10px 0 0;}
-.record-fold-head>button:not(.help-dot) {flex:1;display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 10px;justify-content:flex-start;}
-.record-fold-caret {margin-left:auto;transition:transform .15s ease-out;}
+/* The toggle fits its label: the record tools sit on the same row (F14). */
+.record-fold-head>button:not(.help-dot) {flex:none;display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 10px;justify-content:flex-start;}
+.record-fold-caret {transition:transform .15s ease-out;}
 .record-fold[data-open=true] .record-fold-caret {transform:rotate(90deg);}
 .record-fold>.region-record {flex:1 1 0%;min-height:0;}
 /* The record in the desktop column is a narrow page, not a wide one: whole-word tabs
@@ -1306,8 +1308,8 @@ html {font-synthesis:none;}
  .record-identity {grid-template-columns:minmax(0,1fr);height:auto;}
  .record-identity>.pr-1 {padding-right:0;} /* the two-column gutter has no job in one column */
 }
-/* A long mark or habit wraps to a second line in the column; it is never cut to "…". */
-.record-fold .record-scroll .truncate {white-space:normal;overflow:visible;text-overflow:clip;}
+/* A long mark, habit or note wraps to a second line, on a phone too; it is never cut to "…" (F12). */
+.record-scroll .truncate {white-space:normal;overflow:visible;text-overflow:clip;}
 @container dog-record (max-width:400px){
  .record-fold [role=tablist]>[role=tab] {padding-inline:0;}
  .cockpit .record-fold .record-tab-label {font-size:11px;letter-spacing:-.02em;overflow:visible;text-overflow:clip;}
@@ -1427,7 +1429,7 @@ html {font-synthesis:none;}
 .care-console--extras .care-now{display:none;}
 .care-console>.care-body>.care-extras{height:auto;flex:none;border:0;border-top:1px solid var(--border-dim);}
 .care-console .care-extras .panel-head{padding-inline:0;}
-.care-pantry-toggle,.care-reminder-toggle{min-width:28px;min-height:28px;padding:4px;}
+.care-pantry-toggle,.care-reminder-toggle{min-width:32px;min-height:32px;padding:4px;}
 .pantry-guide{font-size:13px;line-height:1.35;}.pantry-guide summary{cursor:pointer;min-height:24px;}.pantry-guide p{padding-block:4px;}
 /* Keep the command cluster on one compact row across every phone width. */
 .cockpit>header>div{height:auto;min-height:44px;flex-wrap:wrap;row-gap:0;}

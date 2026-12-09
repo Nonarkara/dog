@@ -514,41 +514,41 @@
     },
     "park+broken-art@1440": {
       "sizes": 4,
-      "dense": 4,
+      "dense": 3,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park+broken-art@390": {
       "sizes": 3,
-      "dense": 2,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park+font-200@1440": {
       "sizes": 4,
-      "dense": 2,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park+font-200@390": {
       "sizes": 3,
-      "dense": 1,
-      "prose": 0,
-      "height": 1,
-      "gap": 0
-    },
-    "park+offline@1440": {
-      "sizes": 0,
       "dense": 0,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
+    "park+offline@1440": {
+      "sizes": 3,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "park+offline@390": {
-      "sizes": 0,
+      "sizes": 2,
       "dense": 0,
       "prose": 0,
       "height": 1,
@@ -556,14 +556,14 @@
     },
     "park+reduced-motion@1440": {
       "sizes": 4,
-      "dense": 4,
+      "dense": 3,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park+reduced-motion@390": {
       "sizes": 3,
-      "dense": 2,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
@@ -640,35 +640,35 @@
     },
     "park@1024": {
       "sizes": 4,
-      "dense": 4,
+      "dense": 3,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park@1440": {
       "sizes": 4,
-      "dense": 4,
+      "dense": 3,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park@320": {
       "sizes": 3,
-      "dense": 2,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park@390": {
       "sizes": 3,
-      "dense": 2,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "park@768": {
       "sizes": 4,
-      "dense": 4,
+      "dense": 3,
       "prose": 0,
       "height": 1,
       "gap": 0
@@ -710,91 +710,91 @@
     },
     "play-care+broken-art@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-care+broken-art@390": {
       "sizes": 5,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care+font-200@1440": {
       "sizes": 7,
-      "dense": 14,
+      "dense": 13,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-care+font-200@390": {
       "sizes": 4,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care+offline@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-care+offline@390": {
       "sizes": 4,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care+reduced-motion@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-care+reduced-motion@390": {
       "sizes": 4,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care@1024": {
       "sizes": 6,
-      "dense": 16,
+      "dense": 15,
       "prose": 24,
       "height": 1,
       "gap": 0
     },
     "play-care@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-care@320": {
       "sizes": 4,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care@390": {
       "sizes": 4,
-      "dense": 5,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "play-care@768": {
       "sizes": 6,
-      "dense": 6,
+      "dense": 5,
       "prose": 0,
       "height": 1,
       "gap": 0
@@ -871,91 +871,91 @@
     },
     "play-record+broken-art@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-record+broken-art@390": {
       "sizes": 4,
-      "dense": 2,
+      "dense": 1,
       "prose": 25,
       "height": 1,
       "gap": 0
     },
     "play-record+font-200@1440": {
       "sizes": 7,
-      "dense": 14,
+      "dense": 13,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-record+font-200@390": {
       "sizes": 5,
-      "dense": 2,
+      "dense": 1,
       "prose": 25,
       "height": 1,
       "gap": 0
     },
     "play-record+offline@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-record+offline@390": {
-      "sizes": 0,
-      "dense": 0,
-      "prose": 0,
+      "sizes": 2,
+      "dense": 1,
+      "prose": 25,
       "height": 1,
       "gap": 0
     },
     "play-record+reduced-motion@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-record+reduced-motion@390": {
       "sizes": 4,
-      "dense": 2,
+      "dense": 1,
       "prose": 25,
       "height": 1,
       "gap": 0
     },
     "play-record@1024": {
       "sizes": 7,
-      "dense": 16,
+      "dense": 15,
       "prose": 24,
       "height": 1,
       "gap": 0
     },
     "play-record@1440": {
       "sizes": 7,
-      "dense": 17,
+      "dense": 16,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "play-record@320": {
       "sizes": 4,
-      "dense": 2,
+      "dense": 1,
       "prose": 19,
       "height": 1,
       "gap": 0
     },
     "play-record@390": {
       "sizes": 4,
-      "dense": 2,
+      "dense": 1,
       "prose": 25,
       "height": 1,
       "gap": 0
     },
     "play-record@768": {
       "sizes": 5,
-      "dense": 3,
+      "dense": 2,
       "prose": 55,
       "height": 1,
       "gap": 0
@@ -1276,352 +1276,5 @@
       "gap": 0
     }
   },
-  "known": [
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "play-record",
-        "play-record+broken-art",
-        "play-record+reduced-motion",
-        "record-history",
-        "record-parasites",
-        "record-photos",
-        "record-vaccines"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.truncate.text-[11px] \"Expo / Thai Bangkaew Dog\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "play-record",
-        "record-history",
-        "record-parasites",
-        "record-photos",
-        "record-vaccines"
-      ],
-      "widths": [
-        320
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.record-tab-label.truncate \"Vaccines\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "play-record",
-        "record-history",
-        "record-parasites",
-        "record-photos",
-        "record-vaccines"
-      ],
-      "widths": [
-        320
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.record-tab-label.truncate \"Parasites\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-history"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"Clinical exams, dental w\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-history"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"Starter example · Checku\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-history"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"Starter example · Dental\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-parasites"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"Flea, tick and heartworm\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-parasites"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.data.truncate \"Given 01 Oct 2026, due 0\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-parasites"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.data.truncate \"Given 01 Sep 2026, due 0\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.truncate.text-[10px] \"Capture date is stamped \""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320,
-        390,
-        768
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.block.truncate \"Expo resting head on gre\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.data.mt-0.5 \"Close-up, 25 Oct 2026\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320,
-        390,
-        768
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.block.truncate \"Front portrait with rega\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.data.mt-0.5 \"Front, 24 Oct 2026\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320,
-        390,
-        768
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.block.truncate \"Side profile showing dar\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "span.data.mt-0.5 \"Side, 22 Oct 2026\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-photos"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"No model attached. House\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-vaccines"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.truncate.text-[10px] \"Stored doses and the nex\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-vaccines"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.data.truncate \"Given 12 Apr 2026, due 1\""
-    },
-    {
-      "rule": "clipped-text",
-      "surfaces": [
-        "record-vaccines"
-      ],
-      "widths": [
-        320,
-        390
-      ],
-      "finding": "F12",
-      "why": "record text cut off with no full text",
-      "expires": "2026-12-31",
-      "selector": "p.data.truncate \"Given 10 Aug 2026, due 1\""
-    },
-    {
-      "rule": "console-error",
-      "surfaces": [
-        "own-choose+offline",
-        "park+offline",
-        "play-care+offline",
-        "play-record+offline"
-      ],
-      "widths": [
-        320,
-        390,
-        768,
-        1024,
-        1440
-      ],
-      "finding": "F13",
-      "why": "offline after load: any code chunk fetched later (3D dog, park, record) fails; timing-dependent, so every offline pass is covered",
-      "expires": "2026-12-31",
-      "match": "^Failed to fetch dynamically imported module",
-      "selector": "page"
-    },
-    {
-      "rule": "occluded",
-      "surfaces": [
-        "play-care+font-200",
-        "play-record+font-200"
-      ],
-      "widths": [
-        1440
-      ],
-      "finding": "F14",
-      "why": "record tool icons and 200%-text controls sit on the Record row toggle",
-      "expires": "2026-12-31",
-      "selector": "button.btn-quiet \"Record›\"",
-      "match": "^covered by button\\.btn-quiet\\.min-h-8 \"Attach a 3D model file\"$"
-    },
-    {
-      "rule": "occluded",
-      "surfaces": [
-        "play-record",
-        "record-history",
-        "record-parasites",
-        "record-photos",
-        "record-vaccines"
-      ],
-      "widths": [
-        1024
-      ],
-      "finding": "F14",
-      "why": "record tool icons and 200%-text controls sit on the Record row toggle",
-      "expires": "2026-12-31",
-      "selector": "button.btn-quiet \"Record›\"",
-      "match": "^covered by svg$"
-    }
-  ]
+  "known": []
 }

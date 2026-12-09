@@ -738,7 +738,7 @@ export const App: React.FC = () => {
         return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
-          <Suspense fallback={<RegionLoading label="Coach" />}>
+          <RegionError label="Coach"><Suspense fallback={<RegionLoading label="Coach" />}>
             <CoachPanel
               dog={currentDog}
               petState={petState}
@@ -750,24 +750,24 @@ export const App: React.FC = () => {
               petPulse={petPulse}
               busy={isInteracting||isAddDogOpen}
             />
-          </Suspense>
+          </Suspense></RegionError>
         );
       case 'record':
         return (
-          <Suspense fallback={<RegionLoading label="Record" />}>
+          <RegionError label="Record"><Suspense fallback={<RegionLoading label="Record" />}>
             <RecordPanel key={activeDogId}
               dog={currentDog}
               onUpdateDog={handleUpdateCurrentDog}
               onAddPhoto={handleAddPhotoToDog}
             />
-          </Suspense>
+          </Suspense></RegionError>
         );
       case 'commons':
         return (
-          <Suspense fallback={<RegionLoading label="Commons" />}>
+          <RegionError label="Commons"><Suspense fallback={<RegionLoading label="Commons" />}>
             <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={(distance,seconds)=>{outing.current.distance+=distance;outing.current.seconds+=seconds;}} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
             {visitPermission?.consent===null&&<ParkConsent onChoose={async agree=>{const saved=await chooseVisitRecord(visitPermission.accountId,agree);if(saved)setVisitPermission(current=>current===visitPermission?saved:current);return !!saved;}}/>}
-          </Suspense>
+          </Suspense></RegionError>
         );
     }
   };
@@ -797,9 +797,9 @@ export const App: React.FC = () => {
               className="btn-quiet min-h-10 px-2 text-[13px] whitespace-nowrap"
               title={currentDog.name}
             >
-              <Dog size={13} aria-hidden="true" />
-              {currentDog.name}
-              <ChevronDown size={13} aria-hidden="true" />
+              <Dog size={13} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 truncate">{currentDog.name}</span>
+              <ChevronDown size={13} aria-hidden="true" className="shrink-0" />
             </button>
 
 
@@ -857,7 +857,7 @@ export const App: React.FC = () => {
 
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
               <div className="stage-canvas">
-              <Suspense fallback={<StageLoading name={currentDog.name} />}>
+              <RegionError label={`${currentDog.name}'s picture`}><Suspense fallback={<StageLoading name={currentDog.name} />}>
                 {!isAddDogOpen && currentDog.avatarConfig.customModelUrl ? (
                   <RiggedAvatar
                     dog={currentDog}
@@ -904,7 +904,7 @@ export const App: React.FC = () => {
                     onInteractionEnd={() => setInteractionTrigger(null)}
                   />
                 )}
-              </Suspense>
+              </Suspense></RegionError>
             </div>
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
@@ -1115,6 +1115,21 @@ export const App: React.FC = () => {
 };
 
 /** A region that has not arrived yet. A quiet plate, not a hole. */
+// A region that fails to load (offline, a missing chunk) says so in place; the rest of the game stays.
+class RegionError extends React.Component<{ label: string; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="flex-1 min-h-0 flex flex-col items-center justify-center gap-2 p-3 bg-zinc-950">
+        <p className="max-w-[36ch] text-[12px] leading-snug text-zinc-200">{this.props.label} could not load. You may be offline: reconnect, then try again.</p>
+        <button type="button" className="btn btn-accent text-[13px] px-3" onClick={() => location.reload()}>Try again</button>
+      </div>
+    );
+  }
+}
+
 const RegionLoading: React.FC<{ label: string }> = ({ label }) => (
   <div data-workspace-loading="true" role="status" className="flex-1 min-h-0 flex items-center justify-center bg-zinc-950">
     <div className="region-loading-lines" aria-hidden="true"><i/><i/><i/></div><span className="sr-only">{label} — loading</span>

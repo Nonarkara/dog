@@ -956,7 +956,7 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
       <div className="panel-head no-print">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="shrink-0 font-display text-sm text-zinc-100">Record</h2>
-          <span className="truncate text-[11px] text-zinc-500">
+          <span className="truncate text-[11px] text-zinc-500" title={`${dog.name} / ${dog.breed}`}>
             {dog.name} / {dog.breed}
           </span>
         </div>
