@@ -71,7 +71,13 @@ function measure({ banned }) {
     if (parseFloat(s.fontSize) > 0) sizes.add(s.fontSize); // 0 px text is hidden (a ::before shows the label), not a size
     const face = s.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
     if (BANNED.test(face)) hit('banned-font', e, face);
-    if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 2 && !e.title && !e.getAttribute('aria-label')) hit('clipped-text', e, `${e.scrollWidth}>${e.clientWidth}`);
+    // Clipped text passes only when the cut shows (an ellipsis, which a flex or grid box never draws)
+    // and the full text is one hover or reader away. A title alone does nothing on touch.
+    if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 2) {
+      const shown = s.textOverflow === 'ellipsis' && !/flex|grid/.test(s.display);
+      const full = e.closest('[title]')?.title || e.getAttribute('aria-label') || '', bare = (x) => x.replace(/[^\p{L}\p{N}]+/gu, '');
+      if (!shown || !bare(full).includes(bare(e.textContent).slice(0, 40))) hit('clipped-text', e, `${e.scrollWidth}>${e.clientWidth}${shown ? '' : ' (no ellipsis)'}`);
+    }
     if (e.textContent.trim().length > 80 && /^(block|list-item|flow-root)$/.test(s.display)) {
       const c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontSize} ${s.fontFamily}`;
       prose = Math.max(prose, Math.round((r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / c.measureText('0').width));
@@ -142,6 +148,9 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     const probe = await page.evaluate(() => window.__SPATIAL_MEASURE__('law', innerWidth, document));
     const m = await page.evaluate(measure, { banned: BANNED_FACE.source });
     out.hits = m.hits;
+    // A screen with almost nothing on it is a crash, whatever the console says. No excuse covers it.
+    const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, '').length);
+    if (text < 20) out.hits.push({ rule: 'blank', selector: 'body', measurement: `${text} visible characters` });
     out.receipt = { ...m.receipt, gap: Math.max(0, ...(probe.findings || []).filter((f) => f.kind === 'dead' || f.kind === 'hole').map((f) => f.metric)) };
     if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: join(shots, `${id}@${w}.png`) }); }
     if (surface.dialog) {
@@ -195,7 +204,7 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
   // `surfaces` and `widths` are lists, or '*'. Broad excuses are how a gate goes quiet.
   for (const x of known) if (!x.selector && !x.match) { console.error(`known entry for ${x.rule} (${x.finding}) names no selector or match`); process.exit(1); }
   const inList = (list, v) => list === '*' || (Array.isArray(list) && list.includes(v));
-  const covers = (x, h, r) => x.rule === h.rule && inList(x.surfaces, r.id) && inList(x.widths, r.w)
+  const covers = (x, h, r) => h.rule !== 'blank' && x.rule === h.rule && inList(x.surfaces, r.id) && inList(x.widths, r.w)
     && (!x.selector || h.selector.includes(x.selector)) && (!x.match || new RegExp(x.match).test(h.measurement));
   const fails = [], noted = [], worse = [];
   for (const r of results.sort((a, b) => a.id.localeCompare(b.id) || a.w - b.w)) {

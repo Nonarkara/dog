@@ -32,7 +32,10 @@ the owner. Code never silently routes around a rule.
 ## Hard laws and receipts
 
 Hard laws fail at once: house rules above, horizontal overflow > 2 px, a control under 24 px, an occluded
-control, clipped text, a dialog that ignores Escape, a page error.
+control, clipped text (passes only with a visible ellipsis and the full text in a title: a title alone
+is unreachable on touch), a dialog that ignores Escape, a page error, and a blank screen (fewer than 20
+visible characters: a crash, which no dated excuse may cover). Controls under an `inert` ancestor or
+behind a modal are not measured: they cannot be reached.
 Receipts may only shrink: `non-slop-baseline.json`, `design/spatial-baseline.json`,
 `design/surface-receipt.json`. `scripts/test-baseline-ratchet.mjs` compares each with `origin/main`;
 a new key or a larger number fails. `DOG_BASELINE_REASON` prints an exception for a human to review;
