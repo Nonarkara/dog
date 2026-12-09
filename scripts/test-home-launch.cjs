@@ -52,7 +52,7 @@ const ownKey = 'canine_os_save_v3_owned_v1';
     await receiver.goto(new URL('/?mode=own',base).href);
     await receiver.getByRole('textbox',{name:"Your dog's name"}).fill('Taro');
     await receiver.getByRole('button',{name:'Bring Taro home'}).click();
-    await receiver.getByRole('button',{name:'Pet Taro'}).waitFor();
+    await receiver.getByRole('button',{name:'Pet Taro',exact:true}).waitFor();
     await receiver.goto(new URL('/',base).href);
     const upload=receiver.getByLabel('Choose an owned-dog backup');
     await upload.setInputFiles(backup);
@@ -62,7 +62,7 @@ const ownKey = 'canine_os_save_v3_owned_v1';
     await upload.setInputFiles([]);
     await upload.setInputFiles(backup);
     await receiver.getByRole('button',{name:'Restore Mochi'}).click();
-    await receiver.getByRole('button',{name:'Pet Mochi'}).waitFor();
+    await receiver.getByRole('button',{name:'Pet Mochi',exact:true}).waitFor();
     await receiver.close();
 
     await open('/?mode=play&source=call');
