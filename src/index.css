@@ -1305,6 +1305,11 @@ html {font-synthesis:none;}
 .record-fold>.region-record>.panel-head h2,.record-fold>.region-record>.panel-head span.truncate {display:none;}
 .record-fold>.region-record>.panel-head {position:absolute;top:0;right:58px;height:34px;min-height:0;padding:0;border:0;background:none;display:flex;align-items:center;}
 .record-fold>.region-record>.panel-head>div:last-child {gap:4px;}
+/* The tools ride the toggle's row only when the row holds both (toggle ~118px + tools ~184px + dot);
+   a narrower fold, or larger text, gives them their own row instead of laying them over the toggle. */
+@container dog-record (max-width:24rem){
+ .record-fold>.region-record>.panel-head {position:static;height:auto;justify-content:flex-end;padding:0 6px 4px;}
+}
 .record-fold [role=tablist]>[role=tab] {min-height:32px;}
 @container dog-record (max-width:600px){
  .record-tab-count {display:none;}

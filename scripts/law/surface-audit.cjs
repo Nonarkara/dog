@@ -87,12 +87,31 @@ function measure({ banned }) {
   // While a modal is open the page behind it is inert: only the modal's own controls can be covered.
   const modal = [...document.querySelectorAll('dialog,[aria-modal=true]')].find((d) => (d.matches(':modal') || d.getAttribute('aria-modal') === 'true') && vis(d));
   let dense = 0;
+  const placed = [];
   const controls = [...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=switch]')].filter(vis);
   for (const e of controls) {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     const inlineLink = e.tagName === 'A' && s.display === 'inline' && e.parentElement && e.parentElement.textContent.trim().length > e.textContent.trim().length;
     if (inlineLink || r.width <= 2 || r.height <= 2) continue; // a visually hidden input is operated through its label
     if ((modal && !modal.contains(e)) || e.closest('[inert]')) continue; // an inert control cannot be reached or covered
+    // Two controls whose boxes cross: the centre test above misses an edge laid over an edge (F14, review 2).
+    // Compare what is shown: each box clipped by every ancestor that clips (a scrolled list hides its rows).
+    // Only ancestors on the containing-block chain clip: an absolute box escapes static ones.
+    let vr = { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, pos = s.position;
+    for (let a = e.parentElement; a && a !== document.body && pos !== 'fixed'; a = a.parentElement) {
+      const as = getComputedStyle(a);
+      if (pos === 'absolute' && as.position === 'static') continue;
+      pos = as.position;
+      if (as.overflow === 'visible') continue;
+      const ar = a.getBoundingClientRect();
+      vr = { left: Math.max(vr.left, ar.left), top: Math.max(vr.top, ar.top), right: Math.min(vr.right, ar.right), bottom: Math.min(vr.bottom, ar.bottom) };
+    }
+    for (const [o, or] of vr.right - vr.left > 2 && vr.bottom - vr.top > 2 ? placed : []) {
+      if (o.contains(e) || e.contains(o)) continue;
+      const dx = Math.min(vr.right, or.right) - Math.max(vr.left, or.left), dy = Math.min(vr.bottom, or.bottom) - Math.max(vr.top, or.top);
+      if (dx > 2 && dy > 2) hit('overlap', e, `${Math.round(dx)}x${Math.round(dy)} over ${sel(o)}`);
+    }
+    if (vr.right - vr.left > 2 && vr.bottom - vr.top > 2) placed.push([e, vr]);
     // The hit area is not the visual box: an absolutely placed ::before/::after with negative insets
     // takes taps for its control (a 20 px dot with a 26 px hit area passes the 24 px floor).
     let hw = r.width, hh = r.height;
