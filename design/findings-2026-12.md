@@ -21,7 +21,7 @@ Severity: S0 blocker · S1 major · S2 minor · S3 nit.
 | F10 | targets | AX target-size | S2 | `a "Tama-Dog-Chi modes"` top bar, ≥768 | 19–22 px tall | 24 px hit area (visible box may stay) | open, known |
 | F11 | targets | AX target-size | S2 | vitals `summary "Simulated pulse…"` | 21 px tall | 24 px row | open, known |
 | F12 | reading | SP clipped text | S1 | record tabs, vaccine/parasite rows, identity facts, photo captions | e.g. `p.data.truncate "Given 12 Apr 2026, due 1…"` 413>310 px; no title or full text | let the row wrap, or give the full text | open, known |
-| F13 | offline | BUG | S2 | park, record opened after going offline | "Failed to fetch dynamically imported module …CommonsPanel/RecordPanel" | precache those chunks in `public/sw.js`, or show an offline message | open, known |
+| F13 | offline | BUG | S2 | park, record and the 3D dog (play-care+offline on the 2-core CI runner) opened after going offline | "Failed to fetch dynamically imported module …CommonsPanel/RecordPanel" | precache those chunks in `public/sw.js`, or show an offline message | open, known |
 | F14 | layout | SP things on things | S3 | `button "Record›"` at 1024 and 200% text | the record tool icons sit on the row toggle's centre | make the toggle the label only, or move the icons out of its box | open, known |
 | F15 | brand | ST emoji icon | S3 | `index.html:5` favicon | the favicon is the 🐕 emoji | an authored mark | open |
 | F16 | tests | BUG | S2 | `test-record-provenance.cjs`, `test-stage-feedback.cjs` red on main; `test-home-launch.cjs` flaky ("Pet Taro" matches 2) | Phase 0, 9 Dec | triage in Phase 3 step 5 | triaged: F17 (product), F18 and F22 (test bugs) |

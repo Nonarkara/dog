@@ -1640,15 +1640,20 @@
     {
       "rule": "console-error",
       "surfaces": [
+        "own-choose+offline",
         "park+offline",
+        "play-care+offline",
         "play-record+offline"
       ],
       "widths": [
+        320,
         390,
+        768,
+        1024,
         1440
       ],
       "finding": "F13",
-      "why": "offline after load: code fetched only when opened fails",
+      "why": "offline after load: any code chunk fetched later (3D dog, park, record) fails; timing-dependent, so every offline pass is covered",
       "expires": "2026-12-31",
       "match": "^Failed to fetch dynamically imported module",
       "selector": "page"
