@@ -650,9 +650,10 @@
 .cockpit .dog-toys button {width:36px;height:36px;min-height:36px;padding:4px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);}
 .cockpit .dog-toys button[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 /* An icon names itself beside the strip on focus, hover or a held press; the strip stays one icon wide (F8). */
-.cockpit .dog-toys button {position:relative;}
-.cockpit .dog-toys button:is(:focus-visible,:active)::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}
-@media (hover:hover) and (pointer:fine){.cockpit .dog-toys button:hover::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}}
+/* The button stays static, so the caption's right edge is the strip's left edge (never over a second
+   column) while top:auto keeps it level with its own button. */
+.cockpit .dog-toys button:is(:focus-visible,:active)::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}
+@media (hover:hover) and (pointer:fine){.cockpit .dog-toys button:hover::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}}
 .dog-cheer {position:absolute;top:-40px;left:8px;right:48px;text-align:center;color:var(--text-main);font-size:12px;font-weight:600;pointer-events:none;z-index:6;}
 .dog-love {position:absolute;top:30px;color:var(--accent);animation:dog-love 1.4s ease-out both;}
 @keyframes dog-love {0%{transform:translateY(8px) scale(.65);opacity:0;}20%{opacity:1;}100%{transform:translateY(-23px) scale(1.05);opacity:0;}}

@@ -183,7 +183,7 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
 
       {!shot && (
         <div className="border-hairline-t bg-black px-3 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Dog pose">
+          <div className="flex flex-wrap min-w-0 gap-1.5" role="group" aria-label="Dog pose">
             {POSES.map(p => (
               <button key={p.id} type="button" onClick={() => setPose(p.id)} aria-pressed={pose === p.id}
                 className={`btn text-[11px] px-2 py-1 shrink-0 ${pose === p.id ? 'btn-accent' : 'btn-quiet border-hairline text-zinc-300'}`}>

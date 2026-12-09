@@ -284,7 +284,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
    const visible=()=>{if(document.visibilityState==='visible')wake();};
    let idle=0;const touch=()=>{setWatchIdle(false);clearTimeout(idle);idle=window.setTimeout(()=>setWatchIdle(true),3000);};touch();
    const fs=()=>{if(!document.fullscreenElement)setWatching(false);};
-   const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setWatching(false);};
+   const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')stopWatching();};
    document.addEventListener('visibilitychange',visible);document.addEventListener('fullscreenchange',fs);window.addEventListener('pointermove',touch);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',esc);
    return()=>{clearTimeout(idle);void lock?.release().catch(()=>{});document.removeEventListener('visibilitychange',visible);document.removeEventListener('fullscreenchange',fs);window.removeEventListener('pointermove',touch);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',esc);
    inerted.forEach(el=>{el.inert=false;});
