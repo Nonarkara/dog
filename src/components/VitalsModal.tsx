@@ -128,7 +128,7 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
             </dl>
           </section>
           <details className="border-hairline-t pt-2">
-            <summary className="cursor-pointer">Simulated pulse, breathing and temperature</summary>
+            <summary className="cursor-pointer py-1.5">Simulated pulse, breathing and temperature</summary>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
               <div><dt>Pulse</dt><dd className="data">{physique.heartRateBpm} bpm</dd></div>
               <div><dt>Breathing</dt><dd className="data">{physique.respiratoryRate} breaths/min</dd></div>

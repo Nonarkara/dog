@@ -474,6 +474,14 @@
     border-color: var(--accent);
   }
 
+  /* Keyboard focus keeps the house ring; the border shift alone is too faint to find. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   /* ---- scrollbars -------------------------------------------------------- */
 
   ::-webkit-scrollbar {
@@ -541,6 +549,8 @@
   .region-stage,.region-care,.region-coach,.region-commons,.cockpit-workspace>[role="tablist"] {display:none!important;}
   .print-sheet button:not(.record-photo),.print-sheet input,.print-sheet select {display:none!important;}
   .print-sheet article,.print-sheet .record-photo {break-inside:avoid;}
+  /* Paper cannot hover for a title: every shortened line prints in full. */
+  .print-sheet .truncate {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
   @page {
     margin: 14mm;
   }
@@ -971,6 +981,7 @@ html {font-synthesis:none;}
 @media(max-width:639px){.cockpit:has(.owned-growth) .app-brand {font-size:12px;}.cockpit:has(.owned-growth)>header>div {gap:3px;}}
 .entry-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .entry-restore {display:inline-flex;align-items:center;gap:5px;font-size:12px;min-height:32px;cursor:pointer;}
+.entry-restore:has(input:focus-visible) {outline:2px solid var(--accent);outline-offset:2px;}
 .restore-confirm {font-size:14px;line-height:1.5;}
 .restore-confirm button {min-height:32px;margin-right:12px;text-decoration:underline;}
 .owned-diary {font-size:14px;line-height:1.5;border-top:1px solid var(--border-dim);padding-top:5px;}
@@ -1135,7 +1146,7 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.care-body .care-now p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
-.region-coach>.panel-head button {min-height:24px;padding:0 6px;font-size:11px;}
+.region-coach>.panel-head button:not(.help-dot) {min-height:24px;padding:0 6px;font-size:11px;}
 [data-practice-behaviour]>div:first-child {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px 6px;}
 [data-practice-behaviour]>div:first-child>button {flex:none;font-size:12px;padding:0 5px;}
 [data-practice-behaviour]>div {padding:3px 6px;}
@@ -1440,7 +1451,7 @@ html {font-synthesis:none;}
 /* One task header, one meter row: a short-phone pantry cannot become a second hero. */
 .care-console--extras>.panel-head{display:none;}
 .care-console .care-extras .panel-head{padding-block:1px;}
-.care-console .care-extras .panel-head button{min-height:32px;padding-block:2px;}
+.care-console .care-extras .panel-head button:not(.help-dot){min-height:32px;padding-block:2px;}
 @container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view)>.care-body .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
 @media(max-width:639px){.header-instruments .park-navigation{padding-inline:6px;}}
 @media(max-width:339px){
@@ -1498,3 +1509,5 @@ html {font-synthesis:none;}
   min-height:34px;
   padding:0 8px;
 }
+/* The brand link is a real target: label-height text in a 32 px box (dense-control rule). */
+.app-brand a {display:inline-flex;align-items:center;min-height:32px;}

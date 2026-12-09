@@ -795,6 +795,7 @@ export const App: React.FC = () => {
               aria-expanded={isDogMenuOpen}
               aria-controls="dog-switcher"
               className="btn-quiet min-h-10 px-2 text-[13px] whitespace-nowrap"
+              title={currentDog.name}
             >
               <Dog size={13} aria-hidden="true" />
               {currentDog.name}
