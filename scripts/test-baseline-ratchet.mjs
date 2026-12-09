@@ -31,7 +31,10 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
   const a = old(file), b = now(file);
   if (!a || !b) continue; // a new receipt starts its own history on its first merge
   const was = leaves(a[part]), is = leaves(b[part]);
+  const groups = (o) => new Set(Object.keys(o).map((k) => k.split('.')[0]));
+  const newGroups = part === 'receipt' ? [...groups(is)].filter((g) => !groups(was).has(g)) : [];
   for (const [k, v] of Object.entries(is)) {
+    if (!(k in was) && newGroups.includes(k.split('.')[0])) continue; // a new surface@width adds coverage
     if (!(k in was)) fail.push(`${file}: new ${part} key ${k}`);
     else if (v > was[k]) fail.push(`${file}: ${part}.${k} grew ${was[k]} -> ${v}`);
   }
@@ -44,10 +47,16 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
 {
   const a = old('design/surface-receipt.json'), b = now('design/surface-receipt.json');
   if (a && b) {
+    // A surface new to the receipt starts its own baseline: its findings may join an excuse or bring
+    // their own; every surface already measured may only lose excuses.
+    const ids = (r) => new Set(Object.keys(r ?? {}).map((k) => k.split('@')[0]));
+    const was = ids(a.receipt), fresh = [...ids(b.receipt)].filter((x) => !was.has(x));
+    const old = (x) => x === '*' ? x : x.filter((v) => !fresh.includes(v));
     const sub = (x, y) => y === '*' || (x !== '*' && x.every((v) => y.includes(v)));
     for (const k of b.known ?? []) {
+      if (k.surfaces !== '*' && !old(k.surfaces).length && k.expires <= '2026-12-31') continue;
       const narrowed = (a.known ?? []).some((o) => o.rule === k.rule && o.selector === k.selector && o.match === k.match
-        && sub(k.surfaces, o.surfaces) && sub(k.widths, o.widths) && k.expires <= o.expires);
+        && sub(old(k.surfaces), o.surfaces) && (sub(k.widths, o.widths) || !old(k.surfaces).length) && k.expires <= o.expires);
       if (!narrowed) fail.push(`design/surface-receipt.json: known ${k.rule} ${k.selector ?? k.match} (${k.finding}) is new, wider or later than on ${BASE}`);
     }
   }
@@ -61,6 +70,10 @@ for (const [file, part] of [['design/spatial-baseline.json', 'limits'], ['design
   for (const l of block(existsSync('STYLE.md') ? readFileSync('STYLE.md', 'utf8') : '')) if (!was.has(l)) fail.push(`STYLE.md: new house-law-allow line "${l}" (needs the owner: DOG_BASELINE_REASON)`);
 }
 
+// A reviewed exception travels with the change, so CI can see it: a `Baseline-Reason: <sentence>`
+// trailer on any commit in BASE..HEAD. DOG_BASELINE_REASON does the same for a local run.
+const trailer = execFileSync('git', ['log', '--format=%B', `${BASE}..HEAD`], { encoding: 'utf8' }).match(/^Baseline-Reason:\s*(.+)$/im)?.[1];
+if (trailer && !process.env.DOG_BASELINE_REASON) process.env.DOG_BASELINE_REASON = trailer;
 if (fail.length && process.env.DOG_BASELINE_REASON) {
   console.warn(`baseline ratchet: ${fail.length} increase(s) let through for review — "${process.env.DOG_BASELINE_REASON}"\n  ${fail.join('\n  ')}`);
 } else if (fail.length) {

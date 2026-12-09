@@ -44,8 +44,8 @@ CI never sets it.
 |---|---|
 | Agent edit (Claude Code) | `.claude/settings.json` PostToolUse: `non-slop scan --hook`, `test-house-law.mjs --hook` |
 | Commit | `.githooks/pre-commit` (installed by `npm install` via `prepare`) |
-| Push | `.githooks/pre-push`: `npm run check`, `tsc`, `test:domain`, review trailer (warning) |
-| CI, before any deploy | `npm run check`, `npm run gate`, `npm run test:law` |
+| Push | `.githooks/pre-push`: `npm run check`, `tsc`, `test:domain`, review trailer (always a warning here) |
+| CI, before any deploy | `npm run check`, review trailer (fails from 23 Dec 2026), `npm run gate`, `npm run test:law` |
 
 ## Rendered law
 
@@ -53,6 +53,17 @@ CI never sets it.
 stress passes (200% text, reduced motion, offline after load, missing dog art) on the busiest surfaces.
 It fails on the hard laws above and when a receipt number in `design/surface-receipt.json` grows.
 Known findings are dated entries there that expire; each points to `design/findings-2026-12.md`.
+- **New surface:** add it to `scripts/law/surfaces.cjs`, run `node scripts/law/surface-audit.cjs --dir dist --write --only=<id>`
+  after `npm run build`, and commit the new records. A new `surface@width` passes the ratchet; a new
+  metric inside an existing one does not.
+- **Fixed finding:** delete its `known` entry (or narrow its surfaces and widths). Numbers may fall.
+- **Removed surface, or any other loosening:** needs the owner. The commit carries a trailer
+  `Baseline-Reason: <sentence>`, which the ratchet prints and accepts in CI.
+- **Expiry:** every `known` entry expires on 2026-12-31. From then the audit fails until the finding is
+  fixed; that date is the deadline, not a formality to push back.
+- **Review trailer:** `Design-Review: <reviewer> <PASS|REVISE> <evidence>` on the design commit or on any
+  later commit in the push (a reviewer's `git commit --allow-empty`). Pre-push only warns; CI enforces.
+
 `non-slop render` reports `/` and `/?mode=own` as DEAD/EMPTY because they hold little text and no map;
 that is a limit of the vendored tool, so both screens are covered by the rendered law instead.
 

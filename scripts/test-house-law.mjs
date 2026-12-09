@@ -51,9 +51,12 @@ function balanced(text, i, open, close) {
 }
 function classTokens(text) {
   const out = [];
-  // Every class-like run in the chunk, so a ${...} expression or a quote cannot hide a token.
+  // Tokens inside string literals only (so a variable named `shadow` is not a class). Template
+  // literals count with their ${...} blanked, and quoted strings inside those expressions count too.
   const take = (chunk, at) => {
-    for (const t of chunk.matchAll(/[\w:[\]\/.%#-]+/g)) out.push({ what: t[0].slice(t[0].lastIndexOf(':') + 1), index: at + t.index });
+    const runs = (body, off) => { for (const t of body.matchAll(/[\w:[\]\/.%#-]+/g)) out.push({ what: t[0].slice(t[0].lastIndexOf(':') + 1), index: at + off + t.index }); };
+    for (const q of chunk.matchAll(/"([^"\n]*)"|'([^'\n]*)'/g)) runs(q[1] ?? q[2], q.index + 1);
+    for (const q of chunk.matchAll(/`([^`]*)`/g)) runs(q[1].replace(/\$\{[^}]*\}/g, (m) => ' '.repeat(m.length)), q.index + 1);
   };
   for (const m of text.matchAll(/class(?:Name)?=(?=["'{])/g)) {
     const at = m.index + m[0].length;
@@ -78,16 +81,17 @@ function gradients(text) {
   return out;
 }
 
+const selectorOf = (t, i) => { const open = t.lastIndexOf('{', i); return t.slice(t.lastIndexOf('}', open) + 1, open); };
 const BANNED_FACE = /\b(Roboto|Inter|Poppins|Montserrat|Open Sans|Lato|DM Sans|Space Grotesk|Geist|Plus Jakarta Sans|Manrope|Nunito|Outfit|Sora|Syne|Satoshi|Clash Display|Cabinet Grotesk|Sarabun)\b|Looped/;
 const at = (re, text) => [...text.matchAll(re)].map((m) => ({ index: m.index, what: m[0] }));
 const RULES = {
   'HL-radius': (t, cls) => [
     ...decls(t, 'border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius|border(?:Top|Bottom|Start|End)?(?:Left|Right|Start|End)?Radius')
-      .filter((d) => !/^(0(px)?|50%)(\s*!important)?$/.test(d.what)),
+      .filter((d) => !/^(0(px)?|50%|inherit)(\s*!important)?$/.test(d.what)),
     ...cls.filter((c) => /^rounded(-|$)/.test(c.what) && c.what !== 'rounded-none' && c.what !== 'rounded-full'),
   ],
   'HL-shadow': (t, cls) => [
-    ...decls(t, 'box-shadow|boxShadow').filter((d) => d.what !== 'none' && !layers(d.what).every((l) => l.startsWith('inset'))),
+    ...decls(t, 'box-shadow|boxShadow').filter((d) => d.what !== 'none' && !layers(d.what).every((l) => l.startsWith('inset')) && !/:focus/.test(selectorOf(t, d.index))), // focus rings are allowed
     ...decls(t, 'text-shadow|textShadow').filter((d) => d.what !== 'none'),
     ...at(/drop-shadow\(/g, t),
     ...cls.filter((c) => /^(drop-)?shadow(-|$)/.test(c.what) && c.what !== 'shadow-none'),
@@ -96,7 +100,7 @@ const RULES = {
     ...gradients(t),
     ...decls(t, 'backdrop-filter|backdropFilter|-webkit-backdrop-filter|WebkitBackdropFilter').filter((d) => d.what !== 'none'),
     // non-slop-allow: glass -- the detector's own pattern for that tell, not styling
-    ...cls.filter((c) => /^(bg-gradient|backdrop-blur)/.test(c.what)),
+    ...cls.filter((c) => /^(bg-gradient|backdrop-blur)/.test(c.what) && !/-none$/.test(c.what)),
   ],
   'HL-font': (t) => decls(t, 'font-family|fontFamily|font').concat(at(/fonts\.googleapis[^"')]*/g, t))
     .filter((d) => BANNED_FACE.test(d.what)).map((d) => ({ index: d.index, what: d.what.match(BANNED_FACE)[0] })),
