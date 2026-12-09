@@ -11,7 +11,7 @@ Severity: S0 blocker · S1 major · S2 minor · S3 nit.
 |---|---|---|---|---|---|---|---|
 | F1 | type | ST type-scale | S1 | `src/index.css`, TSX classes | 7 sizes on desktop play; HL-size reports 314 declarations not on tokens | three tokens, owner sees before/after first | open, owner review |
 | F2 | targets | AX target-size | S1 | `button.help-dot`, every play surface | 20×20, 20×24, 20×32 px (floor 24) | 24 px box, dot may stay 20 inside | fixed: `:not(.help-dot)` in two header rules keeps the dots 20 px round; the ::after hit area (26 px) now counts toward the floor |
-| F3 | states | SP undesigned state | S1 | `photo-no-camera`, all widths | overlay covers every page control; Escape leaves it open | designed no-camera state, Escape and × close and return focus | open, known |
+| F3 | states | SP undesigned state | S1 | `photo-no-camera`, all widths | overlay covers every page control; Escape leaves it open | designed no-camera state, Escape and × close and return focus | fixed: a native modal `<dialog>` (page behind inert, Escape closes, focus returns); no camera shows the dog, the reason (36ch) and Try again together; `scripts/test-photo-no-camera.cjs` in release smoke |
 | F4 | layout | SP empty band | S2 | `/?mode=play` 320/390 | reserved feedback band empty when no tip | give the band a job or one line high | open |
 | F5 | backlog | mixed | S2 | `non-slop-baseline.json` | 15 non-image entries (sparkle-ai fixed 9 Dec) | one commit per rule | open |
 | F6 | weight | heavy-image | S3 | `design/`, `public/expo/expo.glb` 7.8 MB | 46 backlog entries | convert only shipped, visually identical | open |

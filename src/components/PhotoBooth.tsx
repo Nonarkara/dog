@@ -34,6 +34,15 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
   const [err, setErr] = useState('');
   const [shot, setShot] = useState<string | null>(null);
   const [artReady, setArtReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // A native modal: the page behind is inert, Escape closes, focus returns to the opener.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    dialogRef.current?.showModal();
+    return () => opener?.focus();
+  }, []);
 
   const artFor = (p: Pose) => (p === 'stand' ? artUrl : artUrl.replace('.webp', `-${p}.webp`));
 
@@ -69,7 +78,7 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
       streamRef.current?.getTracks().forEach(t => t.stop());
       streamRef.current = null;
     };
-  }, [facing]);
+  }, [facing, attempt]);
 
   // THE PRINT. Cover-fit the video, the dog beside it, and a caption bar in
   // the household's own type: name, breed, and the moment.
@@ -141,7 +150,7 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/92 flex flex-col select-none" role="dialog" aria-label={`Photo booth with ${dog.name}`}>
+    <dialog ref={dialogRef} onCancel={e => { e.preventDefault(); onClose(); }} className="fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none border-0 bg-black/92 flex flex-col select-none" aria-label={`Photo booth with ${dog.name}`}>
       <div className="flex items-center justify-between px-3 py-2 border-hairline-b bg-black">
         <span className="label text-[12px] text-zinc-200"><Camera size={14} className="inline mr-1.5 -mt-0.5" aria-hidden="true" />Photo with {dog.name}</span>
         <button type="button" onClick={onClose} aria-label="Close the photo booth" className="btn btn-quiet text-zinc-300 px-2"><X size={18} /></button>
@@ -156,16 +165,18 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
             <button type="button" onClick={() => setShot(null)} className="btn btn-quiet border-hairline text-[13px] px-3 text-zinc-300"><RefreshCw size={14} aria-hidden="true" />Retake</button>
           </div>
         </div>
+      ) : err ? (
+        // No camera: the dog and the reason form one group, with the next step beside them.
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 p-3">
+          {artReady && artRef.current && <img src={artRef.current.src} alt="" aria-hidden="true" className="max-h-[38vh] max-w-full" />}
+          <p role="alert" className="max-w-[36ch] border-hairline bg-zinc-950 p-3 text-[12px] leading-snug text-zinc-200">{err}</p>
+          <button type="button" onClick={() => setAttempt(a => a + 1)} className="btn btn-accent text-[13px] px-3"><RefreshCw size={14} aria-hidden="true" />Try again</button>
+        </div>
       ) : (
         <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden">
           <video ref={videoRef} playsInline muted autoPlay className={`max-h-full max-w-full ${facing === 'user' ? 'scale-x-[-1]' : ''}`} />
           {artReady && artRef.current && (
             <img src={artRef.current.src} alt="" aria-hidden="true" className="absolute bottom-[12%] right-[4%] h-[46%] pointer-events-none" />
-          )}
-          {err && (
-            <div className="absolute inset-x-4 bottom-16 border-hairline bg-zinc-950/95 p-3">
-              <p className="text-[12px] leading-snug text-zinc-200">{err}</p>
-            </div>
           )}
         </div>
       )}
@@ -192,6 +203,6 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
           </div>
         </div>
       )}
-    </div>
+    </dialog>
   );
 };
