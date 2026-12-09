@@ -1,0 +1,86 @@
+name: Design checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, opus/phase2-law]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  design-static:
+    name: Static design scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Run non-slop static scan
+        run: |
+          node .non-slop/bin/non-slop.mjs scan . --min=P1 --fail-on=P0
+          echo "non-slop static: PASS"
+      - name: Run house rules
+        run: |
+          node scripts/house-rules.mjs
+          echo "house-rules: PASS"
+      - name: Validate law files
+        run: |
+          node scripts/test-law-files.mjs
+          echo "law-files: PASS"
+
+  design-rendered:
+    name: Rendered design check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Start preview server
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > /tmp/vite.log 2>&1 &
+          sleep 5
+          curl -sf http://localhost:4173/ > /dev/null
+      - name: Run non-slop rendered check
+        run: |
+          node .non-slop/bin/non-slop.mjs render http://localhost:4173/ --settle=8000 --min=P1 --fail-on=P0
+          echo "non-slop render: PASS"
+
+  design-known-issues:
+    name: Known-issues only shrink
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check baseline does not grow
+        run: |
+          # If baseline exists, current findings must be ≤ baseline
+          if [ -f non-slop-baseline.json ]; then
+            node .non-slop/bin/non-slop.mjs scan . --min=P1 --baseline=non-slop-baseline.json --fail-on=P1
+            echo "known-issues: PASS (baseline not exceeded)"
+          else
+            echo "known-issues: no baseline yet, skipping shrink check"
+            exit 0
+          fi
