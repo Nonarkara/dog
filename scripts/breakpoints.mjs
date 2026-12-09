@@ -59,7 +59,8 @@ for (const m of text.matchAll(/@(media|container)([^{]*)\{/g)) {
  */
 // The Coach title reappears when its header reaches 420px, around viewport 1298.
 // Care warning rows change at a 360px content width, around viewport 370.
-const CONTAINER_CLIFF_VIEWPORTS = [289, 290, 350, 369, 370, 371, 610, 1237, 1238, 1239, 1297, 1298, 1299];
+// The record's tools leave the fold's row below a 24rem (384px) fold, around viewport 1184.
+const CONTAINER_CLIFF_VIEWPORTS = [289, 290, 350, 369, 370, 371, 610, 1183, 1184, 1185, 1237, 1238, 1239, 1297, 1298, 1299];
 
 if (process.argv.includes('--with-css')) console.error("stylesheets: " + paths.join(", "));
 console.log(
