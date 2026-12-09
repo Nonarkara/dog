@@ -97,20 +97,30 @@ Also in the household: **Mali** (Expo’s sister, a shorter, broader female Bang
 ## Running Locally
 
 ```bash
-bun install
-bun run dev
+npm install   # also points git at the versioned hooks in .githooks
+npm run dev
 ```
 
-With the dev server running, use `npm run test:browser`. The suite includes source-module probes that need Vite’s dev server. Set `DOG_URL` to override its origin.
+With the dev server running, use `npm run test:browser`. The suite includes source-module probes that need Vite’s dev server. Set `DOG_URL` (and `DOG_DEV_URL` for the dev server) to override their origins.
 
-Build, verify and deploy:
+Build and verify, as CI does on every push and pull request:
 
 ```bash
-bun run build
+npm run build
+npm run check               # slop scan, house law, receipt ratchet, law files
 npm run test:domain
-npm run gate   # entry layout across CSS breakpoints
-npx wrangler deploy
-npm run gate:live
+npm run gate                # entry layout across CSS breakpoints
+npm run test:law            # every surface at five widths, plus stress passes
+npm run test:release-smoke
 ```
+
+Deploy only from a green `main`: `npm run deploy` builds a clean checkout of `origin/main` and refuses without a successful CI run on that commit. Then check the live site:
+
+```bash
+npm run gate:live
+npm run test:law:live       # hard laws only; receipts are a local ratchet
+```
+
+The design law for this repository is in [docs/design/SLOP-BINDING.md](docs/design/SLOP-BINDING.md); open findings are in [design/findings-2026-12.md](design/findings-2026-12.md).
 
 The 29 October Dog-Tamagotchi likeness, interaction and rendering audit is in [docs/tamagotchi-audit.md](docs/tamagotchi-audit.md).
