@@ -143,7 +143,7 @@ function useWide(): boolean {
   return wide;
 }
 
-export const App: React.FC = () => {
+export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const workspaceRef=useRef<HTMLElement|null>(null);
   const [workspaceReady,setWorkspaceReady]=useState(false);
   useEffect(()=>{
@@ -344,11 +344,12 @@ export const App: React.FC = () => {
   // undefined until the server answers; it stays undefined when signed out or offline.
   const [visitPermission,setVisitPermission]=useState<VisitPermission>();
   useEffect(()=>{
-    if(portalPlay||activeRegion!=='commons')return;
+    // Signed out: there is no consent to ask about, and the server answers 401 (F31).
+    if(portalPlay||!signedIn||activeRegion!=='commons')return;
     let cancelled=false;
     void fetchVisitChoice().then(permission=>{if(!cancelled)setVisitPermission(permission);});
     return()=>{cancelled=true;setVisitPermission(undefined);};
-  },[activeRegion]);
+  },[activeRegion,signedIn]);
   useEffect(()=>{
     if(activeRegion!=='commons'||visitPermission?.consent!=='yes')return;
     const {dog,petState:initialState}=careRef.current;

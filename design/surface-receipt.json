@@ -1276,42 +1276,5 @@
       "gap": 0
     }
   },
-  "known": [
-    {
-      "rule": "console-error",
-      "finding": "F31",
-      "why": "live only: signed-out visitors entering the park ask /api/visit/consent and get 401; the fix touches sign-in and visit recording, so it waits for the owner",
-      "expires": "2026-12-31",
-      "selector": "page",
-      "match": "^Failed to load resource: the server responded with a status of 401",
-      "surfaces": [
-        "park",
-        "park-roster",
-        "park-watch"
-      ],
-      "widths": [
-        320,
-        390,
-        768,
-        1024,
-        1440
-      ]
-    },
-    {
-      "rule": "console-error",
-      "finding": "F31",
-      "why": "live only: signed-out visitors entering the park ask /api/visit/consent and get 401; the fix touches sign-in and visit recording, so it waits for the owner",
-      "expires": "2026-12-31",
-      "selector": "page",
-      "match": "^Failed to load resource: the server responded with a status of 401",
-      "surfaces": [
-        "play-commons"
-      ],
-      "widths": [
-        320,
-        390,
-        768
-      ]
-    }
-  ]
+  "known": []
 }
