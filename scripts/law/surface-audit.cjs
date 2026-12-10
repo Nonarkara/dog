@@ -142,6 +142,15 @@ function measure({ banned }) {
   return { hits, receipt: { sizes: sizes.size, dense, prose, height: Math.round((doc.scrollHeight / H) * 100) / 100 } };
 }
 
+// Settled: visible text and element count unchanged for 1 s (capped at 10 s). The dog's own motion is
+// canvas and transforms, so it does not count. Measuring earlier made stress receipts depend on timing (F34).
+const settle = (page) => page.waitForFunction(() => {
+  const sig = `${document.body.innerText.length}:${document.getElementsByTagName('*').length}`;
+  if (window.__lawSig !== sig) { window.__lawSig = sig; window.__lawAt = performance.now(); }
+  return performance.now() - window.__lawAt > 1000;
+}, null, { polling: 200, timeout: 10000 }).then(() => true, () => false);
+const unsettled = new Set(); // renders measured at the 10 s cap: printed, so a page that never settles is a visible cost
+
 async function auditOne(browser, base, surface, [w, h], pass, shots) {
   const p = pass ? SURFACES.STRESS.passes[pass] : {};
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(p.context || {}) });
@@ -156,10 +165,12 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
   const out = { id, w, hits: [], receipt: null };
   try {
     await page.goto(base + surface.route, { waitUntil: p.offline ? 'networkidle' : 'load' });
-    if (p.offline) await ctx.setOffline(true);
     await page.waitForTimeout(1800);
+    // Offline means the connection drops after the page has finished loading, not during it.
+    if (p.offline) { if (!await settle(page)) unsettled.add(`${id}@${w}`); await ctx.setOffline(true); }
     let opener = null;
     for (const step of surface.steps || []) await step(page);
+    if (!await settle(page)) unsettled.add(`${id}@${w}`);
     if (surface.dialog) opener = await page.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 80));
     if (arg('inject-js')) { await page.evaluate(arg('inject-js')); await page.waitForTimeout(100); } // falsification only
     if (arg('inject-css')) { await page.addStyleTag({ content: arg('inject-css') }); await page.waitForTimeout(100); } // falsification only
@@ -167,6 +178,8 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
     const probe = await page.evaluate(() => window.__SPATIAL_MEASURE__('law', innerWidth, document));
     const m = await page.evaluate(measure, { banned: BANNED_FACE.source });
     out.hits = m.hits;
+    const want = p.expect?.[surface.id];
+    if (want && !(await page.getByRole('alert').filter({ hasText: want }).getByRole('button', { name: 'Try again' }).count())) out.hits.push({ rule: 'missing-message', selector: '[role=alert]', measurement: `no "${want}" alert with Try again` });
     // A screen with almost nothing on it is a crash, whatever the console says. No excuse covers it.
     const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, '').length);
     if (text < 20) out.hits.push({ rule: 'blank', selector: 'body', measurement: `${text} visible characters` });
@@ -249,6 +262,7 @@ async function auditOne(browser, base, surface, [w, h], pass, shots) {
   if (has('write')) { file.receipt = Object.fromEntries(Object.entries(file.receipt).sort()); writeFileSync(RECEIPT, JSON.stringify(file, null, 2) + '\n'); }
 
   console.log(`surface law: ${results.length} renders (${SURFACES.length} surfaces x ${WIDTHS.length} widths + stress)${shots ? `, screenshots in ${shots}` : ''}`);
+  if (unsettled.size) console.log(`never settled (measured at the 10 s cap): ${[...unsettled].join(', ')}`);
   if (retried.length) console.log(`retried once after an unreachable step: ${retried.join(', ')}`);
   // An excuse that matched nothing this run is a fixed finding: delete it so it cannot cover a return.
   // Printed, not failed, because a timing-dependent finding (F13) may simply not show on a fast run.

@@ -15,7 +15,8 @@ const record = async (page) => {
   await tab('Record')(page);
   if (await page.getByRole('tab', { name: /^Identity, / }).first().isVisible().catch(() => false)) return;
   const fold = page.getByRole('button', { name: /^Record/ });
-  if (await fold.count() && (await fold.first().isVisible())) { await fold.first().click({ timeout: 10000 }); await page.waitForTimeout(500); }
+  // Open the fold only if it is closed: clicking an open fold whose panel failed would hide its message.
+  if (await fold.count() && (await fold.first().isVisible()) && (await fold.first().getAttribute('aria-expanded')) !== 'true') { await fold.first().click({ timeout: 10000 }); await page.waitForTimeout(500); }
 };
 
 // Change the saved Play dog the way the app stores it, then reload: states a player reaches with time.
@@ -77,5 +78,12 @@ module.exports.STRESS = {
     'reduced-motion': { context: { reducedMotion: 'reduce' } },
     offline: { offline: true },
     'broken-art': { route: '**/dogs/**' },
+    // Region code that cannot download fails into its own boxed message (F13), deterministically:
+    // the offline pass waits for a settled page, so it no longer races these chunks (F34).
+    'lost-chunks': {
+      route: /\/assets\/(CoachPanel|RecordPanel|CommonsPanel)-[^/]+\.js$/,
+      // An empty region only lowers receipts, so the boxed message is a hard law here.
+      expect: { park: 'Commons could not load', 'play-record': 'Record could not load' },
+    },
   },
 };

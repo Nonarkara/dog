@@ -344,6 +344,20 @@
       "height": 1,
       "gap": 0
     },
+    "own-choose+lost-chunks@1440": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "own-choose+lost-chunks@390": {
+      "sizes": 3,
+      "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "own-choose+offline@1440": {
       "sizes": 3,
       "dense": 0,
@@ -540,16 +554,30 @@
       "height": 1,
       "gap": 0
     },
-    "park+offline@1440": {
+    "park+lost-chunks@1440": {
       "sizes": 3,
       "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
-    "park+offline@390": {
+    "park+lost-chunks@390": {
       "sizes": 2,
       "dense": 0,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+offline@1440": {
+      "sizes": 4,
+      "dense": 3,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "park+offline@390": {
+      "sizes": 3,
+      "dense": 1,
       "prose": 0,
       "height": 1,
       "gap": 0
@@ -736,6 +764,20 @@
       "height": 1,
       "gap": 0
     },
+    "play-care+lost-chunks@1440": {
+      "sizes": 6,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-care+lost-chunks@390": {
+      "sizes": 4,
+      "dense": 2,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "play-care+offline@1440": {
       "sizes": 7,
       "dense": 16,
@@ -897,6 +939,20 @@
       "height": 1,
       "gap": 0
     },
+    "play-record+lost-chunks@1440": {
+      "sizes": 6,
+      "dense": 4,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "play-record+lost-chunks@390": {
+      "sizes": 2,
+      "dense": 1,
+      "prose": 25,
+      "height": 1,
+      "gap": 0
+    },
     "play-record+offline@1440": {
       "sizes": 7,
       "dense": 16,
@@ -905,7 +961,7 @@
       "gap": 0
     },
     "play-record+offline@390": {
-      "sizes": 2,
+      "sizes": 4,
       "dense": 1,
       "prose": 25,
       "height": 1,
