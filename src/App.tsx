@@ -1126,7 +1126,7 @@ class RegionError extends React.Component<{ label: string; children: React.React
       <div className="flex-1 min-h-0 flex items-center justify-center p-3 bg-zinc-950">
         <div role="alert" className="flex flex-col items-center gap-2 max-w-[36ch] border-hairline p-3 text-center">
           <p className="text-[12px] leading-snug text-zinc-200">{this.props.label} could not load. You may be offline: reconnect, then try again.</p>
-          <button type="button" className="btn btn-accent text-[13px] px-3" onClick={() => location.reload()}>Try again</button>
+          <button type="button" className="btn btn-accent text-[13px] px-3 min-h-11" onClick={() => location.reload()}>Try again</button>
         </div>
       </div>
     );

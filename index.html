@@ -25,6 +25,26 @@
   </head>
   <body class="bg-black text-zinc-100 antialiased">
     <div id="root"></div>
+    <!-- F33: if the game's code cannot load, say so instead of leaving a black page.
+         main.tsx reveals this too when the lazy game chunk fails. -->
+    <div id="load-failed" class="fixed inset-0 flex items-center justify-center p-3 bg-zinc-950" hidden>
+      <div role="alert" class="flex flex-col items-center gap-2 max-w-[36ch] border-hairline p-3 text-center">
+        <p class="text-[12px] leading-snug text-zinc-200">Tama-Dog-Chi could not load. You may be offline: reconnect, then try again.</p>
+        <button type="button" class="btn btn-accent text-[13px] px-3 min-h-11" onclick="location.reload()">Try again</button>
+      </div>
+    </div>
+    <script>
+      window.showLoadFailed = function () {
+        var el = document.getElementById('load-failed');
+        if (!el.hidden) return;
+        el.hidden = false;
+        el.querySelector('button').focus();
+      };
+      // A module script whose file (or an import of it) fails to download fires "error" on its tag.
+      addEventListener('error', function (e) {
+        if (e.target instanceof HTMLScriptElement && e.target.type === 'module') showLoadFailed();
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

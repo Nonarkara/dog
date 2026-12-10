@@ -8,8 +8,10 @@ import {downloadOwnedBackup} from '../utils/downloadOwnedBackup';
 import {ADOPTION_KEY,readAdoption,cleanDogName} from '../utils/playMode';
 import {ReadingButton,ReadingMenu} from './ReadingMenu';
 import {chooseVisitRecord,fetchVisitChoice,type VisitPermission} from '../utils/careLog';
-const EmailSignIn=lazy(()=>import('./EmailSignIn').then(m=>({default:m.EmailSignIn})));
-const ParkConsent=lazy(()=>import('./ParkConsent').then(m=>({default:m.ParkConsent})));
+// A panel whose code cannot download says so in its own place; the rest of the page stays (F33).
+const panel=<P extends {onClose?:()=>void}>(label:string,load:()=>Promise<React.ComponentType<P>>)=>lazy<React.ComponentType<P>>(()=>load().then(c=>({default:c}),()=>({default:({onClose}:P)=><div role="alert" className="flex flex-col items-center gap-2 max-w-[36ch] border-hairline p-3 text-center bg-zinc-950"><p className="text-[12px] leading-snug text-zinc-200">{label} could not load. You may be offline: reconnect, then try again.</p><span className="flex gap-2"><button type="button" className="btn btn-accent text-[13px] px-3 min-h-11" onClick={()=>location.reload()}>Try again</button>{onClose&&<button type="button" className="btn text-[13px] px-3 min-h-11" onClick={onClose}>Close</button>}</span></div>})));
+const EmailSignIn=panel('Email sign-in',()=>import('./EmailSignIn').then(m=>m.EmailSignIn));
+const ParkConsent=panel('Park visit settings',()=>import('./ParkConsent').then(m=>m.ParkConsent));
 const App=lazy(()=>import('../App').then(m=>({default:m.App})));
 const art:Record<string,string>={'expo-2021':'expo','mali-2022':'mali','oreo-frenchie':'oreo','paolo-pug':'paolo','shiba-chai':'hachiku'};
 export function Entry(){

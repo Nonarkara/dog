@@ -6,6 +6,15 @@ import { flushSync } from 'react-dom';
 import { Entry } from './components/Entry';
 import './index.css';
 
+// F33: a render that throws (most often the lazy game chunk failing to download) would
+// unmount everything and leave a black page. Show the shared message from index.html instead.
+class LoadBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { (window as Window & { showLoadFailed?: () => void }).showLoadFailed?.(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 
 /**
@@ -33,7 +42,9 @@ const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 flushSync(() => {
   root.render(
     <React.StrictMode>
-      <Entry />
+      <LoadBoundary>
+        <Entry />
+      </LoadBoundary>
     </React.StrictMode>
   );
 });
