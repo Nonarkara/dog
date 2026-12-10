@@ -64,4 +64,8 @@ Builder: Opus 5.5. Reviewers: separate Sonnet 5.5 sessions, briefed with the con
 | 2 | REVISE | Record tools crossing the toggle at 1024 (15 px); watch-mode exit left focus on BODY; park art failure had no Try again | 0e3f9a3 (+ `overlap` law), 393a13d, 2a89b10 (F32) |
 | 3 | REVISE, then all four fixes confirmed on ac3c0fd | toy captions over the second column at 320; "Paw" cut in the photo booth at 320; Escape left fullscreen on; region error an unboxed fill | ac3c0fd |
 
+Follow-up reviews, 10 Dec 2026 (Sonnet 5.5, briefed with the contract only):
+- F31 (8227012): PASS. Late sign-in checked in a browser (one consent request after /api/me answers, none before). Its note that the test checked neither the consent note nor late sign-in was folded into the test before commit.
+- F33 (6bf18b9): REVISE. The page-wide boundary replaced the entry page when the email sign-in chunk failed, and the test had no negative case. Both fixed (panels fail in place; negative cases added) and confirmed in a browser. The commit's trailer read `REVISE->fixed`, which `test-review-trailer.mjs` does not parse; this commit carries the review for it. Not reached by the reviewer: the park-visit-settings failure path. Live on Worker 83950e97 (bundle index-DE-wm8c3.js); the test passes against production.
+
 Not checked by any reviewer: real phones, Safari, iOS long-press for toy captions, native Escape out of fullscreen, the real camera path. Still open from this branch: F4/F30 (tip strip under 600 px tall), F25. F31 and F33 fixed 10 Dec 2026.
