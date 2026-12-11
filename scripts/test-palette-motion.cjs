@@ -1,10 +1,74 @@
-const{openToys}=require('./fixtures/open-toys.cjs');
-const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-const base=process.env.DOG_URL||'http://127.0.0.1:4178',out='/tmp/dog-palette-motion';fs.mkdirSync(out,{recursive:true});
-(async()=>{const b=await chromium.launch({channel:'chrome',headless:true});try{const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.clock.setFixedTime(new Date(2026,10,3,12));await p.goto(base+'/?mode=play');await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
- // Palette AA contrast is checked in src/domain/selftest.ts, where the theme source can be imported without a dev server.
- const walls=[];for(const name of ['Expo','Mali','Oreo','Paolo','Hachiku']){if(name!=='Expo'){await p.locator('[aria-controls="dog-switcher"]').click();await p.getByRole('option').filter({hasText:new RegExp('^'+name)}).click();}await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>4);const fill=await p.locator('.home-wall svg>rect').first().evaluate(e=>getComputedStyle(e).fill);walls.push(fill);assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),844);await p.screenshot({path:`${out}/${name}.png`});}assert.equal(new Set(walls).size,5,'Each companion owns a visibly different home wall');
-await openToys(p);
- await p.locator('[aria-controls="dog-switcher"]').click();await p.getByRole('option').filter({hasText:/^Expo/}).click();await p.waitForFunction(()=>document.querySelector('canvas')?.dataset.motionReady==='true');// Sample every rendered frame inside the page: polling from the test runner is slower than the gait and misses it.
- await p.evaluate(()=>{window.__gait=[];const c=document.querySelector('canvas'),t0=performance.now();const f=()=>{window.__gait.push({frame:+c.dataset.motionFrame,blend:+c.dataset.strideBlend});if(performance.now()-t0<2500)requestAnimationFrame(f);};requestAnimationFrame(f);});
- await openToys(p);await p.getByRole('button',{name:'Zoomies',exact:true}).click();await p.waitForTimeout(2700);const samples=await p.evaluate(()=>window.__gait);assert(samples.filter(s=>s.blend>0&&s.blend<1&&(s.frame<48||s.frame>=112)&&s.frame>=0).length>=5,'Main-stage gait has rendered joint in-betweens');assert(new Set(samples.map(s=>s.frame)).size>=8);assert.deepEqual(errors,[]);fs.writeFileSync(out+'/report.json',JSON.stringify({walls,samples,errors},null,2));console.log('PASS five distinct companion rooms, rendered stride interpolation, no browser errors');}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+const {openToys}=require('./fixtures/open-toys.cjs');
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+const base=process.env.DOG_URL||'http://127.0.0.1:4178';
+const out=process.env.DOG_EVIDENCE||'/tmp/dog-palette-motion';
+fs.mkdirSync(out,{recursive:true});
+
+function checkZoomies(name,samples){
+  const runs=samples.filter(s=>s.frame>=0&&s.frame<32);
+  assert(runs.filter(s=>s.blend>0&&s.blend<1).length>=5,name+' has rendered joint in-betweens');
+  assert(new Set(samples.map(s=>s.frame)).size>=8,name+' uses distinct drawings');
+  const travel=Math.max(...runs.map(s=>s.x))-Math.min(...runs.map(s=>s.x));
+  assert(travel>.06,name+' covers floor while running');
+  const crossings=[];
+  let largestStep=0;
+  for(let i=1;i<samples.length;i++){
+    const a=samples[i-1],b=samples[i];
+    if(a.frame<0||b.frame<0||b.t-a.t>=80)continue;
+    largestStep=Math.max(largestStep,Math.abs(b.x-a.x));
+    const run=a.frame<32?a:b,turn=a.frame<32?b:a;
+    if(run.frame>=32||turn.frame<48||turn.frame>=80)continue;
+    // The left-facing gallop is mirrored to run right. The turn itself
+    // contains both profile views, at 48 (left) and 64 (right).
+    const side=run.facing>0?48:64;
+    const gap=Math.abs(turn.frame-side);
+    crossings.push({from:a.frame,to:b.frame,offset:Math.min(gap,32-gap)});
+  }
+  assert(crossings.length>=4,name+' must enter and exit both turns');
+  assert(largestStep<.055,name+' jumped '+largestStep.toFixed(3)+' across the floor');
+  assert(crossings.every(c=>c.offset<=3),name+' reversed facing at '+JSON.stringify(crossings));
+  return {travel,largestStep,crossings};
+}
+
+(async()=>{
+  const b=await chromium.launch({channel:process.env.DOG_BUNDLED_CHROMIUM?undefined:'chrome',headless:true});
+  try{
+    const p=await b.newPage({viewport:{width:390,height:844}});
+    const errors=[],walls=[],motion={};
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.clock.setFixedTime(new Date(2026,10,3,12));
+    await p.goto(base+'/?mode=play');
+    // Palette AA contrast is checked in src/domain/selftest.ts.
+    for(const name of ['Expo','Mali','Oreo','Paolo','Hachiku']){
+      if(name!=='Expo'){
+        await p.locator('[aria-controls="dog-switcher"]').click();
+        await p.getByRole('option').filter({hasText:new RegExp('^'+name)}).click();
+      }
+      await p.waitForFunction(()=>document.querySelector('.region-stage canvas')?.dataset.motionReady==='true');
+      walls.push(await p.locator('.home-wall svg>rect').first().evaluate(e=>getComputedStyle(e).fill));
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),844);
+      await p.screenshot({path:out+'/'+name+'.png'});
+      await openToys(p);
+      await p.getByRole('button',{name:'Zoomies',exact:true}).click();
+      // Sample in the page so the test runner cannot skip the handoff frame.
+      const samples=await p.evaluate(async()=>{
+        const c=document.querySelector('.region-stage canvas'),start=performance.now(),rows=[];
+        while(performance.now()-start<3550){
+          const t=await new Promise(requestAnimationFrame),d=c.dataset;
+          if(d.trick==='zoomies')rows.push({t,frame:+d.motionFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
+        }
+        return rows;
+      });
+      motion[name]={...checkZoomies(name,samples),samples};
+    }
+    assert.equal(new Set(walls).size,5,'Each companion owns a visibly different home wall');
+    assert.deepEqual(errors,[]);
+    fs.writeFileSync(out+'/report.json',JSON.stringify({walls,samples:motion.Expo.samples,motion,errors},null,2));
+    console.log('PASS five companion rooms, interpolated strides and continuous Zoomies reversals');
+  }finally{
+    await b.close();
+  }
+})().catch(e=>{console.error(e);process.exit(1)});

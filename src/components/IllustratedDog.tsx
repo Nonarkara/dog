@@ -259,9 +259,10 @@ function IllustratedStage(props: Props & {url:string}) {
     }
     // Limit fit once per gait family. A wider drawing within one stride
     // should never shrink the dog to fit the room for a single frame.
-    let runInk=0,walkInk=0;
+    let runHalf=0,walkInk=0;
     for(let i=0;i<32;i++){
-      runInk=Math.max(runInk,frameArt(artName,i).box[2]);
+      const run=frameArt(artName,i).box;
+      runHalf=Math.max(runHalf,.5-run[0],run[0]+run[2]-.5);
       walkInk=Math.max(walkInk,frameArt(artName,walkIndex(i)).box[2]);
     }
     const facingE={v:1,from:1};
@@ -525,12 +526,21 @@ function IllustratedStage(props: Props & {url:string}) {
       }
       canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
       if(locomoting&&atlas){
+        // Keep one stretch of floor through both the gallop and its turns.
+        // Reserve the starting spot even if a walk left him beside a wall.
+        const startX=THREE.MathUtils.clamp(driftX,floorLo,floorHi);
+        const runRoom=camera.right-Math.max(barSpace/2,Math.abs(startX));
+        const runFit=Math.min(size*gaitFit(artName,0),runRoom/(2*runHalf));
+        if(zoomies){
+          const limit=camera.right-2*runHalf*runFit;
+          skin.position.x=THREE.MathUtils.clamp(skin.position.x,-limit,limit);
+        }
         const delta=skin.position.x-lastMotionX;
         // The stride is measured against the drawing, not against a guess: the
         // park advances a walk by 0.30 of a tile's width and a run by 0.46.
         // A stride is advanced by distance travelled and never by a clock, so
         // his feet cannot slide and his speed alone sets his cadence.
-        const stride=(fastGait?.46:.30)*2*size*gaitFit(artName,fastGait?0:MOTION_LAYOUT.walkStart);
+        const stride=fastGait?.46*2*runFit:.30*2*size*gaitFit(artName,MOTION_LAYOUT.walkStart);
         // On a narrow stage he gallops on the spot rather than freezing on one drawing.
         motionPhase+=Math.max(Math.min(.1,Math.abs(delta))/stride,zoomies?dt*1.6:0);strideShown=stride;
         let index:number,face=facingE.v<0?-1:1;
@@ -548,7 +558,13 @@ function IllustratedStage(props: Props & {url:string}) {
         }else{
           const d=zoomies?Math.cos(zLap):delta;
           const turning=zoomies&&Math.abs(d)<.35;
-          if(turning)index=48+Math.round((Math.sin(zLap)>0?8:24)+(d/.35)*4)%32;
+          if(turning){
+            // The atlas starts on his left side. Turn through the front
+            // (16 → 8 → 0) or the back (32 → 24 → 16), meeting each run side-on.
+            const offset=8*d/.35;
+            const view=Math.sin(zLap)>0?8+offset:24-offset;
+            index=MOTION_LAYOUT.turnStart+Math.round(view)%MOTION_LAYOUT.turnFrames;
+          }
           else index=fastGait?Math.floor(motionPhase*32)%32:walkIndex(Math.floor(motionPhase*32));
         }
         // The toward and away drawings face the viewer: a mirror on them is a
@@ -573,10 +589,10 @@ function IllustratedStage(props: Props & {url:string}) {
         // Every authored view uses one fit, rather than changing the dog's
         // size and the floor clamp on each stride/turn drawing.
         // Each gait is drawn to the standing dog's size, as far as the stage is wide.
-        const ink=frameArt(artName,index).box,fit=size*Math.min(gaitFit(artName,index),Math.max(1,(camera.right-camera.left-.06)/(2*size*(index<32?runInk:index<48||index>=MOTION_LAYOUT.walkMidStart?walkInk:ink[2]))));
+        const fit=index<MOTION_LAYOUT.runFrames?runFit:walking
+          ?Math.min(size*gaitFit(artName,index),Math.max(size,(camera.right-camera.left-.06)/(2*walkInk)))
+          :size;
         skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit;
-        const half=2*fit*Math.max(.5-ink[0],ink[0]+ink[2]-.5);
-        if(index<32)skin.position.x=THREE.MathUtils.clamp(skin.position.x,Math.min(0,camera.left+half),Math.max(0,camera.right-half));
         hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);
       }
       // The distance he actually covered on the floor, after the floor has
