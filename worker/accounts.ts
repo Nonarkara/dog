@@ -212,17 +212,12 @@ export async function currentUser(request: Request, env: AccountEnv) {
 /** `name` null keeps the stored name: Apple shares a name only on the very first sign-in.
  *  The email is always the current one, since it decides who may read the care ledger. */
 async function upsertUser(env: AccountEnv, provider: Provider, sub: string, name: string | null, email: string | null, fallback = 'Friend') {
-  const found = await env.DB.prepare('SELECT id FROM users WHERE provider = ? AND provider_sub = ?').bind(provider, sub).first<{ id: string }>();
-  if (found) {
-    await env.DB.prepare('UPDATE users SET display_name = COALESCE(?, display_name), email = ? WHERE id = ?').bind(name, email, found.id).run();
-    return found.id;
-  }
-  name = name ?? fallback;
-  const id = randomToken(12);
-  await env.DB.prepare('INSERT INTO users (id, provider, provider_sub, display_name, email, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(id, provider, sub, name, email, Date.now())
-    .run();
-  return id;
+  const user = await env.DB.prepare(
+    'INSERT INTO users (id, provider, provider_sub, display_name, email, created_at) VALUES (?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(provider, provider_sub) DO UPDATE SET display_name = COALESCE(?, users.display_name), email = excluded.email RETURNING id'
+  ).bind(randomToken(12), provider, sub, name ?? fallback, email, Date.now(), name).first<{ id: string }>();
+  if (!user) throw new Error('Sign-in account could not be saved.');
+  return user.id;
 }
 
 /** Only send people back into this app, never to another site. */

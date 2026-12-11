@@ -44,6 +44,14 @@ class MemoryDB implements D1{
 const db=new MemoryDB(),env:AccountEnv={DB:db,CLERK_EMAIL_READY:'1',CLERK_PUBLISHABLE_KEY:publishableKey,CLERK_SECRET_KEY:secretKey};
 const request=(path:string,token:string,method='GET',extra:Record<string,string>={})=>new Request(origin+path,{method,headers:{Authorization:'Bearer '+token,'X-TDC':'1',Origin:origin,...extra}});
 try{
+ const parallelDb=new MemoryDB(),parallelEnv:AccountEnv={DB:parallelDb,DEV_AUTH:'1'};
+ const firstSignIn=()=>{const r=new Request(origin+'/api/auth/dev/start?name=Parallel');return handleAccounts(r,parallelEnv,new URL(r.url));};
+ const parallel=await Promise.all([firstSignIn(),firstSignIn()]);
+ assert(parallel.every(response=>response?.status===302),'Both simultaneous first sign-ins reach their dog');
+ assert.equal(parallelDb.users.length,1,'A provider identity has one account after simultaneous first sign-ins');
+ const signedIn=await Promise.all(parallel.map(response=>currentUser(new Request(origin+'/api/me',{headers:{Cookie:response!.headers.get('Set-Cookie')!.split(';',1)[0]}}),parallelEnv)));
+ assert(signedIn.every(user=>user?.id===parallelDb.users[0].id),'Both sessions point to the same account');
+ parallelDb.sql.close();
  assert.deepEqual(providersFor(new URL('https://dog.nonarkara.org'),{DB:db,GOOGLE_CLIENT_ID:'fixture',GOOGLE_CLIENT_SECRET:'fixture',LINE_CHANNEL_ID:'fixture',LINE_CHANNEL_SECRET:'fixture'}),['line','google'],'Google and LINE remain configured independently');
  assert(providersFor(new URL(origin),{DB:db,DEV_AUTH:'1'}).includes('dev'),'Loopback development retains test sign-in');
  const publicDev=new Request('http://dog.nonarkara.org/api/auth/dev/start');
@@ -264,6 +272,30 @@ try{
  assert.equal(why((await handleAccounts(flood,appleEnv,new URL(flood.url)))!),'body','An oversized sign-in return is refused');
  const small=applePost('code=fixture&state=fixture');
  assert.equal(why((await handleAccounts(small,appleEnv,new URL(small.url)))!),'expired','A normal-sized return goes on to the flow check');
+ const appleKeys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const applePem='-----BEGIN PRIVATE KEY-----\n'+Buffer.from(await crypto.subtle.exportKey('pkcs8',appleKeys.privateKey)).toString('base64')+'\n-----END PRIVATE KEY-----';
+ const configuredApple={...appleEnv,APPLE_PRIVATE_KEY:applePem};
+ const appleSignIn=async(name:string|null,email:string|null)=>{
+  const startUrl=new URL(origin+'/api/auth/apple/start');
+  const start=(await handleAccounts(new Request(startUrl),configuredApple,startUrl))!;
+  const target=new URL(start.headers.get('Location')!);
+  const body=new URLSearchParams({code:'fixture',state:target.searchParams.get('state')!});
+  if(name!==null)body.set('user',JSON.stringify({name:{firstName:name}}));
+  const fetchBefore=globalThis.fetch;
+  globalThis.fetch=async()=>Response.json({id_token:'h.'+encode({iss:'https://appleid.apple.com',aud:'fixture',nonce:target.searchParams.get('nonce'),exp:Math.floor(Date.now()/1000)+60,sub:'apple-owner',email,email_verified:email!==null})+'.s'});
+  try{
+   const callback=applePost(body.toString());
+   const req=new Request(callback,{headers:{...Object.fromEntries(callback.headers),Cookie:start.headers.get('Set-Cookie')!.split(';',1)[0]}});
+   assert.equal((await handleAccounts(req,configuredApple,new URL(req.url)))?.headers.get('Location'),'/?mode=own');
+  }finally{globalThis.fetch=fetchBefore;}
+ };
+ const appleRow=()=>({...db.sql.prepare('SELECT id,display_name,email,created_at FROM users WHERE provider=? AND provider_sub=?').get('apple','apple-owner')!});
+ await appleSignIn('Original name','original@example.test');
+ const originalApple=appleRow();
+ await appleSignIn(null,'updated@example.test');
+ assert.deepEqual(appleRow(),{...originalApple,email:'updated@example.test'},'Apple returning without a name keeps account identity, join date and first-shared name while refreshing email');
+ await appleSignIn('Updated name',null);
+ assert.deepEqual(appleRow(),{...originalApple,display_name:'Updated name',email:null},'An explicit new name updates and a no-longer-verified email loses keeper eligibility');
  db.sql.exec('DELETE FROM sessions; DELETE FROM users');
 
  console.log('PASS email feature gate, RSA/claims/revocation, save concurrency, byte limits, consent/snapshot privacy, per-tab visit ordering and ownership, export and deletion, save clock/range bounds, UTF-8 names, sign-in callback failures');
