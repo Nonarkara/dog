@@ -24,8 +24,10 @@ async function installPushFixture(page,{subscribed=false}={}){
 async function ready(page,base){
   await page.goto(base+'/?mode=play');
   await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});
-  await page.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
+  const pet=page.getByRole('button',{name:'Pet Expo',exact:true});
+  await pet.waitFor();
+  await page.waitForFunction(()=>!!localStorage.getItem('canine_os_save_v3'));
   await page.evaluate(()=>{const key='canine_os_save_v3',s=JSON.parse(localStorage.getItem(key));s.pets['expo-2021'].careLog={...s.pets['expo-2021'].careLog,answered:1};localStorage.setItem(key,JSON.stringify(s));});
-  await page.reload();await page.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
+  await page.reload();await pet.waitFor();
 }
 module.exports={installPushFixture,ready,ENDPOINT};

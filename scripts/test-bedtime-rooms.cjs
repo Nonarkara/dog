@@ -93,7 +93,7 @@ const dog = 'expo-2021';
     assert(stage.height>=667/2,'The short-phone pantry leaves at least half the screen to the dog');
     assert(serve.y>=stage.y+stage.height&&serve.y+serve.height<=667,'Serve stays reachable below the dog');
     assert.equal(await pantry.locator('[data-next-room]').isVisible(),false);
-    await pantry.getByText('Food & rewards',{exact:true}).click();
+    await pantry.getByRole('button',{name:'Food & rewards'}).click();
     assert(await pantry.locator('[data-next-room]').isVisible());
     console.log('PASS queued bedtime edits, saved preferences, room cancellation, purchase, free return, insufficient coins and short-phone pantry');
   } finally {

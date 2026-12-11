@@ -39,7 +39,7 @@ jobs:
       - if: matrix.suite == 'game'
         run: npm run test:room
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium ${{ matrix.suite == 'game' && 'webkit' || '' }}
       - name: Design law (slop scan, house law, receipts only shrink, law files)
         if: matrix.suite == 'spatial'
         run: npm run check

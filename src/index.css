@@ -882,9 +882,9 @@ html {font-synthesis:none;}
 .dog-blanket {position:absolute;bottom:9%;left:21%;width:58%;height:20%;z-index:3;pointer-events:none;}
 .care-extras-body {padding:6px 8px;gap:6px;font-size:14px;}
 .care-extras-body p {max-width:65ch;}
-.pantry-balance,.care-extra-actions,.wake-bark {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.care-extra-actions,.wake-bark {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pantry-room {font-size:11px;line-height:1.3;color:var(--text-muted);margin:0;}
-.pantry-balance span {margin-right:6px;}
+
 .care-extra-actions button {display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 6px;}
 .care-extra-actions label {display:flex;align-items:center;gap:6px;}
 .care-extra-actions input {padding:2px 4px;min-height:32px;width:100px;}
@@ -1255,6 +1255,16 @@ html {font-synthesis:none;}
   .stage-canvas:has(.home-scene),
   .stage-canvas>.illustrated-stage {overflow:visible;}
   .stage-note-slot.stage-note-slot--guide {max-height:42px;}
+  /* The puppy's progress uses the floor strip already reserved for feedback.
+     Keep Backup reachable while a note temporarily replaces the progress. */
+  .region-stage>.panel-body:has(>.growth-caption):has(>.stage-game-dock:empty) {position:relative;}
+  .region-stage>.panel-body:has(>.stage-game-dock:empty)>.growth-caption {
+    position:absolute;inset:auto 0 0;min-height:42px;z-index:5;pointer-events:none;
+  }
+  .growth-caption .growth-backup {width:32px;justify-content:center;pointer-events:auto;}
+  .region-stage>.panel-body:has(>.stage-game-dock:empty) .growth-backup span {display:none;}
+  .region-stage>.panel-body:has(>.growth-caption):has(>.stage-game-dock:empty) .stage-note-slot {right:46px;}
+  .stage-frame[data-feedback="true"]:has(~.stage-game-dock:empty)~.growth-caption>span {visibility:hidden;}
 }
 /* Three cups on the stage floor, in front of him. */
 .cups-row {position:absolute;left:50%;top:calc(var(--dog-floor,88%) - var(--cup-h));--cup-w:clamp(56px,9vw,84px);--cup-h:calc(var(--cup-w)*.875);width:calc(var(--cup-w)*3 + 40px);transform:translateX(-50%);height:var(--cup-h);z-index:4;pointer-events:none;}
@@ -1449,7 +1459,22 @@ html {font-synthesis:none;}
 .care-console>.care-body>.care-extras{height:auto;flex:none;border:0;border-top:1px solid var(--border-dim);}
 .care-console .care-extras .panel-head{padding-inline:0;}
 .care-pantry-toggle,.care-reminder-toggle{min-width:32px;min-height:32px;padding:4px;}
-.pantry-guide{font-size:13px;line-height:1.35;}.pantry-guide summary{cursor:pointer;min-height:24px;}.pantry-guide p{padding-block:4px;}
+/* Balance sits next to the action it pays for; reading opens above the scene
+   without changing its dimensions. */
+.care-console .care-extras--food>.panel-head {justify-content:flex-start;flex-wrap:wrap;gap:2px 6px;}
+.pantry-balance {display:flex;align-items:center;gap:8px;font-size:13px;margin-inline-end:auto;}
+.pantry-balance>span {display:inline-flex;align-items:center;gap:3px;}
+.care-console .care-extras--food .care-extras-body {padding:1px 0 2px;}
+.pantry-guide {width:min(92vw,360px);font-size:14px;line-height:1.4;overflow:auto;overscroll-behavior:contain;}
+.pantry-guide>.panel-head {justify-content:space-between;}
+.pantry-guide p {padding:4px 6px;}
+@media (max-height:600px) and (max-width:800px) {
+  .care-console .care-extras--food>.panel-head {padding-block:0;}
+  .care-console .care-extras--food .care-extras-body {padding-block:1px 0;}
+  .care-console:not(.care-detail-view)>.care-body:has(>.care-extras--food) {gap:2px;padding-bottom:1px;}
+  /* Serving returns to Care. Match the two strips so the dog does not jump. */
+  .cockpit-workspace--tall:has(.growth-caption)>.region-frame>.care-console {min-block-size:103px;}
+}
 /* Keep the command cluster on one compact row across every phone width. */
 .cockpit>header>div{height:auto;min-height:44px;flex-wrap:wrap;row-gap:0;}
 .header-instruments{display:flex;align-items:center;gap:8px;flex:1 0 auto;min-width:0;}
