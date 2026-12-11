@@ -275,15 +275,3 @@ export const REAL_DOG: Record<BehaviourName, { lure: string; mistake: string }> 
     mistake: 'Chasing your dog for the toy. That turns fetch into keep-away.',
   },
 };
-
-/** What his body does when he performs the behaviour, for the avatar. */
-export const POSE_FOR: Record<BehaviourName, import('../components/trainingMotion').AvatarPose> = {
-  sit: 'sit',
-  down: 'down',
-  stay: 'stay',
-  come: 'come',
-  paw: 'paw',
-  wait: 'wait',
-  leaveIt: 'leaveIt',
-  fetch: 'fetch',
-};

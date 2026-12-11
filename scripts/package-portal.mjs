@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 
 const output = 'dist-portal';
-const media = ['dogs', 'fonts', 'expo/expo-closeup.jpg', 'expo/expo-front.jpg', 'expo/expo-side.jpg'];
+const media = ['dogs', 'fonts', 'icons/icon-192.png', 'expo/expo-closeup.jpg', 'expo/expo-front.jpg', 'expo/expo-side.jpg'];
 for (const path of media) {
   const destination = join(output, path);
   mkdirSync(dirname(destination), { recursive: true });

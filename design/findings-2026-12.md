@@ -69,3 +69,22 @@ Follow-up reviews, 10 Dec 2026 (Sonnet 5.5, briefed with the contract only):
 - F33 (6bf18b9): REVISE. The page-wide boundary replaced the entry page when the email sign-in chunk failed, and the test had no negative case. Both fixed (panels fail in place; negative cases added) and confirmed in a browser. The commit's trailer read `REVISE->fixed`, which `test-review-trailer.mjs` does not parse; this commit carries the review for it. Not reached by the reviewer: the park-visit-settings failure path. Live on Worker 83950e97 (bundle index-DE-wm8c3.js); the test passes against production.
 
 Not checked by any reviewer: real phones, Safari, iOS long-press for toy captions, native Escape out of fullscreen, the real camera path. Still open from this branch: F4/F30 (tip strip under 600 px tall), F25. F31 and F33 fixed 10 Dec 2026.
+
+### December 11 companion release
+
+The December 5 queue was partly stale. The guided capture lesson already offered a distractor and required a timely reward. The illustrated park already credited depicted encounters and used saved sociability in its owned Watch activity weights. The retained November rescue and spatial branches predate those changes. The separate 3D experiment is an archived design alternative.
+
+| Item | December 11 disposition |
+|---|---|
+| F4 / F30 · short-screen floor and tip | The authored floor continues under the tip area at 320×568. The dog keeps its canvas bounds and paws. The equivalent, shorter Record tip fits without scrolling, and the Record still labels starter health examples in context. |
+| F15 · favicon | The browser tab uses the existing illustrated Expo app icon. |
+| F16 / F17 / F29 · printed Record | Restored the assertions for vaccines, parasite care, medical notes, photo captions and qualifications. Screen geometry follows explicit restoration of screen media. Added the path to release smoke with its PDF text extractor. |
+| F25 · reaching care by keyboard | A focus-visible jump in the dog column reaches the care controls before Coach and Record. |
+| First pet | Compact advice keeps its two-line block size. The previous 2.25 CSS px shift reproduced during a real touch in normal motion. The regression waits for the care action to finish. |
+| Learned Sit | Five normal pairings, reload and a tap on the learned word drive the existing pose renderer. A held result releases back to idle. Everyday word associations still use the attention reaction. |
+| Home Zoomies | The previous atlas transition jumped up to 12 views on the first reversal. Tested both reversal directions for all five dogs. The candidate landed within one view in the measured run. |
+| Park Watch | A player taking the lead cancels the active chase or visit. Autonomy resumes after the input ends and the dog arrives. Passive Watch still earns no walking credit. |
+| Owned habits | Ordinary affectionate care changes how often the awake, comfortable owned dog nudges or wags at home. Tests compare the choice distribution while ordinary Play retains the authored baseline. |
+| First sign-in | Concurrent callbacks for the same provider identity now share one account, while returning callbacks preserve the join date and update provider metadata. No database migration. |
+
+Release scope still refers to the existing open F1 typography comparison, F5/F21 maintenance review, F6 unused asset inventory, F7 prose measure and F19 reminder capacity policy. Phone frame-time budgets, real account-provider round trips and delivery to a physical phone require device or account evidence. The signed-in fixtures cover concurrency, conflict, export, deletion, visit consent, and reminders independently of live provider delivery.

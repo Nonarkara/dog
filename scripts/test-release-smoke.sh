@@ -33,8 +33,10 @@ done
 [[ "$ready" == 1 ]]
 DOG_URL="$preview/?mode=play" node scripts/test-workspace-ready.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-motion-recovery.cjs
+DOG_URL="$preview" node scripts/test-palette-motion.cjs
 DOG_URL="$preview/?mode=play" DOG_PARK_SMOKE=1 node scripts/test-illustrated-park.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-rail.cjs
+DOG_URL="$preview" node scripts/test-park-steering.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-bedtime-rooms.cjs
 DOG_URL="$preview" node scripts/test-home-launch.cjs
 DOG_URL="$preview" node scripts/test-owned-offline.cjs
@@ -43,6 +45,7 @@ DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-first-play-tips.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-photo-no-camera.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-record-provenance.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-art-retry.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-consent-signedout.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-load-failure.cjs

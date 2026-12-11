@@ -1,3 +1,5 @@
+import type {BehaviourName} from '../domain/types';
+
 export type BodyPose='stand'|'sit'|'down'|'paw'|'sleep';
 export type AvatarPose=BodyPose|'stay'|'wait'|'come'|'leaveIt'|'fetch'|'reward';
 export interface PoseRequest {id:number;pose:AvatarPose}
@@ -24,3 +26,15 @@ export function trainingMotion(pose:AvatarPose,elapsed:number,reduced=false){
     toy:pose==='fetch'||pose==='leaveIt'||pose==='wait',
     carrying:pose==='fetch'&&u>=.5};
 }
+
+/** What his body does when he performs the behaviour, for the avatar. */
+export const POSE_FOR: Record<BehaviourName, AvatarPose> = {
+  sit: 'sit',
+  down: 'down',
+  stay: 'stay',
+  come: 'come',
+  paw: 'paw',
+  wait: 'wait',
+  leaveIt: 'leaveIt',
+  fetch: 'fetch',
+};

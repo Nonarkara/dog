@@ -11,6 +11,7 @@ const portalHtml: Plugin = {
     handler(html) {
       return html
         .replace(/^.*(?:rel="manifest"|apple-touch-icon|apple-mobile-web-app-title|dogs\/oreo\.webp).*\n/gm, "")
+        .replace('href="/icons/icon-192.png"', 'href="./icons/icon-192.png"')
         .replace("Tama-Dog-Chi — dog.nonarkara.org", "Tama-Dog-Chi · Play")
         .replace("Save in your browser or sync across devices with an account.", "Play with the pack for this session.");
     },

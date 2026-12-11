@@ -20,7 +20,6 @@ import { BEHAVIOURS } from '../domain/types';
 import { chargeTrust, clamp, earnTrust, getBehaviour, pronouns, readiness } from '../domain/pet';
 import { primaryCue } from '../domain/training';
 import {
-  POSE_FOR,
   REAL_DOG,
   STAGES,
   TREAT_WINDOW_MS,
@@ -34,7 +33,7 @@ import {
   type Lesson,
   type TrialInput,
 } from '../domain/lesson';
-import type {PerformPose} from './trainingMotion';
+import {POSE_FOR,type PerformPose} from './trainingMotion';
 import {calmNeed} from '../domain/calm';
 import { sound } from '../utils/proceduralAudio';
 import {isLearned,lockedBehind,opensTomorrow} from '../domain/capture';

@@ -43,6 +43,7 @@ jobs:
         run: npm run test:law
         env:
           DOG_BUNDLED_CHROMIUM: '1'
+      - run: command -v pdftotext || sudo apt-get install -y poppler-utils
       - run: npm run test:release-smoke
         env:
           DOG_BUNDLED_CHROMIUM: '1'

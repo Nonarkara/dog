@@ -22,9 +22,8 @@ import { DogProfile } from './types/dog';
 import type { PetState, BehaviourName } from './domain/types';
 import { dailyLife } from './domain/dailyLife';
 import type { AvatarInteractionTrigger } from './components/DogAvatar3D';
-import type {PoseRequest,AvatarPose,PerformPose} from './components/trainingMotion';
+import {POSE_FOR,type PoseRequest,type AvatarPose,type PerformPose} from './components/trainingMotion';
 import {calmNeed} from './domain/calm';
-import {POSE_FOR} from './domain/lesson';
 import type {StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
@@ -887,7 +886,8 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
             {currentDog.name}, {currentDog.breed}
           </h1>
           {isWide&&!companionView&&<a className="care-skip" href="#care-command-tools" onClick={event=>{
-            const target=document.querySelector<HTMLButtonElement>('#care-command-tools:not([hidden]) button:not([disabled])');
+            const target=document.querySelector<HTMLButtonElement>('#care-command-tools:not([hidden]) button:not([disabled])')
+              ??document.querySelector<HTMLButtonElement>('.care-tools-preview button');
             if(target){event.preventDefault();target.focus();}
           }}>Go to care controls</a>}
           <div className="panel-body">
