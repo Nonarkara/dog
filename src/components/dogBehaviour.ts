@@ -22,11 +22,20 @@ export function behaviourPool(state:PetState):DogBehaviour[]{
  return pool;
 }
 /** Give walking enough weight to appear between quiet acts. */
-const behaviourWeight=(k:DogBehaviour)=>k==='wandering'||k==='trotting'?4:k==='watching'||k==='sitting'||k==='looking'?1:2;
+function behaviourWeight(kind:DogBehaviour, familiarity:number):number {
+ if(kind==='nose-nudge'||kind==='tail-wag')return 2+familiarity;
+ if(kind==='watching'||kind==='sitting')return 1-familiarity*.5;
+ if(kind==='wandering'||kind==='trotting')return 4;
+ return kind==='looking'?1:2;
+}
 export function chooseBehaviour(state:PetState,previous:DogBehaviour,random=Math.random):{kind:DogBehaviour;duration:number}{
  const candidates=behaviourPool(state),pool=candidates.length>1?candidates.filter(k=>k!==previous):candidates;
- const total=pool.reduce((n,k)=>n+behaviourWeight(k),0);
+ // Mature habits appear during ordinary company. Calls, fatigue, sickness,
+ // and sleep choose directly from their own pool.
+ const familiarity=state.growth&&dailyMood(state)==='content'&&!state.call
+   ? Math.min(1,Math.max(-1,state.personality.sociability)) : 0;
+ const total=pool.reduce((n,k)=>n+behaviourWeight(k,familiarity),0);
  let roll=random()*total,kind=pool[pool.length-1];
- for(const k of pool){roll-=behaviourWeight(k);if(roll<0){kind=k;break;}}
+ for(const k of pool){roll-=behaviourWeight(k,familiarity);if(roll<0){kind=k;break;}}
  return {kind,duration:kind==='wandering'||kind==='resting'?5.5:kind==='watching'?4:3};
 }

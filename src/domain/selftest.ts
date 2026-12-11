@@ -617,6 +617,15 @@ let grown:PetState=puppy;for(let day=0;day<7;day++)grown=growCompanion(grown,60,
 ok('seven distinct care days reach full size',growthStage(grown).name==='Adult'&&growthStage(grown).scale===1);
 const petter=interact(pantry,'pet',noon).state,walker=interact(pantry,'walk',noon).state;
 ok('care histories shape different personalities',petter.personality.sociability>walker.personality.sociability&&walker.personality.boldness>petter.personality.boldness);
+const socialPuppy:PetState={...puppy,needs:{hunger:82,energy:82,hygiene:82}};
+let company=socialPuppy;
+for(let day=0;day<10;day++)company=interact(company,'pet',noon+day*60_000).state;
+const invitation=(dog:PetState)=>Array.from({length:1000},(_,i)=>chooseBehaviour(dog,'watching',()=>i/1000))
+  .filter(({kind})=>kind==='nose-nudge'||kind==='tail-wag').length;
+const afterCompany={...socialPuppy,personality:company.personality};
+ok('an owned dog with a history of affection seeks company more often',invitation(afterCompany)>invitation(socialPuppy));
+ok('starter dogs keep their baseline house habits',invitation({...afterCompany,growth:undefined})===invitation({...socialPuppy,growth:undefined}));
+
 
 console.log('\nLIVE PARK MESSAGES');
 const liveDog = { name: 'Expo', breed: 'Thai Bangkaew Dog', art: 'expo-2021', owner: "Expo's person", coat: { base: '#ece7de', light: '#f8f6f1', dark: '#211c18' } };
@@ -1014,7 +1023,11 @@ console.log('\nONE MEANING OF "KNOWS"');
   ok('readiness is a share of one, even for a perfect dog',readiness(best)<=1&&readiness(best)>.9);
   const taught={...base,capture:{sit:{association:1,pairings:5}}} as PetState;
   ok('a word taught in Coach is a word the dog knows',taughtWords(taught).map(b=>b.name).join()==='sit'&&taughtWords(base).length===0);
-  ok('saying a taught word is answered as known, not as unknown',/knows "sit"/.test(communicate(taught,'sit',noon+1000).note)&&/doesn't know "sit"/.test(communicate(base,'sit',noon+1000).note));
+  const learnedCue=communicate(taught,'sit',noon+1000);
+  ok('a taught cue requests its specific action',learnedCue.response==='perform'&&learnedCue.behaviour==='sit');
+  ok('an unknown cue requests no pose',communicate(base,'sit',noon+1000).response==='quiet');
+  ok('a sick dog can leave a known cue unanswered',communicate({...taught,sick:true},'sit',noon+1000).response==='quiet');
+  ok('an everyday association requests attention, not a trick',communicate({...base,associations:{dinner:.9}},'dinner',noon+1000).response==='look');
 }
 console.log('\nA NAP IS NOT A NIGHT');
 {

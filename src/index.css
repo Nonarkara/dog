@@ -1245,8 +1245,15 @@ html {font-synthesis:none;}
 /* A one-line note rides the floor strip below the paws, so the stage keeps its size. */
 .stage-note-slot {position:absolute;left:0;right:0;bottom:0;z-index:5;}
 .stage-frame[data-feedback="true"] .dog-stage-captions {visibility:hidden;}
+/* The desktop dog's column has a keyboard exit to its care tools. */
+.care-skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.care-skip:focus{position:absolute;inset:4px auto auto 4px;z-index:6;background:var(--bg-surface);color:var(--text-main);padding:6px 8px;}
 @media (max-height:600px) and (max-width:800px) {
   .stage-frame {padding-bottom:42px;}
+  /* The room's floor reaches the frame edge. The painted dog keeps its
+     shorter canvas, leaving ground for a tip below the paws. */
+  .stage-canvas:has(.home-scene),
+  .stage-canvas>.illustrated-stage {overflow:visible;}
   .stage-note-slot.stage-note-slot--guide {max-height:42px;}
 }
 /* Three cups on the stage floor, in front of him. */
@@ -1502,7 +1509,9 @@ html {font-synthesis:none;}
 .care-step-btn{flex:none;min-height:32px;padding:0 12px;background:var(--accent);color:var(--bg-surface);border:1px solid var(--accent);font-size:13px;font-weight:700;line-height:1;}
 /* The sentence is the advice: it wraps to two lines rather than losing its
    second half to an ellipsis, and the button stays a real 32 px target. */
-.care-console:not(.care-detail-view)>.care-body .care-step>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+/* Two lines is the compact advice budget. Keep a single-line update from
+   shifting the canvas while the dog reacts. */
+.care-console:not(.care-detail-view)>.care-body .care-step>p{min-block-size:calc(2lh + 1px);align-content:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
 .care-step-btn:active{transform:scale(.97);}
 .care-step-btn:disabled{opacity:.45;cursor:default;}
 .care-step[data-why=idle]>.care-step-btn,.care-step[data-why=wish]>.care-step-btn{background:transparent;color:var(--accent);}

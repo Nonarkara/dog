@@ -24,6 +24,7 @@ import { dailyLife } from './domain/dailyLife';
 import type { AvatarInteractionTrigger } from './components/DogAvatar3D';
 import type {PoseRequest,AvatarPose,PerformPose} from './components/trainingMotion';
 import {calmNeed} from './domain/calm';
+import {POSE_FOR} from './domain/lesson';
 import type {StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
@@ -237,25 +238,43 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const avatarPose:AvatarPose=poseRequest?.pose??'stand';
   const poseCounter=useRef(0);
   const pendingPose=useRef<{id:number;resolve:(at:number|null)=>void;timer:ReturnType<typeof setTimeout>}|null>(null);
-  const stageContext=useRef({blocked:false,model:false});
-  const performPose:PerformPose=useCallback((pose:AvatarPose)=>{
+  const stageContext=useRef({blocked:false,model:false,inPark:false});
+  const poseRelease=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const performPose=useCallback((pose:AvatarPose,holdMs=0):ReturnType<PerformPose>=>{
+    if(poseRelease.current){clearTimeout(poseRelease.current);poseRelease.current=null;}
     if(pendingPose.current){clearTimeout(pendingPose.current.timer);pendingPose.current.resolve(null);pendingPose.current=null;}
     if(pose==='stand'){setPoseRequest(null);return Promise.resolve(null);}
-    if(stageContext.current.blocked||stageContext.current.model)return Promise.resolve(null);
+    if(stageContext.current.blocked||stageContext.current.model||stageContext.current.inPark)return Promise.resolve(null);
     const id=++poseCounter.current;
     return new Promise<number|null>(resolve=>{
       const timer=setTimeout(()=>{if(pendingPose.current?.id===id){pendingPose.current=null;setPoseRequest(null);resolve(null);}},6000);
-      pendingPose.current={id,resolve,timer};setPoseRequest({id,pose});
+      pendingPose.current={id,timer,resolve:at=>{
+        if(at!==null&&holdMs>0)poseRelease.current=setTimeout(()=>{
+          setPoseRequest(current=>current?.id===id?null:current);
+          poseRelease.current=null;
+        },holdMs);
+        resolve(at);
+      }};
+      setPoseRequest({id,pose});
     });
   },[]);
   const completePose=useCallback((id:number,at:number)=>{
     const pending=pendingPose.current;if(!pending||pending.id!==id)return;
     clearTimeout(pending.timer);pendingPose.current=null;pending.resolve(at);
   },[]);
-  useEffect(()=>()=>{if(pendingPose.current){clearTimeout(pendingPose.current.timer);pendingPose.current.resolve(null);}},[]);
+  useEffect(()=>{
+    const pause=()=>{if(document.hidden)void performPose('stand');};
+    document.addEventListener('visibilitychange',pause);
+    return()=>{
+      document.removeEventListener('visibilitychange',pause);
+      if(pendingPose.current){clearTimeout(pendingPose.current.timer);pendingPose.current.resolve(null);}
+      if(poseRelease.current)clearTimeout(poseRelease.current);
+    };
+  },[performPose]);
   useEffect(()=>{
     if(avatarPose!=='stand')void commitPet(prev=>({...prev,calmSince:undefined}));
   },[avatarPose,commitPet]);
+  useEffect(()=>{if(activeRegion==='commons')void performPose('stand');},[activeRegion,performPose]);
   const [interactionTrigger, setInteractionTrigger] = useState<AvatarInteractionTrigger>(null);
   const [isInteracting, setIsInteracting] = useState(false);
   const interactionBusy=useRef(false);
@@ -312,7 +331,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const [newDogCoat, setNewDogCoat] = useState(COAT_PRESETS[1].coat);
 
   const currentDog = dogs.find((d) => d.id === activeDogId) || dogs[0];
-  stageContext.current={blocked:!!calmNeed(petState,'training')||isInteracting||isAddDogOpen,model:!!currentDog.avatarConfig.customModelUrl};
+  stageContext.current={blocked:!!calmNeed(petState,'training')||isInteracting||isAddDogOpen,model:!!currentDog.avatarConfig.customModelUrl,inPark:activeRegion==='commons'};
   useEffect(()=>{if(stageContext.current.blocked)void performPose('stand');},[petState.sleep.asleep,petState.sick,petState.needs.energy,petState.needs.hunger,petState.needs.hygiene,petState.life?.bladder,petState.life?.peeCount,petState.poopCount,isInteracting,isAddDogOpen,performPose]);
   // While a new dog is being enrolled, the stage shows the coat being chosen.
   const previewDog: DogProfile = {
@@ -605,19 +624,33 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   };
 
   const handleCommunicate = async (cue: string) => {
-    if(isAddDogOpen)return;
-    if(interactionBusy.current)return;
+    if(isAddDogOpen||interactionBusy.current)return;
     interactionBusy.current=true;
-    setIsInteracting(true);
-    const id=activeDogId;let message='';
-    const next=await commitPet(latest=>{const result=communicate(latest,cue,Date.now(),subject);message=result.note;return result.state;});
+    const id=activeDogId;
+    let result:ReturnType<typeof communicate>|undefined;
+    const next=await commitPet(latest=>{
+      result=communicate(latest,cue,Date.now(),subject);
+      return result.state;
+    });
     if(activeDogRef.current!==id)return;
-    if(!next){interactionBusy.current=false;setIsInteracting(false);return;}
-    say(message);
-    if(message.includes('knows')){
-      setInteractionTrigger('communicate');setIsInteracting(true);
+    interactionBusy.current=false;
+    if(!next||!result||document.hidden||stageContext.current.inPark)return;
+    firstGuide.close();
+    if(result.response==='perform'){
+      if(stageContext.current.model){
+        say(`${currentDog.name} heard you. This custom model cannot show trained poses.`);
+        return;
+      }
+      say(result.note);
+      void performPose(POSE_FOR[result.behaviour],1400);
+    }else if(result.response==='look'){
+      void performPose('stand');
+      interactionBusy.current=true;
+      setInteractionTrigger('communicate');
+      setIsInteracting(true);
       actionTimer.current=setTimeout(()=>{interactionBusy.current=false;setIsInteracting(false);setInteractionTrigger(null);},2000);
-    }else{interactionBusy.current=false;setIsInteracting(false);}
+      say(result.note);
+    }else say(result.note);
   };
 
   const handleBed = async () => {
@@ -853,6 +886,10 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
           <h1 className="sr-only">
             {currentDog.name}, {currentDog.breed}
           </h1>
+          {isWide&&!companionView&&<a className="care-skip" href="#care-command-tools" onClick={event=>{
+            const target=document.querySelector<HTMLButtonElement>('#care-command-tools:not([hidden]) button:not([disabled])');
+            if(target){event.preventDefault();target.focus();}
+          }}>Go to care controls</a>}
           <div className="panel-body">
             <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip}>
 

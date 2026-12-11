@@ -13,7 +13,7 @@ const TIPS={
  talk:{title:'Words become familiar',text:'Pair a short word with care. Repeating it patiently gives it meaning to this dog.'},
  calm:{title:'Reward relaxation',text:'Meet needs first, offer quiet time, then watch the body soften before giving a reward.'},
  coach:{title:'Short and kind',text:'Three to five minutes, end on a win. No response? Make it easier instead of repeating the cue.'},
- record:{title:'Your dog’s notebook',text:'Identity, health notes and photos live here. Starter health examples are marked, not verified facts.'},
+ record:{title:'Your dog’s notebook',text:'Starter health examples are unverified.'},
  care:{title:'Read the dog',text:'Six symbols show needs and mood. Follow the next-action sentence; History opens the full details.'},
  park:{title:'Your little universe',text:'Pet a dog or tap a place to walk. Pinch to come closer.'},
  dogs:{title:'Meet the pack',text:'Each dog keeps separate care, training and personality. Switching dogs never transfers progress.'},

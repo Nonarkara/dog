@@ -718,11 +718,14 @@ export function communicate(
   cue: string,
   now: number = Date.now(),
   subject?: Subject
-): InteractionResult {
+): InteractionResult & (
+  {response:'look'|'quiet'} | {response:'perform'; behaviour:Behaviour['name']}
+) {
   state=decay(state,now);
   const clean = cue.trim().toLowerCase();
   const strength = associationStrength(state, clean);
   const name = subject?.name?.trim() || 'The dog';
+  const taught = taughtWord(state, clean);
 
   const next: PetState = {
     ...state,
@@ -740,21 +743,25 @@ export function communicate(
     next.cueMemory = book.memory;
   }
 
+  if (taught) {
+    const need = state.away ? 'Find your dog in the park first.' : calmNeed(state, 'training');
+    if (need) return {state, note:need, response:'quiet'};
+    return {state:next, note:`${name} heard “${taught.label}”.`, response:'perform', behaviour:taught.name};
+  }
+
   let note = '';
   if (clean === '') {
     note = `You said nothing. ${name} blinked at you.`;
   } else if (strength >= 0.5) {
     { const e = earnTrust(next, 'word', 1, now); next.trust = e.trust; next.trustAt = e.trustAt; next.trustGot = e.trustGot; }
     note = `${name} knows "${clean}". Ears prick, and ${name} looks at you, waiting.`;
-  } else if (taughtWord(state, clean)) {
-    note = `${name} knows "${clean}" from training, and looks ready. Practise it in Coach.`;
   } else if (strength > 0) {
     note = `${name} recognizes "${clean}" a little. A head tilt — not quite sure what it means yet.`;
   } else {
     note = `${name} doesn't know "${clean}" yet. ${name} looks at you, waiting to be shown.`;
   }
 
-  return { state: next, note };
+  return {state:next, note, response:strength >= .5 ? 'look' : 'quiet'};
 }
 
 /**

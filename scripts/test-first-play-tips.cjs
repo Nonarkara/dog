@@ -8,11 +8,12 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
   await p.getByRole('button',{name:'Got it, close this tip'}).click();
  };
  for(const [width,height] of [[320,568],[320,667],[345,755],[390,844]]){
-  const phone=await b.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const phone=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
   await phone.clock.setFixedTime(new Date(2026,11,5,13));
   await phone.goto(url);
   const canvas=phone.locator('.stage-canvas canvas');
-  await phone.waitForFunction(()=>+document.querySelector('.stage-canvas canvas')?.dataset.frames>5);
+  await phone.waitForFunction(()=>document.querySelector('.stage-canvas canvas')?.dataset.motionReady==='true');
+  await phone.evaluate(()=>document.fonts.ready);
   const bounds=await canvas.boundingBox();
   const instance=await canvas.elementHandle();
   const stable=async()=>{
@@ -20,8 +21,9 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
    for(const property of ['x','y','width','height'])assert(Math.abs(bounds[property]-next[property])<=1,`${width}: Canvas ${property} changed from ${bounds[property]} to ${next[property]}`);
    assert(await canvas.evaluate((element,original)=>element===original,instance),'Keep the illustrated canvas mounted');
   };
-  await phone.getByRole('button',{name:'Pet Expo',exact:true}).click();
+  await phone.getByRole('button',{name:'Pet Expo',exact:true}).tap();
   await phone.locator('[data-first-tip="pet"]').waitFor();
+  await phone.getByRole('button',{name:'Pet Expo',exact:true}).waitFor();
   await stable();
   const geometry=await phone.evaluate(()=>{
    const slot=document.querySelector('.stage-note-slot');
@@ -38,6 +40,12 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
   await stable();
   await phone.getByRole('button',{name:'Cups Expo now'}).click();
   await phone.getByRole('button',{name:/cup 1/i}).waitFor();
+  if (height === 568) {
+    await phone.getByRole('tab',{name:'Record',exact:true}).tap();
+    await phone.locator('[data-first-tip="record"]').waitFor();
+    assert(await phone.locator('.stage-note-slot').evaluate(slot=>slot.scrollHeight<=slot.clientHeight+1),
+      'All of the short-phone Record tip must be visible');
+  }
   await phone.close();
  }
  await p.getByRole('button',{name:'Pet Expo',exact:true}).click();await tip('pet');await p.waitForTimeout(2100);await p.getByRole('button',{name:'Pet Expo',exact:true}).click();assert.equal(await p.locator('.first-play-tip').count(),0);await p.waitForTimeout(2100);

@@ -96,6 +96,13 @@ if (out) fs.mkdirSync(out, { recursive: true });
         await page.keyboard.press('Enter');
         await page.getByRole('tabpanel',{name:'Care'}).waitFor();
       }
+      if (width >= 1024) {
+        const skip = page.getByRole('link',{name:'Go to care controls'});
+        await skip.focus();
+        await page.keyboard.press('Enter');
+        assert(await page.getByRole('button',{name:'Feed Expo',exact:true}).evaluate(button=>document.activeElement===button),
+          'The desktop care shortcut must reach Feed ahead of Coach and Record');
+      }
       assert.deepEqual(errors, []);
       await page.close();
     }

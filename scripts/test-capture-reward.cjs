@@ -49,7 +49,28 @@ const assert = require('node:assert/strict');
     await capture.waitFor({ state: 'detached' });
     await page.waitForTimeout(3500);
     assert.equal(await association(), rewarded, 'Leaving Coach should discard the pending pairing');
-    console.log('PASS Coach records timely rewards and discards missed or interrupted pairings');
+    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
+    // Four more ordinary pairings reach the five-reward threshold.
+    for (let pairing = 0; pairing <4; pairing++) {
+      await capture.getByRole('button', { name: 'Watch', exact: true }).click();
+      await capture.getByText('Expo sits.', { exact: true }).waitFor();
+      await capture.getByRole('button', { name: 'Say “Sit”', exact: true }).click();
+      await capture.getByRole('button', { name: 'Tiny treat', exact: true }).click();
+      await capture.getByText(/Good catch|learned “Sit”/).waitFor();
+    }
+    assert(await association() >= .8, 'The word must reach the learned threshold through normal play');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
+    await page.getByText('Words Expo knows', { exact: true }).click();
+    const canvas = page.locator('.stage-canvas canvas');
+    await page.getByRole('button', { name: 'Say “Sit” to Expo', exact: true }).click();
+    await page.waitForFunction(() => {
+      const dog = document.querySelector('.stage-canvas canvas');
+      return dog?.dataset.performancePose === 'sit' && dog.dataset.performanceDone === 'true';
+    });
+    await page.waitForFunction(() => document.querySelector('.stage-canvas canvas')?.dataset.performancePose === 'none');
+    assert.equal(await canvas.getAttribute('data-performance-pose'), 'none', 'The dog returns to idle on its own');
+    console.log('PASS Coach timing, interrupt recovery, and a learned Sit performed after reload');
   } finally {
     await browser.close();
   }
