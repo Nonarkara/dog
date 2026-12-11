@@ -51,12 +51,15 @@ const assert = require('node:assert/strict');
     const pet = page.getByRole('button',{name:'Pet Expo',exact:true});
     await pet.click({trial:true});
     await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+250)));
+    const affection = async()=>JSON.parse((await data()).dogBoxes).find(dog=>dog.id==='you-expo-2021')?.pet;
     await pet.dispatchEvent('click');
-    await page.clock.runFor(220);
-    assert.equal((await data()).artPose,'pet','The first stroke must reach Expo');
+    await page.clock.runFor(240);
+    assert.equal(await affection(),true,'The first stroke must show affection over Expo');
     await pet.dispatchEvent('click');
     await page.clock.runFor(1000);
-    assert.equal((await data()).artPose,'pet','Repeat strokes preserve the original affection hold');
+    assert.equal(await affection(),true,'Repeat strokes preserve the original affection hold');
+    await page.clock.runFor(1350);
+    assert.equal(await affection(),false,'The affection indication expires naturally');
     console.log(`PASS Watch yields to direct steering (${delta.toFixed(1)} units), stays open, and repeat petting holds`);
   } finally {
     await browser.close();
