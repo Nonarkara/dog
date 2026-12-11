@@ -27,9 +27,9 @@ function checkZoomies(name,samples){
     const gap=Math.abs(turn.frame-side);
     crossings.push({from:a.frame,to:b.frame,offset:Math.min(gap,32-gap)});
   }
-  assert(crossings.length>=4,name+' must enter and exit both turns');
-  assert(largestStep<.055,name+' jumped '+largestStep.toFixed(3)+' across the floor');
   assert(crossings.every(c=>c.offset<=3),name+' reversed facing at '+JSON.stringify(crossings));
+  assert(largestStep<.055,name+' jumped '+largestStep.toFixed(3)+' across the floor');
+  assert(crossings.length>=4,name+' must enter and exit both turns: '+JSON.stringify(crossings));
   return {travel,largestStep,crossings};
 }
 
@@ -39,7 +39,7 @@ function checkZoomies(name,samples){
     const p=await b.newPage({viewport:{width:390,height:844}});
     const errors=[],walls=[],motion={};
     p.on('pageerror',e=>errors.push(e.message));
-    await p.clock.setFixedTime(new Date(2026,10,3,12));
+    await p.clock.install({time:new Date(2026,10,3,12)});
     await p.goto(base+'/?mode=play');
     // Palette AA contrast is checked in src/domain/selftest.ts.
     for(const name of ['Expo','Mali','Oreo','Paolo','Hachiku']){
@@ -52,16 +52,26 @@ function checkZoomies(name,samples){
       assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),844);
       await p.screenshot({path:out+'/'+name+'.png'});
       await openToys(p);
-      await p.getByRole('button',{name:'Zoomies',exact:true}).click();
-      // Sample in the page so the test runner cannot skip the handoff frame.
-      const samples=await p.evaluate(async()=>{
-        const c=document.querySelector('.region-stage canvas'),start=performance.now(),rows=[];
-        while(performance.now()-start<3550){
-          const t=await new Promise(requestAnimationFrame),d=c.dataset;
-          if(d.trick==='zoomies')rows.push({t,frame:+d.motionFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
-        }
-        return rows;
+      // Tick the actual renderer through every transition, independently of
+      // dropped monitor frames on a loaded test machine.
+      const zoomies=p.getByRole('button',{name:'Zoomies',exact:true});
+      await zoomies.click({trial:true});
+      await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+250)));
+      await zoomies.dispatchEvent('click');
+      await p.evaluate(()=>{
+        const canvas=document.querySelector('.region-stage canvas');
+        const start=performance.now();
+        window.zoomiesFrames=[];
+        const sample=t=>{
+          const d=canvas.dataset;
+          if(d.trick==='zoomies')window.zoomiesFrames.push({t,frame:+d.motionFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
+          if(t-start<3600)requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
       });
+      await p.clock.runFor(3700);
+      const samples=await p.evaluate(()=>window.zoomiesFrames);
+      await p.clock.resume();
       motion[name]={...checkZoomies(name,samples),samples};
     }
     assert.equal(new Set(walls).size,5,'Each companion owns a visibly different home wall');
