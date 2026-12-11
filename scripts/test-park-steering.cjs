@@ -1,11 +1,64 @@
-// Direct steering interrupts an actual chase; Watch, zoom and affection stay available.
-const{chromium}=require('playwright'),assert=require('node:assert/strict');
-(async()=>{const b=await chromium.launch({channel:process.env.DOG_BUNDLED_CHROMIUM?'chromium':'chrome',headless:true});try{
-const p=await b.newPage({viewport:{width:1024,height:768}});await p.clock.setFixedTime(new Date(2026,11,11,12));await p.addInitScript(()=>{Math.random=()=>.1});const url=new URL(process.env.DOG_URL||'http://127.0.0.1:3100');url.searchParams.set('mode','play');await p.goto(url.href);await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>4);await p.getByRole('button',{name:'Open Commons park',exact:true}).click();await p.waitForFunction(()=>document.querySelector('.park-world canvas')?.dataset.motionReady==='true'&&+document.querySelector('.park-world canvas').dataset.visibleDogs>=4);await p.getByRole('button',{name:'Find my dog',exact:true}).click();await p.getByRole('button',{name:'Play chase with Expo',exact:true}).click();await p.getByRole('button',{name:'Watch the park full screen',exact:true}).click();await p.getByRole('button',{name:'Stop watching',exact:true}).waitFor();await p.waitForTimeout(650);
-const data=()=>p.locator('.park-world canvas').evaluate(c=>({...c.dataset}));const before=await data(),key=Math.cos(+before.heading)<0?'d':'a',dir=key==='d'?1:-1;
-await p.keyboard.down(key);try{await p.waitForTimeout(1600)}finally{await p.keyboard.up(key)}const after=await data(),delta=(+after.dogWorldX-before.dogWorldX)*dir;console.log({key,delta,before:{x:before.dogWorldX,h:before.heading,speed:before.speed},after:{x:after.dogWorldX,h:after.heading,speed:after.speed}});assert(delta>20,'Manual opposite-direction input must override an active Watch chase');assert(await p.getByRole('button',{name:'Stop watching',exact:true}).isVisible(),'Steering preserves Watch');const canvas=p.locator('.park-world canvas');
-const petOwn=async()=>{const d=await data(),box=await canvas.boundingBox();await p.mouse.click(box.x+Number(d.dogX),box.y+Number(d.dogY));};
-await petOwn();await p.waitForTimeout(220);await petOwn();await p.waitForTimeout(1000);
-assert.equal((await data()).artPose,'pet','Repeat strokes retain the original affection hold instead of shortening it');
-await p.getByRole('button',{name:'Stop watching',exact:true}).click();console.log('PASS Watch chase yields to direct steering while Watch and camera remain available');
-}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+// Direct steering interrupts an actual chase; Watch and affection stay available.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const browser = await chromium.launch({
+    channel: process.env.DOG_BUNDLED_CHROMIUM ? 'chromium' : 'chrome',
+    headless: true,
+  });
+  try {
+    const page = await browser.newPage({viewport:{width:1024,height:768}});
+    await page.clock.install({time:new Date(2026,11,11,12)});
+    await page.addInitScript(()=>{Math.random=()=>.1;});
+    const url = new URL(process.env.DOG_URL || 'http://127.0.0.1:3100');
+    url.searchParams.set('mode','play');
+    await page.goto(url.href);
+    await page.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>4);
+    await page.getByRole('button',{name:'Open Commons park',exact:true}).click();
+    await page.waitForFunction(()=>{
+      const canvas = document.querySelector('.park-world canvas');
+      return canvas?.dataset.motionReady==='true' && Number(canvas.dataset.visibleDogs)>=4;
+    });
+    const findDog = page.getByRole('button',{name:'Find my dog',exact:true});
+    await findDog.click();
+    await page.getByRole('button',{name:'Play chase with Expo',exact:true}).click();
+    await page.getByRole('button',{name:'Watch the park full screen',exact:true}).click();
+    const stopWatching = page.getByRole('button',{name:'Stop watching',exact:true});
+    await stopWatching.waitFor();
+    await page.waitForFunction(()=>Number(document.querySelector('.park-world canvas')?.dataset.speed)>58);
+
+    const canvas = page.locator('.park-world canvas');
+    const data = ()=>canvas.evaluate(c=>({...c.dataset}));
+    const before = await data();
+    const key = Math.cos(Number(before.heading))<0?'d':'a';
+    const direction = key==='d'?1:-1;
+    await page.keyboard.down(key);
+    try {
+      await page.waitForTimeout(1600);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    const after = await data();
+    const delta = (Number(after.dogWorldX)-Number(before.dogWorldX))*direction;
+    assert(delta>20,`Direct steering moved only ${delta.toFixed(1)} units in the requested direction`);
+    assert(await stopWatching.isVisible(),'Steering preserves Watch');
+    await stopWatching.click();
+
+    // The selected dog control uses the same pet action. Its target stays
+    // fixed while the dog and camera can move between browser frames.
+    await findDog.click();
+    const pet = page.getByRole('button',{name:'Pet Expo',exact:true});
+    await pet.click({trial:true});
+    await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+250)));
+    await pet.dispatchEvent('click');
+    await page.clock.runFor(220);
+    assert.equal((await data()).artPose,'pet','The first stroke must reach Expo');
+    await pet.dispatchEvent('click');
+    await page.clock.runFor(1000);
+    assert.equal((await data()).artPose,'pet','Repeat strokes preserve the original affection hold');
+    console.log(`PASS Watch yields to direct steering (${delta.toFixed(1)} units), stays open, and repeat petting holds`);
+  } finally {
+    await browser.close();
+  }
+})().catch(error=>{console.error(error);process.exit(1);});

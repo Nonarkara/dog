@@ -9,7 +9,12 @@ concurrency:
   group: companion-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  domain-auth-build:
+  companion:
+    name: Companion checks (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, spatial, rendered]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -21,33 +26,47 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run test:domain
-      - run: npm run test:care
-      - run: npm run test:auth
-      - run: npm run test:push
-      - run: npm run test:room
+      - if: matrix.suite == 'game'
+        run: npx tsc --noEmit
+      - if: matrix.suite == 'game'
+        run: npm run test:domain
+      - if: matrix.suite == 'game'
+        run: npm run test:care
+      - if: matrix.suite == 'game'
+        run: npm run test:auth
+      - if: matrix.suite == 'game'
+        run: npm run test:push
+      - if: matrix.suite == 'game'
+        run: npm run test:room
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Design law (slop scan, house law, receipts only shrink, law files)
+        if: matrix.suite == 'spatial'
         run: npm run check
         env:
           DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
       - name: Design review trailer (builder is not auditor; warns until 23 Dec 2026, then fails)
+        if: matrix.suite == 'spatial'
         run: node scripts/test-review-trailer.mjs
         env:
           DOG_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'origin/main' }}
       - name: Spatial gate (three entry routes, every breakpoint)
+        if: matrix.suite == 'spatial'
         run: npm run gate
       - name: Rendered law (every surface, five widths, stress passes)
+        if: matrix.suite == 'rendered'
         run: npm run test:law
         env:
           DOG_BUNDLED_CHROMIUM: '1'
-      - run: command -v pdftotext || sudo apt-get install -y poppler-utils
-      - run: npm run test:release-smoke
+      - if: matrix.suite == 'game'
+        run: command -v pdftotext || sudo apt-get install -y poppler-utils
+      - if: matrix.suite == 'game'
+        run: npm run test:release-smoke
         env:
           DOG_BUNDLED_CHROMIUM: '1'
-      - run: npm run build:portal
-      - run: npm run test:portal
+      - if: matrix.suite == 'game'
+        run: npm run build:portal
+      - if: matrix.suite == 'game'
+        run: npm run test:portal
         env:
           DOG_BUNDLED_CHROMIUM: '1'
