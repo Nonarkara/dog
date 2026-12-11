@@ -167,8 +167,9 @@ export function IllustratedPark(props:Props){
    b.mode='flee';b.partner=a.id;b.until=a.until;b.bowUntil=0;b.sniffUntil=0;b.petUntil=0;[b.tx,b.ty]=farPoint(b,a);b.heading=Math.atan2(b.ty-b.y,b.tx-b.x);
    a.tx=b.tx;a.ty=b.ty;a.heading=Math.atan2(b.y-a.y,b.x-a.x);
    latest.current.onDogPlay?.({kind:'chase',a:a.name,b:b.name});};
-  let focus=props.focusId&&actors.has(props.focusId)?props.focusId:ownId,propFocus=props.focusId,cx=0,cy=35*unit,zoom=props.zoom,lastPet=-Infinity,lastSocial=-Infinity,lastMoment=new Map<string,number>();
+  let focus=props.focusId&&actors.has(props.focusId)?props.focusId:ownId,propFocus=props.focusId,cx=0,cy=35*unit,zoom=props.zoom,lastPet=-Infinity,lastSocial=-Infinity,lastMoment=new Map<string,number>(),manualSteering=false;
   const pet=(id:string)=>{const a=actors.get(id);if(!a)return;focus=id;latest.current.onSelect(id);if(a.own&&!latest.current.petState?.away&&(latest.current.petState?.sleep.asleep||latest.current.petState?.sick))return;
+   if(a.own)endGreeting(false);
    const now=performance.now();a.tx=a.x;a.ty=a.y;a.speed=0;if(now-a.lastPet<(a.own?2300:700)){a.petUntil=Math.max(a.petUntil,now+600);return;}a.lastPet=lastPet=now;a.petUntil=now+2200;sound.happyYip();if(a.own)latest.current.onPet();if(a.remote)latest.current.onPetRemote?.(id);};
   latest.current.onReady({spawnNeighbor,removeNeighbor,pet,steer,cheer,play});
   let width=1,height=1;
@@ -197,8 +198,15 @@ export function IllustratedPark(props:Props){
   const move=(e:PointerEvent)=>{if(!pointers.has(e.pointerId))return;const prior=pointers.get(e.pointerId)!;pointers.set(e.pointerId,{...prior,x:e.clientX,y:e.clientY,moved:prior.moved||Math.hypot(e.clientX-prior.startX,e.clientY-prior.startY)>=15});if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)latest.current.onZoom(zoom*d/pinch);pinch=d;}else if(!pinching&&strokeId&&hit(point(e))?.id===strokeId)pet(strokeId);};
   const up=(e:PointerEvent)=>{if(!pointers.has(e.pointerId))return;const start=pointers.get(e.pointerId)!;pointers.delete(e.pointerId);if(!pinching&&!strokeId&&!start.moved&&Math.hypot(e.clientX-start.startX,e.clientY-start.startY)<15){const own=actors.get(ownId)!;if(!latest.current.petState?.sleep.asleep&&!latest.current.petState?.sick){const p=point(e);endGreeting();own.tx=Math.max(-420*unit,Math.min(420*unit,p.x));own.ty=Math.max(-280*unit,Math.min(400*unit,p.y));const px=(own.tx/unit+275)/180,py=(own.ty/unit-90)/115,d=Math.hypot(px,py);if(d<1){own.tx=(-275+px/Math.max(d,.001)*180)*unit;own.ty=(90+py/Math.max(d,.001)*115)*unit;}focus=ownId;latest.current.onSelect(ownId);}}pinch=0;};
   const wheel=(e:WheelEvent)=>{e.preventDefault();latest.current.onZoom(zoom*Math.exp(-e.deltaY*.001));};
-  // A greeting holds your dog still for a moment, but steering is always yours: any move input ends it at once.
-  const endGreeting=()=>{const o=actors.get(ownId);if(o&&!latest.current.ambient){o.sniffUntil=0;o.bowUntil=0;if(o.mode==='chase'){const pr=o.partner?actors.get(o.partner):null;settle(o,performance.now());if(pr&&pr.partner===o.id)settle(pr,performance.now());}}};
+  // Direct care and steering take the dog back from Watch's autonomous acts.
+  // Keep the pack and camera watching; resume his own choices only on arrival.
+  const endGreeting=(clearPet=true)=>{
+   const o=actors.get(ownId);if(!o)return;
+   manualSteering=true;o.sniffUntil=0;o.bowUntil=0;if(clearPet)o.petUntil=0;
+   const now=performance.now();
+   if(o.mode!=='wander')settle(o,now);
+   for(const pr of actors.values())if(pr.partner===o.id)settle(pr,now);
+  };
   const keys=new Set<string>(),typing=(t:EventTarget|null)=>t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||(t instanceof HTMLElement&&t.isContentEditable);
   const keydown=(e:KeyboardEvent)=>{if(typing(e.target)||e.ctrlKey||e.metaKey)return;const key=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();keys.add(key);focus=ownId;endGreeting();}};const stopKeyboard=(coast=false)=>{const own=actors.get(ownId);if(!own)return;const tail=coast&&own.speed>1?8*unit:0;own.tx=own.x+Math.cos(own.heading)*tail;own.ty=own.y+Math.sin(own.heading)*tail;if(!coast)own.speed=0;};
   const keyup=(e:KeyboardEvent)=>{const held=keys.delete(e.key.toLowerCase());if(held&&!keys.size)stopKeyboard(true);};const blur=()=>{if(keys.size)stopKeyboard();keys.clear();};
@@ -217,7 +225,7 @@ export function IllustratedPark(props:Props){
   const clampX=(x:number)=>Math.max(-roamX*unit,Math.min(roamX*unit,x)),clampY=(y:number)=>Math.max(roamTop*unit,Math.min(roamBottom*unit,y));
   const pick=<T,>(list:T[])=>list[Math.floor(Math.random()*list.length)];
   const hungry=()=>(latest.current.petState?.needs.hunger??100)<35;
-  const ownFree=()=>!!latest.current.ambient&&!latest.current.petState?.away&&!latest.current.petState?.sleep.asleep&&!latest.current.petState?.sick&&!hungry();
+  const ownFree=()=>!!latest.current.ambient&&!manualSteering&&!latest.current.petState?.away&&!latest.current.petState?.sleep.asleep&&!latest.current.petState?.sick&&!hungry();
   // Your own dog can be GREETED while it stands idle, awake and fed (not steered, not asleep, not sick, not away).
   // It is never dragged off by a greeting, so petting and steering stay yours.
   const ownAvailable=()=>{const o=actors.get(ownId),s=latest.current.petState;return !!o&&!!o.raster&&!!s&&!s.away&&!s.sleep.asleep&&!s.sick&&!hungry()&&o.mode==='wander'&&o.speed<2&&Math.hypot(o.tx-o.x,o.ty-o.y)<6&&!keys.size&&!pointers.size;};
@@ -324,7 +332,7 @@ export function IllustratedPark(props:Props){
    for(const a of actors.values()){
     if(!reduced.matches&&!a.remote&&(!a.own||ownFree()||a.mode==='chase'))behave(a,now);
     else if(a.own&&a.mode!=='wander')settle(a,now);
-    if(a.own&&p.ambient&&hungry()&&!resting){a.tx=a.x;a.ty=a.y;}
+    if(a.own&&p.ambient&&!manualSteering&&hungry()&&!resting){a.tx=a.x;a.ty=a.y;}
     const distance=Math.hypot(a.tx-a.x,a.ty-a.y),moving=distance>2&&(a.own||!reduced.matches)&&!(a.own&&resting)&&now>a.petUntil&&now>a.sniffUntil&&now>a.bowUntil&&!still(a.mode);
     const desiredHeading=moving?Math.atan2(a.ty-a.y,a.tx-a.x):a.heading;
     const error=Math.atan2(Math.sin(desiredHeading-a.heading),Math.cos(desiredHeading-a.heading));
@@ -333,15 +341,15 @@ export function IllustratedPark(props:Props){
     // Leave keyboard steering direct. For a destination, shorten the final
     // steps so the body arrives with the feet instead of hitting a hard stop.
     const arrival=dx||dy?1:.28+.72*smooth01(2,32*unit,distance);
-    const wantedSpeed=moving?(playSpeed??(a.own?(p.ambient&&!dx&&!dy?40:distance>100*unit||dx||dy?78:58):30))*unit*Math.min(1.08,PLAY_PERSONALITIES[a.artId]?.pace??1)*Math.max(0,Math.cos(error))*arrival:0;
+    const wantedSpeed=moving?(playSpeed??(a.own?(p.ambient&&!manualSteering&&!dx&&!dy?40:distance>100*unit||dx||dy?78:58):30))*unit*Math.min(1.08,PLAY_PERSONALITIES[a.artId]?.pace??1)*Math.max(0,Math.cos(error))*arrival:0;
     a.speed+=(wantedSpeed-a.speed)*(1-Math.exp(-dt*(moving?7:11)));
     if(!moving&&(now<a.petUntil||now<a.sniffUntil||now<a.bowUntil||still(a.mode)||(a.own&&resting)))a.speed=0;
     const step=moving?Math.min(distance,a.speed*depthScale(a.y/unit)*dt):0;let traveled=0;
-    if(step>.001){const oldX=a.x,oldY=a.y;let nx=a.x+Math.cos(a.heading)*step,ny=a.y+Math.sin(a.heading)*step;const px=(nx/unit+275)/180,py=(ny/unit-90)/115,d=Math.hypot(px,py);if(d<1){nx=(-275+px/Math.max(d,.001)*180)*unit;ny=(90+py/Math.max(d,.001)*115)*unit;}a.x=nx;a.y=ny;traveled=Math.hypot(a.x-oldX,a.y-oldY);a.stride+=traveled/a.strideSize;if(traveled<.01){a.tx=a.x;a.ty=a.y;a.speed=0;}a.hasWalked=true;if(a.own&&!p.ambient&&a.mode==='wander'&&traveled>.01)p.onWalk?.(traveled/unit/depthScale(oldY/unit),dt);}
+    if(step>.001){const oldX=a.x,oldY=a.y;let nx=a.x+Math.cos(a.heading)*step,ny=a.y+Math.sin(a.heading)*step;const px=(nx/unit+275)/180,py=(ny/unit-90)/115,d=Math.hypot(px,py);if(d<1){nx=(-275+px/Math.max(d,.001)*180)*unit;ny=(90+py/Math.max(d,.001)*115)*unit;}a.x=nx;a.y=ny;traveled=Math.hypot(a.x-oldX,a.y-oldY);a.stride+=traveled/a.strideSize;if(traveled<.01){a.tx=a.x;a.ty=a.y;a.speed=0;}a.hasWalked=true;if(a.own&&(!p.ambient||manualSteering)&&a.mode==='wander'&&traveled>.01)p.onWalk?.(traveled/unit/depthScale(oldY/unit),dt);}
     else if(a.blend>.01){const nearest=Math.round(a.stride*2)/2;a.stride+=(nearest-a.stride)*Math.min(1,dt*10);}
     a.blend+=((traveled>.01?1:0)-a.blend)*(1-Math.exp(-dt*10));
     const view=viewFor(a.heading);if(step>.01)a.facing=view.facing;
-    const pose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':now<a.petUntil&&a.motionFile?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&hungry()?'sit':'stand';applyPose(a,pose);
+    const pose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':now<a.petUntil&&a.motionFile?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&!manualSteering&&hungry()?'sit':'stand';applyPose(a,pose);
     // Puppies and far dogs draw smaller; hit() gives any dog under 120px a 120px touch box.
     const growth=a.own&&p.petState?growthStage(p.petState):{scale:.62+.38*a.grown,progress:a.grown};
     // One-point perspective (parkDepth.ts): the same ground line that sizes the trees and props.
@@ -415,6 +423,7 @@ export function IllustratedPark(props:Props){
    // LIVE: tell friends' screens what your dog decided, not where every frame
    // is. A new message only when the goal moves 20 units or the activity
    // changes, at most every 0.7 s.
+   if(manualSteering&&!keys.size&&!pointers.size&&now>=own.petUntil&&Math.hypot(own.tx-own.x,own.ty-own.y)<=2&&own.speed<2)manualSteering=false;
    if(p.onIntent){const asleep=!!p.petState?.sleep.asleep,h=hungry(),key=`${Math.round(own.tx/unit/20)}|${Math.round(own.ty/unit/20)}|${own.mode}|${h}|${asleep}`;
     if(key!==lastIntentKey&&now-lastIntentAt>700){lastIntentKey=key;lastIntentAt=now;p.onIntent({x:own.tx/unit,y:own.ty/unit,mode:own.mode,hungry:h,asleep});}}
    const target=actors.get(focus)||own;
