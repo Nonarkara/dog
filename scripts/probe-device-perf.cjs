@@ -129,7 +129,7 @@ async function trackBytes(page) {
     const tHome = Date.now();
     await page.goto(base + '/?mode=play');
     await page.waitForFunction(() => +document.querySelector('.region-stage canvas')?.dataset.frames > 5, null, { timeout: 60000 });
-    report.home = { timeToFrames: Date.now() - tHome, bytesThroughHome: bytes(), bytesNote: 'CDP encodedDataLength sum; localhost preview undercounts vs live origin', pacing10s: stats(await pace(page, 10)) };
+    report.home = { timeToFrames: Date.now() - tHome, bytesThroughHome: bytes(), bytesNote: 'CDP encodedDataLength sum; localhost preview undercounts vs live origin', pacing20s: stats(await pace(page, 20)) };
     report.fixture = 'Date frozen at noon via page.clock (dog awake); performance.now/rAF real-time';
 
     const tPark = Date.now();
@@ -172,12 +172,14 @@ async function trackBytes(page) {
 
     // Touch latency: pet guard on the own dog is 2.3 s between accepted pets.
     const taps = [], tapAttempts = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 30; i++) {
       const tap = await petOnce(page);
       taps.push(tap.ms); tapAttempts.push(tap.attempts);
       await sleep(2400);
     }
-    report.touch = { via: 'mouse tap on dog torso (box y - h/2) to dataset.lastPet/body-pet advance, node-polled every 100 ms (poll granularity included)', ...stats(taps), values: taps, attempts: tapAttempts };
+    // First tap is the cold touch (pose raster/loader warm-up); the pilot
+    // target's p95 is over the warm taps, with cold reported separately.
+    report.touch = { via: 'mouse tap on dog torso (box y - h/2) to dataset.lastPet/body-pet advance, node-polled every 100 ms (poll granularity included)', coldFirstMs: taps[0], ...stats(taps.slice(1)), values: taps, attempts: tapAttempts };
     report.pacingPark20s = stats(await pace(page, 20));
 
     // ---- Warm: reload same context, park again, first pet.

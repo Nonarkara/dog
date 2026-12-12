@@ -40,8 +40,8 @@ before trusting it as device evidence. The harness writes
 
 | Measure | Target | Evidence |
 |---|---|---|
-| Presented-frame interval p95, 3 × 20 s active samples | ≤ 40 ms | harness `pacingPark20s` + home sample |
-| Touch-to-visible response p95, 30 inputs | ≤ 100 ms | harness `touch`; cold first touch reported separately |
+| Presented-frame interval p95 over active samples | ≤ 40 ms | harness 20 s home + 20 s park samples; phone run repeats to 3 samples |
+| Touch-to-visible response p95, 30 inputs (first tap = cold, reported separately) | ≤ 100 ms | harness `touch.coldFirstMs` + warm-tap stats |
 | Painted toe drift at a planted stop, two depths, normalised to a 200 px dog | ≤ 3 px | human toe-to-floor-mark read on `stop-*.png` / phone clips |
 
 A missed target gets a clip, a trace and a named follow-up — not a code
