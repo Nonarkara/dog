@@ -1,0 +1,3 @@
+# Owner approval is the independent-review gate for design changes
+# (scripts/test-review-trailer.mjs; builder is never auditor).
+* @Nonarkara

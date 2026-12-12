@@ -33,10 +33,17 @@ export async function handlePush(request: Request, env: PushEnv, url: URL): Prom
   if (url.pathname !== '/api/push') return null;
   if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
   // ponytail: per-isolate rate limit; a KV/DO counter if abuse ever spreads across isolates.
+  // At the 10k-IP cap, expired windows are pruned and new IPs fail closed (429)
+  // rather than clearing the map, which used to reset every limited IP at once.
   const ip = request.headers.get('cf-connecting-ip') ?? '';
   const w = hits.get(ip), t = Date.now();
-  if (!w || t - w.start > 60_000) hits.set(ip, { start: t, n: 1 }); else if (++w.n > 20) return json({ error: 'Slow down' }, 429);
-  if (hits.size > 10_000) hits.clear();
+  if (!w || t - w.start > 60_000) {
+    if (!w && hits.size >= 10_000) {
+      for (const [key, entry] of hits) if (t - entry.start > 60_000) hits.delete(key);
+      if (hits.size >= 10_000) return json({ error: 'Slow down' }, 429);
+    }
+    hits.set(ip, { start: t, n: 1 });
+  } else if (++w.n > 20) return json({ error: 'Slow down' }, 429);
   const input = await readJsonObject(request, 2048);
   if ('status' in input) return json({ error: input.status === 413 ? 'Too large' : 'Not a push subscription' }, input.status);
   const body = input.value;

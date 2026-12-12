@@ -27,7 +27,9 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "test:house": "node scripts/test-house-law.mjs",
     "test:law": "node scripts/law/surface-audit.cjs --dir dist",
-    "test:law:live": "node scripts/law/surface-audit.cjs --base https://dog.nonarkara.org"
+    "test:law:live": "node scripts/law/surface-audit.cjs --base https://dog.nonarkara.org",
+    "test:security": "esbuild scripts/test-security-headers.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/security-tests.mjs --log-level=error && node node_modules/.cache/security-tests.mjs",
+    "probe:device": "node scripts/probe-device-perf.cjs"
   },
   "dependencies": {
     "@clerk/backend": "3.26.5",

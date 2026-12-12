@@ -27,3 +27,12 @@ Motion: immediate response to care, short completion, joint in-betweens across
 available authored frames; stop on interruption or hidden page. Reduced-motion
 preference suppresses optional micro-motion. Ambient dog behavior is deliberate
 product behavior requested by the owner, not decorative UI autoplay.
+
+## Reading measure
+
+Entry and reading prose caps at 62ch. The coach guide and record source notes
+sit in the 455px instrument column at 11–13px (F7): reference text read in
+short bursts beside the dog, not long-form prose, and the column width is the
+cockpit grid's, not a prose choice. Named exception to the long-lines pattern
+for those instrument surfaces only; narrowing them to 65ch would strand the
+column inside its own workspace.

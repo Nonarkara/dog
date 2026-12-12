@@ -3,6 +3,7 @@ import { validRoom } from '../src/domain/parkProtocol';
 import { handleAccounts, type AccountEnv } from './accounts';
 import { handlePush, sendDuePushes, type PushEnv } from './push';
 import { handleCare, purgeOldVisits, type CareEnv } from './care';
+import { secureResponse } from './security';
 export { ParkRoom } from './parkRoom';
 
 interface DurableObjectNamespace {
@@ -20,50 +21,51 @@ interface Env extends AccountEnv, Omit<PushEnv,'DB'>, CareEnv {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const reply = (response: Response) => secureResponse(response, url);
 
     if (url.pathname === "/api/health") {
-      return new Response(JSON.stringify({ status: "ok", service: "dog-os", version: "1.0.0" }), {
+      return reply(new Response(JSON.stringify({ status: "ok", service: "dog-os", version: "1.0.0" }), {
         headers: { "Content-Type": "application/json" },
-      });
+      }));
     }
 
     // His calls, when the app is closed.
     const push = await handlePush(request, env as unknown as PushEnv, url);
-    if (push) return push;
+    if (push) return reply(push);
 
     // Sign-in, cloud-saved dogs, export, delete.
     const account = await handleAccounts(request, env, url);
-    if (account) return account;
+    if (account) return reply(account);
 
     // The care ledger: park visits, and the keeper's summary.
     const care = await handleCare(request, env as CareEnv, url);
-    if (care) return care;
+    if (care) return reply(care);
 
     // A live park room: one Durable Object per invite link.
     const live = url.pathname.match(/^\/api\/park\/([^/]+)$/);
     if (live) {
       // Room codes are already URL-safe. Reject encoded input before routing.
       const room = live[1];
-      if (!validRoom(room)) return new Response('Unknown park', { status: 404 });
-      return env.PARK_ROOM.get(env.PARK_ROOM.idFromName(room)).fetch(request);
+      if (!validRoom(room)) return reply(new Response('Unknown park', { status: 404 }));
+      return reply(await env.PARK_ROOM.get(env.PARK_ROOM.idFromName(room)).fetch(request));
     }
 
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-      return Response.json({ error: 'Unknown API route' }, {
+      return reply(Response.json({ error: 'Unknown API route' }, {
         status: 404,
         headers: { 'Cache-Control': 'no-store' },
-      });
+      }));
     }
 
     // Try serving asset directly
     const assetResponse = await env.ASSETS.fetch(request);
     if (assetResponse.status !== 404) {
-      return assetResponse;
+      return reply(assetResponse);
     }
 
     // SPA fallback to index.html
     const indexRequest = new Request(new URL("/", request.url).toString(), request);
-    return env.ASSETS.fetch(indexRequest);
+    return reply(await env.ASSETS.fetch(indexRequest));
   },
 
   async scheduled(_event: unknown, env: Env): Promise<void> {
