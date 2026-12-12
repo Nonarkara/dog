@@ -17,7 +17,7 @@ for _ in $(seq 1 30); do
 done
 curl -sf "http://localhost:$PORT/api/health" | grep -q '"status":"ok"' || { echo "worker-boot: health failed"; tail -20 "$LOG"; exit 1; }
 curl -sI "http://localhost:$PORT/api/health" | grep -qi '^Strict-Transport-Security:' || { echo "worker-boot: health missing HSTS"; exit 1; }
-curl -sI "http://localhost:$PORT/" | grep -qi '^Content-Security-Policy-Report-Only:' || { echo "worker-boot: document missing CSP report-only (run_worker_first?)"; exit 1; }
+curl -sI "http://localhost:$PORT/" | grep -qi '^Content-Security-Policy:' || { echo "worker-boot: document missing enforcing CSP (run_worker_first?)"; exit 1; }
 curl -sI "http://localhost:$PORT/" | grep -qi '^X-Content-Type-Options: nosniff' || { echo "worker-boot: document missing nosniff"; exit 1; }
 curl -sf "http://localhost:$PORT/api/health" > /dev/null
 echo "worker-boot: PASS (workerd starts, health+document headers present)"
