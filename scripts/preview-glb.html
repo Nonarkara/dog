@@ -18,7 +18,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 
 const params = new URLSearchParams(location.search);
-const url = params.get('model') || '/expo/expo.glb';
+// The 3D source assets live in design/source/expo-3d/ (not shipped in public/);
+// serve one explicitly, e.g. ?model=/design/source/expo-3d/expo.glb in dev.
+const url = params.get('model') || '/design/source/expo-3d/expo.glb';
 const spin = params.get('spin') !== '0';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
