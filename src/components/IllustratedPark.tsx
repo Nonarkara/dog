@@ -1,4 +1,4 @@
-import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,atlasDrawing,poseFace,gaitFit} from './poseBridge';
+import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
 import {loadMotionAtlas,readMotionImage} from '../utils/motionAtlas';
 import { publicFile } from '../utils/portal';
 import React,{useEffect,useRef,useState} from 'react';
@@ -105,15 +105,17 @@ export function IllustratedPark(props:Props){
    const loaded=atlasSignal?readMotionImage(url,atlasSignal):new Promise<HTMLImageElement>((resolve,reject)=>{
     const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Dog artwork could not load'));image.src=url;
    });
-   found=loaded.then(image=>{
+   found=loaded.then(async image=>{
     if(disposed)throw new Error('Park closed');
     scratch.width=atlasSignal?MOTION_LAYOUT.columns*48:192;scratch.height=atlasSignal?MOTION_LAYOUT.rows*48:192;
     if(!scratchCtx)throw new Error('Could not read dog artwork');
     scratchCtx.clearRect(0,0,scratch.width,scratch.height);scratchCtx.drawImage(image,0,0,scratch.width,scratch.height);const rgba=scratchCtx.getImageData(0,0,scratch.width,scratch.height).data,pixels=new Uint8ClampedArray(scratch.width*scratch.height);for(let i=0;i<pixels.length;i++)pixels[i]=rgba[i*4+3];let left=0,right=scratch.width-1,top=0,bottom=scratch.height-1;if(!atlasSignal){left=scratch.width;right=0;top=scratch.height;bottom=0;
     for(let y=0;y<scratch.height;y++)for(let x=0;x<scratch.width;x++)if(pixels[y*scratch.width+x]>32){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     }
+    const w=scratch.width,h=scratch.height;
+    const shape=atlasSignal?await prepareParkShape(image,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,atlasSignal):shapeField(image,1,1,128);
     const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;texture.userData.asset=url;
-    return {texture,shape:atlasSignal?shapeField(image,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,64):shapeField(image,1,1,128),pixels,w:scratch.width,h:scratch.height,alphaOnly:true,left:left/scratch.width,right:(right+1)/scratch.width,top:top/scratch.height,bottom:(bottom+1)/scratch.height};
+    return {texture,shape,pixels,w,h,alphaOnly:true,left:left/w,right:(right+1)/w,top:top/h,bottom:(bottom+1)/h};
    });rasters.set(url,found);return found;
   };
   type Actor={id:string;name:string;artId:string;source:string;own:boolean;phase:number;heading:number;speed:number;stride:number;strideSize:number;nextBlink:number;blinkStarted:number;motionFile:MotionArtName|null;motionFrames:Raster[];motionFrame:number;hasWalked:boolean;blend:number;baseRaster:Raster|null;poseRaster:Raster|null;contacts:SVGEllipseElement[];x:number;y:number;homeX:number;homeY:number;tx:number;ty:number;facing:number;until:number;petUntil:number;lastPet:number;sniffUntil:number;pose:ArtPose;poseAt:number;requestedPose:ArtPose;mode:'wander'|'visit'|'chase'|'flee'|'rest'|'sit'|'feed'|'nap'|'walkto';then:'sit'|'feed'|'nap'|null;partner:string|null;remote:boolean;grown:number;remoteAsleep:boolean;remoteHungry:boolean;bowUntil:number;bubble:SVGGElement|null;raster:Raster|null;mesh:THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>;gait:'run'|'walk'|'depth'|'turn';gaitAt:number;bridge:PoseBridge;label:SVGTextElement;shadow:SVGEllipseElement;heart:SVGPathElement;w:number;h:number;onCanopy:string|null;};

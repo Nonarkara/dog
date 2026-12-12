@@ -340,7 +340,12 @@ function IllustratedStage(props: Props & {url:string}) {
     const up=()=>{stroking=false;};
     canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
     const stopHiddenTrick=()=>{
-      if(document.hidden&&fun.current&&['zoomies','come','turn'].includes(fun.current.kind))stopFun();
+      if(!document.hidden)return;
+      stroking=false;
+      const kind=fun.current?.kind;
+      // Away/back represent an ongoing care state. Player gestures end on exit.
+      if(kind&&kind!=='away'&&kind!=='back'){stopFun();boop.current=false;}
+      clearCheer();
     };
     document.addEventListener('visibilitychange',stopHiddenTrick);
     let renders=0,last=0,next=0,lastInterval=0,start=performance.now();
@@ -712,8 +717,8 @@ function IllustratedStage(props: Props & {url:string}) {
       onReact={hit=>runTrick(hit?'wiggle':'tilt',true)}
       onClose={()=>{closeFinding();stopFun();}}
       onComplete={won=>{closeFinding();stopFun();showCheer(won?'Clever nose!':'Good sniffing practice!');latest.current.onMiniGameComplete?.(won,'find-treat');}}/>}
-    {!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
-    {!game&&!finding&&cheer&&<div key={cheer.id} className="dog-cheer" role="status" aria-live="polite"><span>{cheer.text}</span><div aria-hidden="true">{[0,1,2].map(i=><Heart key={i} className="dog-love" style={{animationDelay:`${i*.12}s`,left:`${42+i*7}%`}} size={17} fill="currentColor"/>)}</div></div>}
+    {!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
+    {!game&&!finding&&cheer&&<div key={cheer.id} className="dog-cheer" aria-hidden="true">{[0,1,2].map(i=><Heart key={i} className="dog-love" style={{animationDelay:`${i*.12}s`,left:`${42+i*7}%`}} size={17} fill="currentColor"/>)}</div>}
     {!game&&!finding&&trick?.kind==='highfive'&&highFiveReady&&<button ref={pawTarget} className="paw-target" type="button" aria-label={`Give ${dog.name} a high five`} onClick={highFive}><Hand size={25} aria-hidden="true"/></button>}
     {!game&&!finding&&!cheer&&status&&<div className={`dog-daily-status dog-daily-status--${calling?'call':mood}`} role="status">{status.action?<button type="button" data-tap-through="canvas" disabled={!!props.interactionTrigger} aria-label={`${status.action} ${dog.name}: ${status.text}`} onClick={()=>latest.current.onCare?.(status.action!)}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:mood==='tired'?<button type="button" onClick={()=>latest.current.onBed?.()}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:<span><StatusIcon size={16} aria-hidden="true"/>{status.text}</span>}</div>}
     {toileting&&!asleep&&!props.petState.sick&&<span className="dog-pee-drops" aria-label="Having a wee"><Droplets size={20}/></span>}
@@ -722,9 +727,11 @@ function IllustratedStage(props: Props & {url:string}) {
 
     {Array.from({length:Math.min(3,props.petState.poopCount||0)},(_,i)=><button key={i} className="illustration-mess" style={{left:`${65+i*9}%`}} onClick={()=>latest.current.onClean?.()} aria-label="Clean mess"><svg viewBox="0 0 40 36" width="30" height="28"><path d="M6 32Q-2 23 12 21Q3 12 19 11Q13 5 23 2Q22 11 27 14Q36 16 29 22Q44 26 34 32Z" fill="#786049" stroke="#33291f" strokeWidth="2"/></svg></button>)}
     {Array.from({length:life.peeCount},(_,i)=><button key={`pee-${i}`} type="button" className="illustration-puddle" style={{left:`${58-i*14}%`}} onClick={()=>latest.current.onClean?.()} aria-label="Clean puddle" title="Clean puddle"><svg viewBox="0 0 64 32" width="48" height="28" aria-hidden="true"><path d="M5 20C1 13 12 11 19 12C14 2 37 2 41 11C62 6 67 20 55 25C38 31 12 30 5 20Z" fill="#dfc577" stroke="#9b7a36" strokeWidth="1.5"/><path d="M12 20Q25 24 42 19M35 13l5-1" fill="none" stroke="#fff4c3" strokeWidth="2"/></svg></button>)}
-    {!game&&!finding&&<div className="dog-stage-captions">
-      {!cheer&&!trick&&ambientCaption&&<span className="dog-ambient-caption" aria-live="off">{ambientCaption}</span>}
-      <p className="dog-pet-hint">Stroke to pet</p>
+    {!game&&!finding&&<div className="dog-stage-captions" data-cheering={!!cheer}>
+      {cheer?<span className="dog-cheer-caption" role="status" aria-live="polite">{cheer.text}</span>:<>
+        {!trick&&ambientCaption&&<span className="dog-ambient-caption" aria-live="off">{ambientCaption}</span>}
+        <p className="dog-pet-hint">Stroke to pet</p>
+      </>}
     </div>}
   </div>;
 }

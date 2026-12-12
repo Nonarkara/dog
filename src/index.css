@@ -652,8 +652,8 @@
 /* An icon names itself beside the strip on focus, hover or a held press; the strip stays one icon wide (F8). */
 /* The button stays static, so the caption's right edge is the strip's left edge (never over a second
    column) while top:auto keeps it level with its own button. */
-.cockpit .dog-toys button:is(:focus-visible,:active)::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}
-@media (hover:hover) and (pointer:fine){.cockpit .dog-toys button:hover::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}}
+.cockpit .dog-toys button:not([aria-pressed=true]):is(:focus-visible,:active)::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}
+@media (hover:hover) and (pointer:fine){.cockpit .dog-toys button:not([aria-pressed=true]):hover::after {content:attr(aria-label);position:absolute;right:calc(100% + 6px);padding:2px 6px;white-space:nowrap;font-size:12px;line-height:1.4;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);pointer-events:none;}}
 .dog-cheer {position:absolute;top:-40px;left:8px;right:48px;text-align:center;color:var(--text-main);font-size:12px;font-weight:600;pointer-events:none;z-index:6;}
 .dog-love {position:absolute;top:30px;color:var(--accent);animation:dog-love 1.4s ease-out both;}
 @keyframes dog-love {0%{transform:translateY(8px) scale(.65);opacity:0;}20%{opacity:1;}100%{transform:translateY(-23px) scale(1.05);opacity:0;}}
@@ -1244,7 +1244,8 @@ html {font-synthesis:none;}
 @keyframes delta-rise {0% {opacity:0;transform:translateY(6px);} 12% {opacity:1;transform:none;} 78% {opacity:1;} 100% {opacity:0;transform:translateY(-8px);}}
 /* A one-line note rides the floor strip below the paws, so the stage keeps its size. */
 .stage-note-slot {position:absolute;left:0;right:0;bottom:0;z-index:5;}
-.stage-frame[data-feedback="true"] .dog-stage-captions {visibility:hidden;}
+.stage-frame[data-feedback="true"] .dog-stage-captions:not([data-cheering=true]) {visibility:hidden;}
+.stage-frame:has(.stage-note-slot[data-open=true]:not(.stage-note-slot--return)) .dog-stage-captions[data-cheering=true] {bottom:42px;}
 /* The desktop dog's column has a keyboard exit to its care tools. */
 .care-skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .care-skip:focus{position:absolute;inset:4px auto auto 4px;z-index:6;background:var(--bg-surface);color:var(--text-main);padding:6px 8px;}
@@ -1300,7 +1301,8 @@ html {font-synthesis:none;}
 .home-pick select {min-width:0;max-width:100%;}
 .home-pick>button {white-space:nowrap;min-height:32px;padding:4px 10px;}
 .home-coins {flex-basis:100%;margin:0;font-size:11px;color:var(--text-muted);}
-.dog-cheer>span {background:var(--bg-surface);padding:0 4px;}
+.dog-stage-captions[data-cheering=true] {right:48px;}
+.dog-cheer-caption {background:var(--bg-surface);padding:0 4px;}
 
 /* The small "?": one sentence on hover, focus or tap. Fixed so no panel clips it. */
 @layer base {.help-dot,.think-bubble {border-radius:50%!important;}}

@@ -48,7 +48,7 @@ export function frameFace(dogId:string,name:MotionArtName,index:number):Point|nu
 
 /** Distance to the edge of the drawing, one field per tile: above .5 is inside. Half a tile of reach. */
 const REACH=.25;
-export function shapeField(image:CanvasImageSource,columns=1,rows=1,cell=96):THREE.DataTexture{
+function* shapeTiles(image:CanvasImageSource,columns:number,rows:number,cell:number):Generator<void,THREE.DataTexture>{
  const w=columns*cell,h=rows*cell,c=document.createElement('canvas');c.width=w;c.height=h;
  const g=c.getContext('2d',{willReadFrequently:true})!;g.drawImage(image,0,0,w,h);
  const rgba=g.getImageData(0,0,w,h).data,data=new Uint8Array(w*h),reach=REACH*cell;
@@ -65,8 +65,28 @@ export function shapeField(image:CanvasImageSource,columns=1,rows=1,cell=96):THR
   spread(inside);spread(outside);
   // Image rows run down, texture rows run up.
   for(let y=0;y<cell;y++)for(let x=0;x<cell;x++){const d=inside[y*cell+x]-outside[y*cell+x];data[(h-1-oy-y)*w+ox+x]=Math.max(0,Math.min(255,Math.round(127.5+127.5*d/reach)));}
+  yield;
  }
  const t=new THREE.DataTexture(data,w,h,THREE.RedFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t;
+}
+
+export function shapeField(image:CanvasImageSource,columns=1,rows=1,cell=96):THREE.DataTexture{
+ const tiles=shapeTiles(image,columns,rows,cell);
+ for(let tile=tiles.next();;tile=tiles.next())if(tile.done)return tile.value;
+}
+
+/** Build the park's many distance fields in short bursts between frames and input. */
+export async function prepareParkShape(image:CanvasImageSource,columns:number,rows:number,signal:AbortSignal):Promise<THREE.DataTexture>{
+ const tiles=shapeTiles(image,columns,rows,64);
+ let deadline=performance.now()+4;
+ for(let tile=tiles.next();;tile=tiles.next()){
+  signal.throwIfAborted();
+  if(tile.done)return tile.value;
+  if(performance.now()<deadline)continue;
+  await new Promise<void>(resolve=>setTimeout(resolve,0));
+  signal.throwIfAborted();
+  deadline=performance.now()+4;
+ }
 }
 
 export const bridgeUniforms=()=>({bridge:{value:1},legs:{value:0},fromArt:{value:null as THREE.Texture|null},fromShape:{value:null as THREE.Texture|null},toShape:{value:null as THREE.Texture|null},fromTile:{value:new THREE.Vector4(1,1,0,0)},fromMap:{value:new THREE.Vector4(1,1,0,0)},faces:{value:new THREE.Vector4()}});
