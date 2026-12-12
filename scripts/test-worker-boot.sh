@@ -5,6 +5,8 @@
 set -euo pipefail
 PORT="${DOG_WORKER_PORT:-8799}"
 LOG="${DOG_WORKER_LOG:-/tmp/dog-worker-boot.log}"
+# wrangler dev needs the built assets; CI builds first, local runs may not have.
+[ -f dist/index.html ] || npm run build > /tmp/dog-worker-boot-build.log 2>&1
 npx wrangler dev --port "$PORT" > "$LOG" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
