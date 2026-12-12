@@ -39,6 +39,7 @@ function checkZoomies(name,samples){
     const p=await b.newPage({viewport:{width:390,height:844}});
     const errors=[],walls=[],motion={};
     p.on('pageerror',e=>errors.push(e.message));
+    await p.addInitScript(()=>{Math.random=()=>.22;});
     await p.clock.install({time:new Date(2026,10,3,12)});
     await p.goto(base+'/?mode=play');
     // Palette AA contrast is checked in src/domain/selftest.ts.
@@ -57,6 +58,13 @@ function checkZoomies(name,samples){
       const zoomies=p.getByRole('button',{name:'Zoomies',exact:true});
       await zoomies.click({trial:true});
       await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+2500)));
+      const settled=()=>p.locator('.region-stage canvas').evaluate(({dataset:d})=>
+        d.artPose==='stand'&&d.transition==='0'&&d.trick==='idle'&&Number(d.motionFrame)===-1&&Math.abs(Number(d.facing))>.96
+      );
+      // Start every comparison from a planted stance. A slow cold load may
+      // otherwise let an ambient walk or turn start before the test click.
+      for(let attempt=0;attempt<80&&!(await settled());attempt++)await p.clock.runFor(200);
+      assert(await settled(),name+' must have a planted standing pose before the run');
       await zoomies.dispatchEvent('click');
       await p.evaluate(()=>{
         const canvas=document.querySelector('.region-stage canvas');
