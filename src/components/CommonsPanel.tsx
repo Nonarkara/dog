@@ -302,6 +302,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   ],[myDog.id]);
   const heartRef=useRef<HTMLDivElement>(null);
   const stateRef=useRef(petState);stateRef.current=petState;
+  const walkRef=useRef(onWalk);walkRef.current=onWalk;
   const socialRef=useRef(onSocialize);socialRef.current=onSocialize;
   const [drawer,setDrawer]=useState<'dogs'|'chat'|'live'|null>(null);
   const [zoom,setZoom]=useState(1);
@@ -701,11 +702,14 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
       }
     };
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
       keysPressed[e.key.toLowerCase()] = false;
     };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    const stopKeys=()=>{for(const key in keysPressed)delete keysPressed[key];};
+    const pause=()=>{if(document.hidden)stopKeys();};
+    window.addEventListener('blur',stopKeys);
+    document.addEventListener('visibilitychange',pause);
 
     /* ------------------------------------------------------------- the loop */
 
@@ -713,8 +717,10 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
 
     const animate = () => {
       animFrameId.current = requestAnimationFrame(animate);
-      const delta = clock.getDelta();
-      const elapsed = clock.getElapsedTime();
+      const delta = Math.min(.08,clock.getDelta());
+      if(document.hidden)return;
+      const elapsed = clock.elapsedTime;
+      const beforeX=myDogPos.current.x,beforeZ=myDogPos.current.z;
 
       let manualMove = false;
       const resting=!!stateRef.current?.sleep.asleep||!!stateRef.current?.sick;
@@ -753,6 +759,10 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
 
       myDogPos.current.x = Math.max(-28, Math.min(28, myDogPos.current.x));
       myDogPos.current.z = Math.max(-28, Math.min(28, myDogPos.current.z));
+
+      // A 7-unit/s fallback walk is comparable to a ~70-unit/s garden walk.
+      const distanceWalked=Math.hypot(myDogPos.current.x-beforeX,myDogPos.current.z-beforeZ);
+      if(!resting&&distanceWalked>.0001)walkRef.current?.(distanceWalked*10,delta);
 
       myDogGroup.position.set(myDogPos.current.x, 0, myDogPos.current.z);
       myDogGroup.rotation.y = myDogPos.current.angle;
@@ -834,6 +844,8 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
       resizeObserver.disconnect();
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur',stopKeys);
+      document.removeEventListener('visibilitychange',pause);
       gl.domElement.removeEventListener('click',click);
       gl.domElement.removeEventListener('pointerdown',down);gl.domElement.removeEventListener('pointermove',move);gl.domElement.removeEventListener('pointerup',up);gl.domElement.removeEventListener('pointercancel',up);gl.domElement.removeEventListener('wheel',wheel);
       gl.domElement.removeEventListener('webglcontextlost', handleContextLost);

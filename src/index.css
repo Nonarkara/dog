@@ -1559,3 +1559,16 @@ html {font-synthesis:none;}
 }
 /* The brand link is a real target: label-height text in a 32 px box (dense-control rule). */
 .app-brand a {display:inline-flex;align-items:center;min-height:32px;}
+
+.stage-note-slot.stage-note-slot--return {position:static;height:auto;}
+@media (max-height:600px) and (max-width:800px) {
+  .stage-frame:has(.stage-note-slot--return) {padding-bottom:0;}
+  .region-stage>.panel-body:has(>.growth-caption) .stage-note-slot--return {margin-right:46px;}
+}
+.stage-note-slot .return-recap {display:flex;align-items:center;gap:4px;height:auto;min-height:34px;}
+.stage-note-slot .return-recap :is(.return-greeting,.return-action) {width:auto;min-width:0;height:auto;min-height:30px;padding:2px 5px;}
+.stage-note-slot .return-recap .return-greeting {margin-right:auto;text-align:left;line-height:1.15;overflow-wrap:anywhere;}
+.stage-note-slot .return-recap .return-action {flex:none;border:1px solid var(--border-dim);white-space:nowrap;}
+.return-details {width:min(94vw,380px);padding:12px;overflow:auto;}
+.return-details h2 {padding-right:44px;}
+.return-details p + p {margin-top:.55em;}

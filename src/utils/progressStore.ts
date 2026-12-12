@@ -74,7 +74,7 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
     if(!save.dogs.some(dog=>dog.id===id))throw new Error('This dog is no longer in the saved record.');
     let initial=save.pets[id];
     if(!initial){initial=createPetState(now);const adoption=playMode()==='own'?readAdoption():null;if(adoption)initial={...initial,growth:{adoptedAt:adoption.at,seed:adoption.seed,careDays:[],day:dayKey(now),daySeconds:0}};}
-    // A hidden tab still ticks, but nobody is there (dailyLife.ALONE_PACE). This is the one decay every commit runs.
+    // Background commits use the alone pace. Apply elapsed time once before each mutation.
     const before=decay(initial,now,hiddenPage()?false:undefined),next=update(before);
     save.pets[id]=next;
     const lastKey=care&&next!==before&&!(care==='feed'&&next.needs.hunger<=before.needs.hunger)?({feed:'lastFed',play:'lastPlayed',walk:'lastWalked',groom:'lastGroomed'} as const)[care]:undefined;

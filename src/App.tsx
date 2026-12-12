@@ -15,7 +15,7 @@ import {scheduleCall,clearCall,rememberEndpoint} from './utils/push';
 import {logCare,grantWish,wishFor,revealCharacter,birthday,growthLabel,CHARACTER_TEXT,WISH_TEXT,type WishKind} from './domain/life';
 import {sound} from './utils/proceduralAudio';
 import {CareExtras} from './components/CareExtras';
-import {TOUCH_PREFERENCES,gameState,buyFood,discoverTouch,socialize,completeParkWalk,moveHome,type TouchPart} from './domain/companionGame';
+import {TOUCH_PREFERENCES,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
 import {recordSources} from './utils/recordProvenance';
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { DogProfile } from './types/dog';
@@ -24,12 +24,12 @@ import { dailyLife } from './domain/dailyLife';
 import type { AvatarInteractionTrigger } from './components/DogAvatar3D';
 import {POSE_FOR,type PoseRequest,type AvatarPose,type PerformPose} from './components/trainingMotion';
 import {calmNeed} from './domain/calm';
-import type {StepAct} from './domain/nextStep';
+import {nextStep,STEP_LABEL,type StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
 import { dogTheme, DOG_THEMES } from './data/dogThemes';
 import { DEFAULT_DOGS } from './data/defaultDogs';
-import { ILLUSTRATIONS } from './data/dogIllustrations';
+import { ILLUSTRATIONS, illustrationFor } from './data/dogIllustrations';
 import {
   loadStoredDogs,
   loadActiveDogId,
@@ -155,6 +155,9 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const firstGuide=useFirstPlayTips();
   const [openingPets]=useState(()=>loadStoredPetStates());
   const toldAbsence=useRef(new Set<string>());
+  const hiddenDog=useRef<{id:string;pet:PetState}|null>(null);
+  const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string}|null>(null);
+  const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
   const [activeDogId, setActiveDogId] = useState<string>(() => {const id=loadActiveDogId(householdDefaults()[0].id);return dogs.some(dog=>dog.id===id)?id:dogs[0].id;});
   const [careExtra,setCareExtra]=useState<'food'|'bed'|null>(null);
@@ -198,8 +201,13 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     return()=>{active=false;clearTimeout(timer);service.removeEventListener('controllerchange',warm);};
   },[activeDogId]);
   useEffect(()=>{const url=new URL(location.href);if(liveRoom)url.searchParams.set('park',liveRoom);else url.searchParams.delete('park');if(url.href!==location.href)history.replaceState(history.state,'',url);},[liveRoom]);
-  const outing=useRef({distance:0,seconds:0});
-  useEffect(()=>{outing.current={distance:0,seconds:0};},[activeDogId]);
+  const outing=useRef({id:activeDogId,distance:0,seconds:0});
+  useEffect(()=>{outing.current={id:activeDogId,distance:0,seconds:0};},[activeDogId]);
+  const recordWalk=(distance:number,seconds:number)=>{
+    if(outing.current.id!==activeDogId)outing.current={id:activeDogId,distance:0,seconds:0};
+    outing.current.distance+=distance;
+    outing.current.seconds+=seconds;
+  };
 
   // The dog's inner life — trust, arousal, personality, associations, the
   // observation log and the ledger of behaviours being taught. One state per
@@ -296,17 +304,26 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-label="Close control labels"]')?.focus());
   };
   const regionBeforeChooser=useRef<RegionKey>('care');
-  // Park <-> home. Coming home from a real outing credits the walk.
+  // Detach the trip before the transaction so repeated Home taps cannot credit it twice.
+  const closeOuting=()=>{
+    const trip=outing.current;
+    const id=activeDogId;
+    outing.current={id,distance:0,seconds:0};
+    if(trip.id!==id||trip.distance===0)return;
+    if(trip.seconds<10||trip.distance<120){
+      say('Walk a little farther for a toilet break.');
+      return;
+    }
+    let report:string|null=null;
+    void commitPet(base=>{
+      const result=finishParkOuting(base,Date.now(),trip.seconds,trip.distance);
+      report=result.note;
+      return result.state;
+    },'walk').then(saved=>{if(saved&&report&&activeDogRef.current===id)say(report);});
+  };
   const togglePark=()=>{
     setIsDogMenuOpen(false);setLabelsVisible(false);
-    if(activeRegion==='commons'){
-      const id=activeDogId,trip={...outing.current};outing.current={distance:0,seconds:0};
-      if(trip.seconds>=10&&trip.distance>=120){
-        let report:string|null=null;
-        void commitPet(base=>{const result=finishParkOuting(base,Date.now(),trip.seconds,trip.distance);report=result.note;return result.state;},'walk')
-          .then(saved=>{if(saved&&report&&activeDogRef.current===id)say(report);});
-      }
-    }
+    if(activeRegion==='commons')closeOuting();
     setActiveRegion(activeRegion==='commons'?'care':'commons');
   };
   const closeDogChooser=()=>{setIsDogMenuOpen(false);setActiveRegion(regionBeforeChooser.current);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-controls="dog-switcher"]')?.focus());};
@@ -422,6 +439,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
    */
   useEffect(() => {
     const interval = window.setInterval(() => {
+      if(document.hidden)return;
       void commitPet((prev) => {
         // commitPet has already applied the elapsed time at the right pace (progressStore.mutatePet).
         const drifted = decay(prev);
@@ -547,7 +565,33 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     noteTimer.current = window.setTimeout(() => setNote(null), NOTE_TTL_MS);
   };
 
-  useEffect(()=>{if(toldAbsence.current.has(activeDogId))return;const before=openingPets[activeDogId];if(!before)return;const report=describeAbsence(before,petState);toldAbsence.current.add(activeDogId);if(report)say([welcomeBack(before,petState,currentDog.name),report].filter(Boolean).join(' '));},[activeDogId]);
+  const showReturn=useCallback((before:PetState,current:PetState,id:string,name:string)=>{
+    const summary=describeAbsence(before,current);
+    if(summary)setReturnRecap({id,summary,greeting:welcomeBack(before,current,name)??'Welcome back.'});
+  },[]);
+  useEffect(()=>{
+    if(toldAbsence.current.has(activeDogId))return;
+    toldAbsence.current.add(activeDogId);
+    const before=openingPets[activeDogId];
+    if(before)showReturn(before,loadPetState(activeDogId),activeDogId,currentDog.name);
+  },[activeDogId,currentDog.name,openingPets,showReturn]);
+  useEffect(()=>{
+    const visibility=()=>{
+      if(document.hidden){
+        hiddenDog.current??={id:activeDogId,pet:loadPetState(activeDogId)};
+        return;
+      }
+      const departure=hiddenDog.current;
+      hiddenDog.current=null;
+      if(!departure||departure.id!==activeDogId)return;
+      const current=loadPetState(activeDogId);
+      setPetView(current);
+      showReturn(departure.pet,current,activeDogId,currentDog.name);
+    };
+    if(document.hidden)visibility();
+    document.addEventListener('visibilitychange',visibility);
+    return()=>document.removeEventListener('visibilitychange',visibility);
+  },[activeDogId,currentDog.name,showReturn]);
 
   useEffect(() => () => {
     if (noteTimer.current) window.clearTimeout(noteTimer.current);
@@ -798,13 +842,15 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'commons':
         return (
           <RegionError label="Commons"><Suspense fallback={<RegionLoading label="Commons" />}>
-            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={(distance,seconds)=>{outing.current.distance+=distance;outing.current.seconds+=seconds;}} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
+            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={recordWalk} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
             {visitPermission?.consent===null&&<ParkConsent onChoose={async agree=>{const saved=await chooseVisitRecord(visitPermission.accountId,agree);if(saved)setVisitPermission(current=>current===visitPermission?saved:current);return !!saved;}}/>}
           </Suspense></RegionError>
         );
     }
   };
 
+  const recap=returnRecap?.id===activeDogId&&!note&&!firstGuide.tip&&!saveError&&!legacyWarning?returnRecap:null;
+  const returnStep=recap?nextStep(petState,currentDog.name,Date.now(),!!illustrationFor(currentDog)):null;
   const stageNote=saveError?{text:saveError,id:-1}:legacyWarning?{text:'An older dog tab is open. Reload it before playing there; this tab’s progress is protected.',id:-2}:note;
 
   return (
@@ -891,7 +937,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
             if(target){event.preventDefault();target.focus();}
           }}>Go to care controls</a>}
           <div className="panel-body">
-            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip}>
+            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip||!!recap}>
 
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
               <div className="stage-canvas">
@@ -946,8 +992,17 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
             </div>
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
-            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}`} data-open={!!stageNote||!!firstGuide.tip}>
+            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap}>
             {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>}
+            {recap&&returnStep&&<div className="bar bar--note return-recap">
+              <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
+              {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}
+              <button type="button" className="btn-quiet" aria-label="Dismiss return greeting" onClick={()=>setReturnRecap(null)}><X size={13} aria-hidden="true"/></button>
+              <dialog ref={returnDetails} className="care-details-dialog return-details" aria-label="While you were away">
+                <button type="button" className="btn-quiet care-details-close" aria-label="Close return details" onClick={()=>returnDetails.current?.close()}><X size={18} aria-hidden="true"/></button>
+                <h2>{recap.greeting}</h2><p>{recap.summary}</p><p>{returnStep.text}</p>
+              </dialog>
+            </div>}
             {stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
               <div className="bar bar--note" role="status" key={stageNote.id}>
                 <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0 truncate" title={stageNote.text}>
