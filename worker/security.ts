@@ -5,8 +5,10 @@
  * ("Incorrect type for map entry … not of type 'function or
  * ExportedHandler'") — caught by independent review, 13 Dec 2026.
  *
- * CSP ships report-only first (design/hardening-probe-2026-12-13.md):
- * enforce once the live console shows no violations. `'unsafe-inline'`
+ * CSP enforced 13 Dec 2026 after a report-only phase on the live build
+ * (Worker e7050295): zero violations across entry, play, coach, record,
+ * photo, park (incl. WebSocket) and own-mode screens in the live probe.
+ * `'unsafe-inline'`
  * for scripts exists because index.html carries the load-failure reveal;
  * Clerk's external JS (email sign-in, currently disabled) is allowed so
  * enabling it does not silently break, and must be re-audited then.
@@ -18,7 +20,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'SAMEORIGIN',
   'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), clipboard-write=(self)',
 };
-export const CSP_REPORT_ONLY = [
+export const CSP_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev",
   "style-src 'self' 'unsafe-inline'",
@@ -44,7 +46,7 @@ export function secureResponse(response: Response, url: URL): Response {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
   if (isApiPath(url.pathname) && !headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
-  if (!isApiPath(url.pathname)) headers.set('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
+  if (!isApiPath(url.pathname)) headers.set('Content-Security-Policy', CSP_POLICY);
   return new Response(NULL_BODY.has(response.status) ? null : response.body, {
     status: response.status, statusText: response.statusText, headers,
   });
