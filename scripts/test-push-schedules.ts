@@ -138,5 +138,16 @@ try{
  for(const body of invalid){await post(body,400);assert.deepEqual(row(),saved,'Rejected input cannot replace an armed schedule');}
  for(const revision of[0,-1,1.5,'1',true,{},null,Number.MAX_SAFE_INTEGER+1]){await post({...initial,revision},400);assert.deepEqual(row(),saved,'Bad revision cannot replace an armed schedule');}
  await schedule(0,{until:0,followupAt:0,followupUntil:0});cleared();await schedule(null);assert.equal(row(),undefined);
- console.log('PASS actual SQLite push windows: migration, one/two calls, quiet deadlines/TTL, missed windows, transient retries, revision ordering/idempotence, full-schedule CAS races, bounded cron queries, legacy hours, strict request validation');
+
+ // F19: a flood of distinct IPs must not reset a limited IP's window. At the
+ // 10k cap new IPs fail closed; once windows expire they prune and admit again.
+ reset();const limitedIp='203.0.113.7';
+ const flood=async(ip:string)=>handlePush(new Request(url,{method:'POST',headers:{'cf-connecting-ip':ip},body:'{}'}),env,url);
+ for(let i=0;i<20;i++)assert.equal((await flood(limitedIp))?.status,400,'Under-limit request reaches validation');
+ assert.equal((await flood(limitedIp))?.status,429,'21st request in the window is limited');
+ for(let i=0;i<10_000;i++)await flood(`198.51.${Math.floor(i/256)}.${i%256}`);
+ assert.equal((await flood(limitedIp))?.status,429,'Limited IP stays limited after a 10k-IP flood (no clear reset)');
+ assert.equal((await flood('192.0.2.99'))?.status,429,'New IP fails closed while the cap holds live windows');now+=61_000;
+ assert.equal((await flood('192.0.2.100'))?.status,400,'Expired windows prune and admit again');
+ console.log('PASS actual SQLite push windows: migration, one/two calls, quiet deadlines/TTL, missed windows, transient retries, revision ordering/idempotence, full-schedule CAS races, bounded cron queries, legacy hours, strict request validation, F19 flood-proof rate limit');
 }finally{Date.now=originalNow;globalThis.fetch=originalFetch;sql.close();}
