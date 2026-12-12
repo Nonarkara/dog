@@ -5,7 +5,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {canopyAt,TREES} from '../domain/parkCanopy';
 import * as THREE from 'three';
 import {PLAY_PERSONALITIES} from './dogPlay';
-import {PARK_VERTEX,MOTION_LAYOUT,MOTION_FLOOR,smooth01,walkIndex,tileUv,unwarpMotionPoint,runNeckFor,turnAngle,viewFor,sourceRig,gaitRig,writeRig,frameArt,type MotionArtName} from './parkMotion';
+import {PARK_VERTEX,MOTION_LAYOUT,MOTION_FLOOR,smooth01,walkIndex,tileUv,unwarpMotionPoint,runNeckFor,turnAngle,viewFor,sourceRig,gaitRig,registerWalkStance,writeRig,frameArt,WALK_STRIDE_RATIO,type MotionArtName} from './parkMotion';
 import {landmarksFor,poseAnchors,type ArtPose} from './illustratedRig';
 import {growthStage} from '../domain/growth';
 import type {PetState} from '../domain/types';
@@ -349,7 +349,10 @@ export function IllustratedPark(props:Props){
     else if(a.blend>.01){const nearest=Math.round(a.stride*2)/2;a.stride+=(nearest-a.stride)*Math.min(1,dt*10);}
     a.blend+=((traveled>.01?1:0)-a.blend)*(1-Math.exp(-dt*10));
     const view=viewFor(a.heading);if(step>.01)a.facing=view.facing;
-    const pose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':now<a.petUntil&&a.motionFile?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&!manualSteering&&hungry()?'sit':'stand';applyPose(a,pose);
+    // The heart acknowledges touch immediately. Let the existing stance
+    // settle before switching to the still pet drawing.
+    const leanIntoPet=now<a.petUntil&&a.motionFile&&(reduced.matches||a.blend<.34||a.pose!=='stand');
+    const pose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':leanIntoPet?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&!manualSteering&&hungry()?'sit':'stand';applyPose(a,pose);
     // Puppies and far dogs draw smaller; hit() gives any dog under 120px a 120px touch box.
     const growth=a.own&&p.petState?growthStage(p.petState):{scale:.62+.38*a.grown,progress:a.grown};
     // One-point perspective (parkDepth.ts): the same ground line that sizes the trees and props.
@@ -384,7 +387,8 @@ export function IllustratedPark(props:Props){
      // legs are warped from this drawing's joints toward the next one's, so the stride
      // moves every frame instead of in stop-motion steps.
      {const walking=side&&!running,cycle=side?32:depth?16:0,strideEase=smooth01(.06,.56,a.blend);if(cycle){const f=a.stride*cycle,t=(f-Math.floor(f))*strideEase,base=index-(Math.floor(f)%cycle),next=sourceRig(a.motionFile!,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle),standRig=sourceRig(a.motionFile!,48+turnIndex);for(let j=4;j<16;j++){const gx=from[j][0]+(next[j][0]-from[j][0])*t,gy=from[j][1]+(next[j][1]-from[j][1])*t;gait.points[j][0]=standRig[j][0]+(gx-standRig[j][0])*strideEase;gait.points[j][1]=standRig[j][1]+(gy-standRig[j][1])*strideEase;}}}
-     a.strideSize=(running?.46:depth?.30:.30)*(a.own?166:142)*unit*growth.scale/standWidth(a)*gaitFit(a.motionFile!,index);motionPoints=gait.points;contactFlags=frameArt(a.motionFile!,index).feet.map(point=>point[1]>.883);
+     if(side&&!running)registerWalkStance(a.motionFile!,a.stride*32,gait.points,smooth01(.06,.56,a.blend));
+     a.strideSize=(running?.46:WALK_STRIDE_RATIO)*(a.own?166:142)*unit*growth.scale/standWidth(a)*gaitFit(a.motionFile!,index);motionPoints=gait.points;contactFlags=frameArt(a.motionFile!,index).feet.map(point=>point[1]>.883);
      u.running.value=running?1:0;u.runNeck.value.set(...runNeckFor(index));u.settling.value=!reduced.matches?Math.sin(smooth01(0,1,a.blend)*Math.PI)*.09:0;
      if(petting){motionPoints[0][0]+=.006;motionPoints[0][1]+=.003;}
      writeRig(u.strideFrom.value,u.strideTo.value,from,motionPoints);u.locomotion.value=1;u.morphAmount.value=0;

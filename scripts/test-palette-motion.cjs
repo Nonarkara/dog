@@ -56,7 +56,7 @@ function checkZoomies(name,samples){
       // dropped monitor frames on a loaded test machine.
       const zoomies=p.getByRole('button',{name:'Zoomies',exact:true});
       await zoomies.click({trial:true});
-      await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+250)));
+      await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+2500)));
       await zoomies.dispatchEvent('click');
       await p.evaluate(()=>{
         const canvas=document.querySelector('.region-stage canvas');
@@ -65,12 +65,28 @@ function checkZoomies(name,samples){
         const sample=t=>{
           const d=canvas.dataset;
           if(d.trick==='zoomies')window.zoomiesFrames.push({t,frame:+d.motionFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
-          if(t-start<3600)requestAnimationFrame(sample);
+          if(t-start<4050)requestAnimationFrame(sample);
         };
         requestAnimationFrame(sample);
       });
-      await p.clock.runFor(3700);
+      await p.clock.runFor(4100);
       const samples=await p.evaluate(()=>window.zoomiesFrames);
+      if(name==='Expo'){
+        // Interrupt near the right-hand end, where standing growth used to
+        // push the dog sideways after the player had already caught him.
+        await p.clock.runFor(500);
+        await zoomies.dispatchEvent('click');
+        const stage=p.locator('.region-stage canvas');
+        const x=async()=>Number(await stage.getAttribute('data-x'));
+        const origin=await x();
+        for(let i=0;i<54&&(await x())<origin+.055;i++)await p.clock.runFor(48);
+        const touchedX=await x();
+        assert(touchedX>=origin+.055,'Interrupt a visible excursion away from the standing spot');
+        await p.getByRole('button',{name:'Pet Expo',exact:true}).dispatchEvent('click');
+        await p.clock.runFor(550);
+        const settledX=await x();
+        assert(Math.abs(settledX-touchedX)<.018,`Expo must settle where touched, moved from ${touchedX} to ${settledX}`);
+      }
       await p.clock.resume();
       motion[name]={...checkZoomies(name,samples),samples};
     }

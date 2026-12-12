@@ -34,6 +34,45 @@ export function sourceRig(name:MotionArtName,index:number):Point[]{
  const knees=feet.map((p,i)=>[roots[i][0]*.42+p[0]*.58+(i<2?.012:-.018),roots[i][1]*.42+p[1]*.58] as Point);
  return [...(front?[[.5,.30],[.5,.49],[.37,.52],[.63,.52]]:[[.25,.36],[.50,.49],[.72,.48],[.79,.31]]).map(p=>p as Point),...roots,...knees,...feet];
 }
+const WALK_STEPS=MOTION_LAYOUT.walkSteps;
+export const WALK_STRIDE_RATIO=.30;
+// Distances are relative to the width of the atlas tile. A few walk drawings
+// hold the painted toe at the same place while the dog moves across the floor.
+// Correct short spans where the toe hardly moves in the drawing. A toe
+// already taking a step (or switching to a different contour) ends the span.
+const walkRegistration=Object.fromEntries((Object.keys(frames) as MotionArtName[]).map(name=>{
+ const feet=Array.from({length:WALK_STEPS},(_,step)=>frameArt(name,walkIndex(step)).feet);
+ const offsets=feet.map(()=>[0,0,0,0]);
+ for(let leg=0;leg<4;leg++){
+  const planted=(step:number)=>feet[(step+WALK_STEPS)%WALK_STEPS][leg][1]>.883;
+  const linked=(step:number)=>planted(step)&&planted(step-1)
+   &&Math.abs(feet[step%WALK_STEPS][leg][0]-feet[(step+WALK_STEPS-1)%WALK_STEPS][leg][0])<.004;
+  for(let start=0;start<WALK_STEPS;start++){
+   if(!planted(start)||linked(start))continue;
+   let length=1;
+   while(length<WALK_STEPS&&linked(start+length))length++;
+   if(length<4||length>12)continue;
+   const middle=Math.floor(length/2);
+   const anchor=feet[(start+middle)%WALK_STEPS][leg][0]-middle*WALK_STRIDE_RATIO/WALK_STEPS;
+   for(let i=0;i<length;i++){
+    const step=(start+i)%WALK_STEPS;
+    const correction=anchor+i*WALK_STRIDE_RATIO/WALK_STEPS-feet[step][leg][0];
+    offsets[step][leg]=Math.max(-.032,Math.min(.032,correction));
+   }
+  }
+ }
+ return [name,offsets];
+})) as Record<MotionArtName,number[][]>;
+
+export function registerWalkStance(name:MotionArtName,frame:number,points:Point[],weight:number){
+ const step=Math.floor(frame)%WALK_STEPS,t=frame-Math.floor(frame);
+ const offsets=walkRegistration[name],from=offsets[step],to=offsets[(step+1)%WALK_STEPS];
+ for(let leg=0;leg<4;leg++){
+  const shift=(from[leg]+(to[leg]-from[leg])*t)*weight;
+  points[12+leg][0]+=shift;
+  points[8+leg][0]+=shift*.55;
+ }
+}
 export function gaitRig(source:Point[],phase:number,amount:number,heading:number,front:boolean,size:number):{points:Point[];contacts:boolean[];stride:number}{
  const points=source.map(p=>[...p] as Point),contacts:boolean[]=[];
  // Authored/interpolated walk/run pixels supply the large anatomical movement.
