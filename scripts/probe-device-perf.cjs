@@ -2,7 +2,7 @@
  *
  * Measures, in whatever browser it is pointed at:
  *   - frame pacing: rAF gaps over active home and park samples (p50/p95/max, >40 ms share)
- *   - first-touch latency: tap on the own dog to dataset.lastPet advancing (pet guard is 2.3 s, so taps are spaced)
+ *   - first-touch proxy: touch to accepted pet and visible SVG heart state (pet guard is 2.3 s, so taps are spaced)
  *   - park arrival cost: cold / warm / constrained-network time to first accepted pet, plus encoded bytes (CDP)
  *   - paw-drift proxy: contact-ellipse and box-baseline movement after a planted stop at two depths.
  *     The painted toe itself is a human check on the saved stop-*.png frames — this harness never
@@ -72,37 +72,43 @@ async function openPark(page) {
 }
 
 async function petOnce(page) {
-  // Aim at a drawn dog's box centre (frontmost = easiest hit, and the focus
-  // target moves as dogs greet). Any accepted pet advances the shared
-  // lastPet clock, which is the touch-to-visible response measured.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let misses = 0;
+  for (let attempt = 1; attempt <= 3; attempt++) {
     const before = await parkState(page);
-    // Only boxes whose centre is inside the canvas are tappable targets.
-    // Own dog first when awake; visitors are standing targets at night is
-    // not guaranteed, so awake-own is the reliable aim point.
-    const onScreen = before.boxes.filter((b) => b.x > 10 && b.x < before.cw - 10 && b.y > 10 && b.y < before.ch - 10);
-    const own = before.pose !== 'sleep' ? onScreen.filter((b) => b.id.startsWith('you-')) : [];
-    const pack = onScreen.filter((b) => b.id.startsWith('pack-'));
-    const target = [...(own.length ? own : pack.length ? pack : onScreen)].sort((a, b) => b.w - a.w)[0];
+    const onScreen = before.boxes.filter(b => b.x > 10 && b.x < before.cw - 10 && b.y > 10 && b.y < before.ch - 10);
+    const target = onScreen.find(b => b.id.startsWith('you-')) ?? onScreen.find(b => b.id.startsWith('pack-'));
     if (!target) throw new Error('no dog boxes to pet');
     const rect = await page.locator('.park-world canvas').boundingBox();
-    await page.evaluate(() => { window.__t0 = performance.now(); });
-    // Box y is the feet baseline (dataset.dogBoxes), so the painted torso
-    // centre is y - h/2 — the same point dataset.focusY publishes.
-    await page.mouse.click(rect.x + target.x, rect.y + target.y - target.h / 2);
-    // Node-side polling: rAF-polled waitForFunction can starve while the
-    // park renderer owns the main thread under swiftshader.
-    const deadline = Date.now() + 8000;
-    while (Date.now() < deadline) {
-      const now = await parkState(page);
-      if (now.lastPet > before.lastPet || now.boxes.some((b) => b.id === target.id && b.pet)) {
-        return { ms: await page.evaluate(() => +(performance.now() - window.__t0).toFixed(1)), attempts: attempt + 1 };
-      }
-      await sleep(100);
-    }
-    /* moving target or guard window — re-aim */
+    await page.evaluate(lastPet => {
+      const canvas = document.querySelector('.park-world canvas');
+      const park = canvas.closest('.park-world');
+      window.__petSample = new Promise(resolve => {
+        let touch;
+        const started = event => { if (event.pointerType === 'touch') touch = performance.now(); };
+        const done = value => {
+          clearTimeout(timeout);
+          observer.disconnect();
+          park.removeEventListener('pointerdown', started, true);
+          resolve(value);
+        };
+        const observer = new MutationObserver(() => {
+          if (touch !== undefined && +canvas.dataset.lastPet > lastPet &&
+              park.querySelector('.park-pet-heart[opacity="1"]')) {
+            done(+(performance.now() - touch).toFixed(1));
+          }
+        });
+        observer.observe(canvas, { attributes: true, attributeFilter: ['data-last-pet'] });
+        park.addEventListener('pointerdown', started, true);
+        const timeout = setTimeout(() => done(null), 1600);
+      });
+    }, before.lastPet);
+    await page.touchscreen.tap(rect.x + target.x, rect.y + target.y - target.h / 2);
+    const ms = await page.evaluate(() => window.__petSample);
+    if (ms !== null) return { ms, attempts: attempt, misses };
+    misses++;
+    await sleep(2400);
   }
-  throw new Error('pet tap never landed: ' + JSON.stringify(await parkState(page)));
+  throw new Error('pet touch never landed after three attempts: ' + JSON.stringify(await parkState(page)));
 }
 
 async function trackBytes(page) {
@@ -118,10 +124,10 @@ async function trackBytes(page) {
     channel: process.env.DOG_BUNDLED_CHROMIUM ? undefined : 'chrome', headless: true,
     args: process.env.DOG_NATIVE_GL ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const report = { generatedAt: new Date().toISOString(), base, errors: [] };
+  const report = { generatedAt: new Date().toISOString(), base, hardware: 'desktop Chromium, touch emulated', errors: [] };
   try {
     // ---- Cold session: home pacing, then park arrival + touch + drift proxy.
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await noonPage(ctx);
     page.setDefaultTimeout(60000);
     page.on('pageerror', (e) => report.errors.push(e.message));
@@ -135,6 +141,10 @@ async function trackBytes(page) {
     const tPark = Date.now();
     const parkMs = await openPark(page);
     report.parkCold = { openMs: parkMs, totalMs: Date.now() - tPark, bytesThroughPark: bytes() };
+
+    const coldTouch = await petOnce(page);
+    report.parkCold.touch = coldTouch;
+    await sleep(2400);
 
     // Drift proxy at two depths: steer back (w) and stop; steer front (s) and stop.
     const stops = {};
@@ -177,9 +187,15 @@ async function trackBytes(page) {
       taps.push(tap.ms); tapAttempts.push(tap.attempts);
       await sleep(2400);
     }
-    // First tap is the cold touch (pose raster/loader warm-up); the pilot
-    // target's p95 is over the warm taps, with cold reported separately.
-    report.touch = { via: 'mouse tap on dog torso (box y - h/2) to dataset.lastPet/body-pet advance, node-polled every 100 ms (poll granularity included)', coldFirstMs: taps[0], ...stats(taps.slice(1)), values: taps, attempts: tapAttempts };
+    report.touch = {
+      via: 'emulated touch pointerdown to renderer publishing the accepted pet and visible SVG heart, sampled in page before composition',
+      coldFirstMs: coldTouch.ms,
+      coldMisses: coldTouch.misses,
+      ...stats(taps),
+      values: taps,
+      attempts: tapAttempts,
+      misses: tapAttempts.reduce((count, n) => count + n - 1, 0),
+    };
     report.pacingPark20s = stats(await pace(page, 20));
 
     // ---- Warm: reload same context, park again, first pet.
@@ -190,7 +206,7 @@ async function trackBytes(page) {
     report.parkWarm = { openMs: warmOpen, firstPetMs: warmTap.ms, firstPetAttempts: warmTap.attempts };
 
     // ---- Constrained: fresh context, throttled network, first pet.
-    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page2 = await noonPage(ctx2);
     page2.setDefaultTimeout(90000);
     page2.on('pageerror', (e) => report.errors.push(e.message));
@@ -216,7 +232,7 @@ async function trackBytes(page) {
     report.verdict = {
       pacing: (report.pacingPark20s.p95 ?? 99) <= 40 ? 'within 40 ms p95 in this browser' : 'over 40 ms p95 in this browser — see clip/trace follow-up',
       touch: (report.touch.p95 ?? 999) <= 100 ? 'within 100 ms p95 in this browser' : 'over 100 ms p95 in this browser',
-      hardware: 'automation browser unless DOG_URL/device says otherwise — physical-phone pacing stays OPEN until a named phone runs this probe',
+      hardware: 'Desktop automation. rAF and DOM timestamps are proxies. See the separate named-phone protocol for presented frames and physical touch.',
     };
   } finally {
     fs.writeFileSync(out + '/report.json', JSON.stringify(report, null, 2));

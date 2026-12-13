@@ -17,7 +17,7 @@ import {sound} from './utils/proceduralAudio';
 import {CareExtras} from './components/CareExtras';
 import {TOUCH_PREFERENCES,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
 import {recordSources} from './utils/recordProvenance';
-import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { DogProfile } from './types/dog';
 import type { PetState, BehaviourName } from './domain/types';
 import { dailyLife } from './domain/dailyLife';
@@ -40,6 +40,7 @@ import {
 } from './utils/dogCalculators';
 import {mutatePet,mutateDogs,resetProgress,type PetMutation,type DogMutation} from './utils/progressStore';
 import {SAVE_KEY} from './utils/saveFormat';
+import { removeLocalModel } from './utils/localModelStore';
 import { CommandBar,ControlLegend } from './components/CommandBar';
 import type { CareAction } from './components/CommandBar';
 import { CarePanel } from './components/CarePanel';
@@ -347,7 +348,12 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const [newDogCoat, setNewDogCoat] = useState(COAT_PRESETS[1].coat);
 
   const currentDog = dogs.find((d) => d.id === activeDogId) || dogs[0];
-  stageContext.current={blocked:!!calmNeed(petState,'training')||isInteracting||isAddDogOpen,model:!!currentDog.avatarConfig.customModelUrl,inPark:activeRegion==='commons'};
+  const [unavailableModel, setUnavailableModel] = useState('');
+  const modelKey = currentDog.id + '|' + currentDog.avatarConfig.customModelUrl;
+  const dogWithoutModel = useMemo(() => currentDog.avatarConfig.customModelUrl
+    ? { ...currentDog, avatarConfig: { ...currentDog.avatarConfig, customModelUrl: undefined } }
+    : currentDog, [currentDog]);
+  stageContext.current={blocked:!!calmNeed(petState,'training')||isInteracting||isAddDogOpen,model:!!currentDog.avatarConfig.customModelUrl && unavailableModel !== modelKey,inPark:activeRegion==='commons'};
   useEffect(()=>{if(stageContext.current.blocked)void performPose('stand');},[petState.sleep.asleep,petState.sick,petState.needs.energy,petState.needs.hunger,petState.needs.hygiene,petState.life?.bladder,petState.life?.peeCount,petState.poopCount,isInteracting,isAddDogOpen,performPose]);
   // While a new dog is being enrolled, the stage shows the coat being chosen.
   const previewDog: DogProfile = {
@@ -786,7 +792,11 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
   const resetToFactoryDefaults = async () => {
     if (window.confirm('Reset all dog profiles to the factory defaults?')) {
-      try{await resetProgress();refresh();}catch(error){failedSave(error);return;}
+      try {
+        const retired = await resetProgress();
+        refresh();
+        await Promise.allSettled(retired.map(removeLocalModel));
+      } catch (error) { failedSave(error); return; }
       selectDog(householdDefaults()[0].id);
       say('Profiles reset to the factory defaults.');
     }
@@ -842,7 +852,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'commons':
         return (
           <RegionError label="Commons"><Suspense fallback={<RegionLoading label="Commons" />}>
-            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={recordWalk} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
+            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={unavailableModel === modelKey ? dogWithoutModel : currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={recordWalk} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
             {visitPermission?.consent===null&&<ParkConsent onChoose={async agree=>{const saved=await chooseVisitRecord(visitPermission.accountId,agree);if(saved)setVisitPermission(current=>current===visitPermission?saved:current);return !!saved;}}/>}
           </Suspense></RegionError>
         );
@@ -942,19 +952,11 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
               <div className="stage-canvas">
               <RegionError label={`${currentDog.name}'s picture`}><Suspense fallback={<StageLoading name={currentDog.name} />}>
-                {!isAddDogOpen && currentDog.avatarConfig.customModelUrl ? (
-                  <RiggedAvatar
-                    dog={currentDog}
-                    petState={petState}
-                    url={currentDog.avatarConfig.customModelUrl}
-                    interactionTrigger={interactionTrigger}
-                    onInteractionEnd={() => setInteractionTrigger(null)}
-                    onPet={() => handleInteract('pet')}
-                  />
-                ) : (
-                  <IllustratedDog
+                {(() => {
+                  const usualDog = (
+                    <IllustratedDog
                     key={currentDog.id}
-                    dog={isAddDogOpen ? previewDog : currentDog}
+                    dog={isAddDogOpen ? previewDog : dogWithoutModel}
                     petState={petState}
                     pose={avatarPose}
                     poseRequest={poseRequest}
@@ -972,7 +974,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
                     fallback={
                       <DogAvatar3D
                         key={currentDog.id}
-                        dog={isAddDogOpen ? previewDog : currentDog}
+                        dog={isAddDogOpen ? previewDog : dogWithoutModel}
                         petState={petState}
                         pose={avatarPose}
                         poseRequest={poseRequest}
@@ -987,13 +989,28 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
                     }
                     onInteractionEnd={() => setInteractionTrigger(null)}
                   />
-                )}
+                  );
+                  if (isAddDogOpen || !currentDog.avatarConfig.customModelUrl) return usualDog;
+                  return (
+                    <RiggedAvatar
+                      key={modelKey}
+                      dog={currentDog}
+                      petState={petState}
+                      url={currentDog.avatarConfig.customModelUrl}
+                      fallback={usualDog}
+                      onUnavailable={() => setUnavailableModel(modelKey)}
+                      interactionTrigger={interactionTrigger}
+                      onInteractionEnd={() => setInteractionTrigger(null)}
+                      onPet={() => handleInteract('pet')}
+                    />
+                  );
+                })()}
               </Suspense></RegionError>
             </div>
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
             <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap}>
-            {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>}
+            {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip key={firstGuide.tip} tip={firstGuide.tip} onClose={firstGuide.close} stage/>}
             {recap&&returnStep&&<div className="bar bar--note return-recap">
               <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
               {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}

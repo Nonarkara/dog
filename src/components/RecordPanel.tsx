@@ -1,3 +1,4 @@
+import { isLegacyModel, isLocalModel, readLocalModel, removeLocalModel, sameOriginModelUrl, writeLocalModel } from '../utils/localModelStore';
 import { publicFile } from '../utils/portal';
 import {recordSources,recordExport,type ClinicalField} from '../utils/recordProvenance';
 import type {CommitDog} from '../utils/progressStore';
@@ -440,42 +441,83 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
 
   /* ---- the model file ------------------------------------------------------ */
 
-  const isModelFile = (name: string) => /\.(glb|gltf)$/i.test(name);
+  const attachment = dog.avatarConfig.customModelUrl;
+  const [modelFile, setModelFile] = useState<{ url: string; name?: string }>();
+  const [modelBusy, setModelBusy] = useState(false);
+  const modelBusyRef = useRef(false);
+  useEffect(() => {
+    if (!attachment || !isLocalModel(attachment)) return;
+    let active = true;
+    const report = (file?: File) => { if (active) setModelFile({ url: attachment, name: file?.name }); };
+    readLocalModel(attachment).then(report, () => report());
+    return () => { active = false; };
+  }, [attachment]);
 
-  const handleModelInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!isModelFile(file.name)) {
-      setNote({
-        tone: 'error',
-        text: `${file.name} is not a .glb or .gltf file, so it was not attached.`,
+  const localName = modelFile?.url === attachment ? modelFile?.name : undefined;
+  const modelDescription = isLocalModel(attachment)
+    ? localName ? `${localName} · On this device`
+      : modelFile?.url === attachment ? 'File missing here. Attach it again.' : 'Checking the file…'
+    : isLegacyModel(attachment) ? 'Attach the original file again.'
+      : attachment ? 'Model URL attached.' : 'No model attached.';
+
+  const changeModel = async (create: () => Promise<string | undefined>) => {
+    if (modelBusyRef.current) return;
+    modelBusyRef.current = true;
+    setModelBusy(true);
+    setNote(null);
+    let candidate: string | undefined;
+    let saved = false;
+    try {
+      candidate = await create();
+      saved = await onUpdateDog(latest => {
+        if (latest.avatarConfig.customModelUrl !== attachment) {
+          throw new Error('The model changed in another tab. Reopen Record and try again.');
+        }
+        return { ...latest, avatarConfig: { ...latest.avatarConfig, customModelUrl: candidate } };
       });
+      if (!saved) throw new Error('The attachment was not saved. The previous appearance was kept.');
+      await removeLocalModel(attachment).catch(() => undefined);
+    } catch (error) {
+      if (!saved) await removeLocalModel(candidate).catch(() => undefined);
+      setNote({ tone: 'error', text: error instanceof Error ? error.message : 'The model could not be attached.' });
+    } finally {
+      modelBusyRef.current = false;
+      setModelBusy(false);
+    }
+  };
+
+  const handleModelInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      setNote({ tone: 'error', text: 'Choose a .glb or .gltf model file.' });
       return;
     }
-    const modelReference=URL.createObjectURL(file);
-    if(!await onUpdateDog(latest=>({...latest,avatarConfig:{...latest.avatarConfig,customModelUrl:modelReference}}))){URL.revokeObjectURL(modelReference);setNote({tone:'error',text:'Model reference was not saved.'});return;}
-    setNote({
-      tone: 'ok',
-      text: `${file.name} read in this browser. Its reference is stored on ${dog.name}'s record.`,
+    void changeModel(async () => {
+      const { checkLocalModel } = await import('../utils/loadDogModel');
+      try { await checkLocalModel(file); }
+      catch (error) {
+        throw new Error(error instanceof Error && /choose|export/i.test(error.message)
+          ? error.message : 'That model could not be opened. Choose a self-contained GLB or glTF file.');
+      }
+      return writeLocalModel(file);
     });
   };
 
-  const handleModelUrl = async () => {
-    const url = modelUrl.trim();
+  const handleModelUrl = () => {
+    const value = modelUrl.trim();
+    const url = value && sameOriginModelUrl(value);
     if (!url) {
-      setNote({ tone: 'error', text: 'Enter a model URL first.' });
+      setNote({ tone: 'error', text: value
+        ? 'Use a model hosted on this site, or choose a local file.'
+        : 'Enter a model URL first.' });
       return;
     }
-    if(!await onUpdateDog(latest=>({...latest,avatarConfig:{...latest.avatarConfig,customModelUrl:url}}))){setNote({tone:'error',text:'Model URL was not saved.'});return;}
-    setModelUrl('');
-    setNote({ tone: 'ok', text: `URL stored on ${dog.name}'s record.` });
+    void changeModel(async () => url);
   };
 
-  const handleClearModel = async () => {
-    if(!await onUpdateDog(latest=>{const {customModelUrl:_dropped,...rest}=latest.avatarConfig;return {...latest,avatarConfig:rest};})){setNote({tone:'error',text:'Model reference could not be removed.'});return;}
-    setNote({ tone: 'ok', text: 'Model reference removed from this record.' });
-  };
+  const handleClearModel = () => { void changeModel(async () => undefined); };
 
   /* ---- tabs ---------------------------------------------------------------- */
 
@@ -918,7 +960,7 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
             <h4 className="label">3D model</h4>
             <p className={`truncate text-[10px] text-zinc-400 ${PRINT_FULL}`}>
               {dog.avatarConfig.customModelUrl
-                ? 'An imported model is attached. The stage attempts to render it; built-in household dogs use illustrated artwork.'
+                ? modelDescription
                 : 'No model attached. Household dogs use illustrated artwork; custom coats use the procedural fallback.'}
             </p>
           </div>
@@ -1306,6 +1348,7 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
                     type="file"
                     accept=".glb,.gltf"
                     onChange={handleModelInput}
+                    disabled={modelBusy}
                     className="sr-only"
                   />
                 </label>
@@ -1326,26 +1369,21 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
               <button
                 type="button"
                 onClick={handleModelUrl}
+                disabled={modelBusy}
                 className="btn btn-accent min-h-7 shrink-0 px-2 text-[11px]"
               >
                 Attach
               </button>
             </div>
             <div className="flex items-center gap-2 border-hairline-t pt-1.5">
-              <p
-                className={`min-w-0 flex-1 truncate text-[10px] ${
-                  dog.avatarConfig.customModelUrl ? 'text-zinc-300' : 'text-zinc-500'
-                }`}
-                title={dog.avatarConfig.customModelUrl || undefined}
-              >
-                {dog.avatarConfig.customModelUrl
-                  ? `Attached: ${dog.avatarConfig.customModelUrl}. The avatar stays procedural.`
-                  : 'No model attached. The avatar in the command deck is drawn procedurally.'}
+              <p className="min-w-0 flex-1 break-words text-[10px]" role="status">
+                {modelBusy ? 'Checking the model…' : note?.tone === 'error' ? note.text : modelDescription}
               </p>
-              {dog.avatarConfig.customModelUrl && (
+              {attachment && (
                 <button
                   type="button"
                   onClick={handleClearModel}
+                  disabled={modelBusy}
                   className="btn min-h-7 shrink-0 px-2 text-[11px]"
                 >
                   Clear

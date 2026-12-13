@@ -1,50 +1,27 @@
 # Physical-device evidence protocol, 13 December 2026
 
-Closes what automation cannot: frame pacing, first-touch latency and
-painted-paw drift on a named phone. The harness is
-`scripts/probe-device-perf.cjs` (report-only, never a gate). Automation
-numbers are labelled with their browser; they never stand in for a phone.
+Record handset model, OS, browser version, display refresh rate, battery saver, browser or installed app, viewport, app commit, network and cache state. Use a disposable dog. Store raw measurements and clips locally.
 
-## Named-phone run (owner device, ~10 minutes)
+## Run on the handset
 
-1. Same Wi-Fi as this Mac. Note phone model, iOS/Android version, browser,
-   battery saver state, and whether the app is installed (PWA) or in-tab.
-2. Serve the current build to the phone: `npx vite preview --port 4173` on
-   the Mac, open `http://<mac-lan-ip>:4173/?mode=play` on the phone — or use
-   production `https://dog.nonarkara.org/?mode=play` and tick `production`.
-3. Home: let the dog idle 20 s. Screen-record 20 s. Count visible hitches.
-4. Park: open the park. Walk toward the back fence, stop dead, hold 3 s.
-   Screen-record. Walk toward the camera, stop dead, hold 3 s. Record.
-5. Pet the dog 30 times at a natural rhythm (the app ignores pets inside
-   its 2.3 s guard; stop when the heart shows). Note the slowest response.
-6. Cold park: force-close the browser tab/app, reopen, straight to park,
-   pet once. Time it with the screen recording's clock.
-7. Offline reopen: airplane mode, reopen the app, open the park,
-   wait 10 s. Note what shows.
+1. On the phone, open a disposable browser tab. To use a Mac preview via Wi-Fi, serve it with `npx vite preview --host 0.0.0.0 --port 4173` and open its LAN address. On a USB Android debugging device, `adb reverse tcp:4173 tcp:4173` makes the Mac's preview available at `http://127.0.0.1:4173/?mode=play` on the handset. Use Chrome Inspect or forward the Chrome DevTools socket to inspect the disposable tab. On iPhone use Safari Web Inspector and an on-device or externally filmed recording.
+2. Capture three 20 s active samples at home and three in the five-dog park. Record browser callback intervals separately from presented frames. Use an Android FrameTimeline trace or external high-frame-rate video for presented timing. Note the recording rate and repeat without an attached debugger if the recording appears to affect the result.
+3. In a fresh context, pet as soon as the park dog is tappable. Record time from touch to the first visible heart. Keep the cold first response separate and record a miss if the first input lands with no response. Then measure 30 accepted warm responses, at least 2.4 s apart. Log attempts, misses and whether contacts were manual, OS-injected or browser-injected. Correlate input and visible effect with timestamps from the same trace or recording. A page timestamp at heart mutation is a pre-presentation proxy.
+4. Run, reverse and stop with the same dog at two depths. For each stop, compare frames covering the first 600 ms of the planted stance. Measure the same painted toe against a nearby fixed floor mark, then normalize by the dog's width. If a dog is occluded, repeat at a visible depth rather than guessing.
+5. Capture hide/resume, reduced motion and an offline reopen separately. Close the disposable tab and release any USB forwarding created for the test.
 
-## Remote-run variant (same run, measured by harness)
+## Desktop diagnostic
 
-With the phone's browser debuggable (USB Chrome inspect / Safari Web
-Inspector), or simply against the Mac preview from the phone's browser via
-LAN, run:
+`DOG_URL=http://127.0.0.1:4173 DOG_EVIDENCE=/tmp/dog-perf node scripts/probe-device-perf.cjs`
 
-```
-DOG_URL=http://<mac-lan-ip>:4173 DOG_EVIDENCE=~/device-perf-phone01 node scripts/probe-device-perf.cjs
-```
+This command launches desktop Chromium. A LAN URL changes the server, while the browser still runs on the Mac. It measures rAF callback gaps, emulated touch to the in-page response update, and rig points at two stops. Single stop screenshots help locate the rig but do not establish painted-toe movement.
 
-Fill `report.json`'s `hardware` field with the phone model + browser
-before trusting it as device evidence. The harness writes
-`stop-back.png` / `stop-front.png` for the painted-toe check.
+## Acceptance
 
-## Acceptance (pilot targets from the Dec 13 audit)
+| Measure | Pilot target |
+|---|---|
+| Presented-frame interval on active samples | p95 ≤40 ms, plus worst hitch and repeat count |
+| Warm touch to visible response | p95 ≤100 ms over 30 accepted touches, with cold response and miss count separate |
+| Painted toe drift at the two depths | ≤3 px normalized to a 200 px dog |
 
-| Measure | Target | Evidence |
-|---|---|---|
-| Presented-frame interval p95 over active samples | ≤ 40 ms | harness 20 s home + 20 s park samples; phone run repeats to 3 samples |
-| Touch-to-visible response p95, 30 inputs (first tap = cold, reported separately) | ≤ 100 ms | harness `touch.coldFirstMs` + warm-tap stats |
-| Painted toe drift at a planted stop, two depths, normalised to a 200 px dog | ≤ 3 px | human toe-to-floor-mark read on `stop-*.png` / phone clips |
-
-A missed target gets a clip, a trace and a named follow-up — not a code
-change on suspicion, and not a gait/art tweak without a visible defect
-at an identified frame. Results are recorded in
-`design/findings-2026-12.md` as their own dated row, with the device named.
+A miss gets a clip, the device and a named follow-up. Record a partial run as partial. The first December 13 Nothing A059P run captured one trusted touch on Android 17 / Chrome 159. The heart was observed on rAF 109 ms after pointerdown. The device disconnected before presented timing, warm repetitions and painted-toe measurements.

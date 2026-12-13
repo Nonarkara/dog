@@ -1,6 +1,6 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { disposeModel, loadDogModel } from '../utils/loadDogModel';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { DogProfile } from '../types/dog';
 import type { PetState } from '../domain/types';
@@ -33,14 +33,12 @@ import type { AvatarInteractionTrigger } from './DogAvatar3D';
  * - Gives the WebGL context back when the dog changes.
  */
 
-const DogAvatar3D = lazy(() =>
-  import('./DogAvatar3D').then((m) => ({ default: m.DogAvatar3D }))
-);
-
 interface RiggedAvatarProps {
   dog: DogProfile;
   petState: PetState;
   url: string;
+  fallback: React.ReactNode;
+  onUnavailable?: () => void;
   interactionTrigger: AvatarInteractionTrigger;
   onInteractionEnd?: () => void;
   /** The reader touched the animal. */
@@ -83,6 +81,8 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
   dog,
   petState,
   url,
+  fallback,
+  onUnavailable,
   interactionTrigger,
   onInteractionEnd,
   onPet,
@@ -90,6 +90,10 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
   const mountRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const petRef = useRef(onPet);
+  const unavailableRef = useRef(onUnavailable);
+  petRef.current = onPet;
+  unavailableRef.current = onUnavailable;
   /** Set when the rig cannot do what the dog is doing. Said out loud. */
   const [missingClip, setMissingClip] = useState<string | null>(null);
 
@@ -113,11 +117,17 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
     const container = mountRef.current;
     container.innerHTML = '';
 
-    const loader = new GLTFLoader();
-    loader.load(
-      url,
-      (gltf) => {
-        if (disposed) return;
+    let cleanup: (() => void) | undefined;
+    const fail = (reason: string) => {
+      if (disposed) return;
+      unavailableRef.current?.();
+      setError(reason);
+    };
+    loadDogModel(url).then(gltf => {
+        if (disposed) {
+          disposeModel(gltf.scene);
+          return;
+        }
         const scene = cloneSkeleton(gltf.scene);
 
         // SKINNED MESHES VANISH if the bounding sphere is stale. Every rig
@@ -147,7 +157,9 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
         canvas.style.height = '100%';
         container.appendChild(canvas);
 
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        let renderer: THREE.WebGLRenderer;
+        try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+        catch (error) { disposeModel(scene); throw error; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -241,9 +253,8 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
         // assumes the app has hung.
         const onContextLost = (e: Event) => {
           e.preventDefault();
-          setError(
-            'The 3D view lost its graphics context — usually the phone reclaimed memory. The drawn animal is shown instead.'
-          );
+          cancelAnimationFrame(frameId);
+          fail('The 3D view lost its graphics context.');
         };
         canvas.addEventListener('webglcontextlost', onContextLost);
 
@@ -257,45 +268,37 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
           const ray = raycasterRef.current;
           if (!ray) return;
           ray.setFromCamera(pointer, camera);
-          if (ray.intersectObject(pivot, true).length > 0) onPet?.();
+          if (ray.intersectObject(pivot, true).length > 0) petRef.current?.();
         };
         canvas.addEventListener('pointerdown', onPointerDown);
 
+        canvas.dataset.modelRendered = "true";
         setLoaded(true);
 
         // The teardown has to be complete: a rig that is not disposed leaks a
         // WebGL context every time the reader switches dogs.
-        (container as HTMLDivElement & { __afDispose?: () => void }).__afDispose = () => {
+        cleanup = () => {
           cancelAnimationFrame(frameId);
           observer.disconnect();
           canvas.removeEventListener('webglcontextlost', onContextLost);
           canvas.removeEventListener('pointerdown', onPointerDown);
           mixer.stopAllAction();
           mixer.uncacheRoot(scene);
-          scene.traverse((o: THREE.Object3D) => {
-            const mesh = o as THREE.Mesh;
-            if (mesh.geometry) mesh.geometry.dispose();
-            const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
-            if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-            else mat?.dispose();
-          });
+          disposeModel(scene);
           renderer.dispose();
+          renderer.forceContextLoss();
           container.innerHTML = '';
         };
-      },
-      undefined,
-      (err) => {
-        if (disposed) return;
-        console.error('Could not load the dog model:', err);
-        setError(
-          `This dog has a model attached, but it could not be read (${url}). The drawn animal is shown instead.`
-        );
-      }
-    );
+      }).catch(error => {
+        fail(url.startsWith('local-model:') || url.startsWith('blob:')
+          ? (error instanceof Error && /attach/i.test(error.message)
+            ? error.message : 'The local model could not be displayed. Attach the original file again from Record.')
+          : 'The model could not be displayed. Check its URL in Record.');
+      });
 
     return () => {
       disposed = true;
-      (container as HTMLDivElement & { __afDispose?: () => void }).__afDispose?.();
+      cleanup?.();
       mixerRef.current = null;
       clipsRef.current = [];
       actionRef.current = null;
@@ -304,7 +307,7 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
       currentRef.current = '';
       setLoaded(false);
     };
-  }, [url, onPet]);
+  }, [url]);
 
   /**
    * HOLD A CLIP, CROSSFADING INTO IT.
@@ -380,18 +383,7 @@ export const RiggedAvatar: React.FC<RiggedAvatarProps> = ({
 
       {error && (
         <>
-          {/* THE FALLBACK IS VISIBLE, NOT PROMISED.
-              The message said the drawn animal would take over, so it does. */}
-          <Suspense fallback={null}>
-            <div className="absolute inset-0">
-              <DogAvatar3D
-                dog={dog}
-                petState={petState}
-                interactionTrigger={interactionTrigger}
-                onInteractionEnd={onInteractionEnd}
-              />
-            </div>
-          </Suspense>
+          <div className="absolute inset-0">{fallback}</div>
           <p className="absolute bottom-0 left-0 right-0 z-10 m-2 border-hairline bg-zinc-950/90 p-2 text-[11px] leading-snug text-amber-400">
             {error}
           </p>

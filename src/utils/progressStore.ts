@@ -87,8 +87,15 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
 export function mutateDogs(update:(latest:DogProfile[])=>DogProfile[]):Promise<void>{
   return exclusive(()=>{const save=current();save.dogs=update(save.dogs);write(save);});
 }
-export function resetProgress():Promise<void>{
-  return exclusive(()=>{const save=current();save.dogs=householdDefaults();delete save.pets[save.dogs[0].id];write(save);});
+export function resetProgress():Promise<(string | undefined)[]>{
+  return exclusive(() => {
+    const save = current();
+    const modelUrls = save.dogs.map(dog => dog.avatarConfig.customModelUrl);
+    save.dogs = householdDefaults();
+    delete save.pets[save.dogs[0].id];
+    write(save);
+    return modelUrls;
+  });
 }
 
 /** Complete owned-pet backup, including adoption identity and learned personality. */

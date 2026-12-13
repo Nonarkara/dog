@@ -1541,3 +1541,13 @@ html {font-synthesis:none;}
 .return-details {width:min(94vw,380px);padding:12px;overflow:auto;}
 .return-details h2 {padding-right:44px;}
 .return-details p + p {margin-top:.55em;}
+
+/* A long first-use tip has a reading view when the floor strip is occupied. */
+.stage-note-slot:has(>.first-play-tip[data-compact="true"]) {overflow:clip;}
+.stage-note-slot .first-play-tip[data-compact="true"] {position:relative;}
+.stage-note-slot .first-play-tip[data-compact="true"] > p {
+  position:absolute;visibility:hidden;inset-inline:29px 40px;bottom:100%;
+}
+.stage-note-slot .first-play-read {margin-inline-end:auto;}
+.first-play-tip .first-play-dialog > p {max-width:62ch;}
+.first-play-dialog > button {min-height:44px;}

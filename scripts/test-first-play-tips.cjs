@@ -48,6 +48,28 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
   }
   await phone.close();
  }
+ for (const [width, height] of [[320,568],[390,844]]) {
+  const large = await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+  await large.clock.setFixedTime(new Date(2026,11,13,13));
+  await large.goto(url);
+  await large.waitForFunction(()=>document.querySelector('.stage-canvas canvas')?.dataset.motionReady==='true');
+  await large.addStyleTag({content:'.stage-note-slot .first-play-tip {font-size:26px!important}'});
+  const written = async name => {
+   const launcher = large.getByRole('button',{name:'Read tip',exact:true});
+   await launcher.click();
+   const dialog = large.getByRole('dialog',{name});
+   await dialog.waitFor();
+   assert(await dialog.evaluate(open=>open.scrollHeight<=open.clientHeight+1),'Full large-text tip must fit');
+   await large.keyboard.press('Escape');
+   assert(await launcher.evaluate(button=>button===document.activeElement),'Closing the tip returns focus to its launcher');
+   await large.getByRole('button',{name:'Got it, close this tip'}).click();
+  };
+  await large.getByRole('button',{name:'Pet Expo',exact:true}).tap();
+  await written('Gentle company');
+  await large.getByRole('tab',{name:'Record',exact:true}).tap();
+  await written('Your dog’s notebook');
+  await large.close();
+ }
  await p.getByRole('button',{name:'Pet Expo',exact:true}).click();await tip('pet');await p.waitForTimeout(2100);await p.getByRole('button',{name:'Pet Expo',exact:true}).click();assert.equal(await p.locator('.first-play-tip').count(),0);await p.waitForTimeout(2100);
  await p.getByRole('button',{name:'Feed Expo',exact:true}).click();await tip('feed');await p.getByRole('button',{name:'Open food pantry'}).click(); // Feed now feeds directly; the pantry has its own door
  await p.getByRole('button',{name:/3 meals · 6 coins/}).click();await tip('coins');await p.getByRole('button',{name:'Close care extras'}).click();

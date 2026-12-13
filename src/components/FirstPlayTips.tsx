@@ -1,5 +1,5 @@
 import { gameStorage } from '../utils/portal';
-import React,{useState,useEffect,useRef} from 'react';
+import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {Lightbulb,X} from 'lucide-react';
 import {modeKey} from '../utils/playMode';
 const TIPS={
@@ -59,4 +59,68 @@ export function useFirstPlayTips(){
  };
  return {tip,show,capture,close:()=>setTip(null)};
 }
-export function FirstPlayTip({tip,onClose}:{tip:TipKey;onClose:()=>void}){const close=useRef(onClose);close.current=onClose;useEffect(()=>{const timer=setTimeout(()=>close.current(),9000);return()=>clearTimeout(timer);},[tip]);const t=TIPS[tip];return <aside className="first-play-tip" data-first-tip={tip} role="status" aria-label={`First-time tip: ${t.title}`}><Lightbulb size={17} aria-hidden="true"/><p><span className="label">{t.title}</span><span>{t.text}</span></p><button type="button" className="btn-quiet" aria-label="Got it, close this tip" onClick={onClose}><X size={17}/></button></aside>;}
+export function FirstPlayTip({ tip, onClose, stage = false }: {
+  tip: TipKey; onClose: () => void; stage?: boolean;
+}) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  const copy = useRef<HTMLParagraphElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const readButton = useRef<HTMLButtonElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [reading, setReading] = useState(false);
+  const tipCopy = TIPS[tip];
+
+  useLayoutEffect(() => {
+    if (!stage || !copy.current) return;
+    const paragraph = copy.current;
+    const slot = paragraph.closest<HTMLElement>('.stage-note-slot');
+    const frame = slot?.closest<HTMLElement>('.stage-frame');
+    if (!slot || !frame) return;
+    const measure = () => {
+      const bottom = slot.getBoundingClientRect().bottom;
+      const toy = frame.querySelector<HTMLElement>('.toy-disclosure')?.getBoundingClientRect();
+      const authoredStage = frame.querySelector<HTMLElement>('.illustrated-stage');
+      const floor = authoredStage && parseFloat(authoredStage.style.getPropertyValue('--dog-floor'));
+      const floorTop = authoredStage && floor && authoredStage.getBoundingClientRect().top + floor;
+      const space = bottom - Math.max(toy?.bottom ?? 0, floorTop || 0);
+      const cap = parseFloat(getComputedStyle(slot).maxHeight);
+      const limit = Number.isFinite(cap) && getComputedStyle(slot).maxHeight.endsWith('px') ? Math.min(cap, space) : space;
+      setCompact(paragraph.getBoundingClientRect().height + 5 > Math.max(33, limit) + 1);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(paragraph);
+    observer.observe(frame);
+    measure();
+    return () => observer.disconnect();
+  }, [stage, tip]);
+
+  useEffect(() => {
+    if (compact || reading) return;
+    const timer = setTimeout(() => close.current(), 9000);
+    return () => clearTimeout(timer);
+  }, [tip, compact, reading]);
+
+  return (
+    <aside className="first-play-tip" data-first-tip={tip} data-compact={compact}
+      aria-label={`First-time tip: ${tipCopy.title}`}>
+      <Lightbulb size={17} aria-hidden="true"/>
+      <p ref={copy} role="status" aria-hidden={compact || undefined}>
+        <span className="label">{tipCopy.title}</span><span>{tipCopy.text}</span>
+      </p>
+      {compact && <button ref={readButton} type="button" className="btn-quiet first-play-read"
+        aria-haspopup="dialog" onClick={() => { dialog.current?.showModal(); setReading(true); }}>
+        Read tip
+      </button>}
+      <button type="button" className="btn-quiet" aria-label="Got it, close this tip" onClick={onClose}>
+        <X size={17} aria-hidden="true"/>
+      </button>
+      {compact && <dialog ref={dialog} className="care-details-dialog first-play-dialog"
+        aria-label={tipCopy.title} onClose={() => { setReading(false); readButton.current?.focus(); }}>
+        <h2>{tipCopy.title}</h2>
+        <p>{tipCopy.text}</p>
+        <button type="button" className="btn-quiet" autoFocus onClick={() => dialog.current?.close()}>Close tip</button>
+      </dialog>}
+    </aside>
+  );
+}

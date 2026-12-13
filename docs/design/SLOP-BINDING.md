@@ -65,7 +65,7 @@ Known findings are dated entries there that expire; each points to `design/findi
 - **Expiry:** every `known` entry expires on 2026-12-31. From then the audit fails until the finding is
   fixed; that date is the deadline, not a formality to push back.
 - **Review trailer:** `Design-Review: <reviewer> <PASS|REVISE> <evidence>` on the design commit or on any
-  later commit in the push (a reviewer's `git commit --allow-empty`). Pre-push only warns; CI enforces.
+  later commit in the range (a reviewer's `git commit --allow-empty`). The final review must be PASS, with a tracked evidence file or an HTTPS report. Pre-push warns; CI enforces from Dec 23.
 
 `non-slop render` reports `/` and `/?mode=own` as DEAD/EMPTY because they hold little text and no map;
 that is a limit of the vendored tool, so both screens are covered by the rendered law instead.
@@ -82,6 +82,6 @@ A finding is a pattern ID plus a selector and a measurement, or a `file:line`, o
 
 ## Builder is not auditor
 
-Commits touching `src/**/*.css`, `src/components/**` or `index.html` carry
+Commits touching `src/**/*.css`, `src/components/**`, `src/App.tsx`, `src/main.tsx` or `index.html` carry
 `Design-Review: <reviewer> <PASS|REVISE> <evidence>` from someone other than the author.
 `scripts/test-review-trailer.mjs` warns from 9 Dec 2026 and fails from 23 Dec 2026.
