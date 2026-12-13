@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { CSP_POLICY } from "./worker/security";
 
 const portalHtml: Plugin = {
   name: "portal-html",
@@ -46,6 +47,8 @@ export default defineConfig(({ mode }) => {
   const portal = mode === "portal";
   return {
     base: portal ? "./" : "/",
+    // Browser checks run on `vite preview`: give them the policy production sends, so a blocked request fails here first.
+    preview: { headers: { "Content-Security-Policy": CSP_POLICY } },
     plugins: [react(), tailwindcss(), ...(portal ? [portalHtml] : [ownedOffline])],
     build: {
       outDir: portal ? "dist-portal" : "dist",

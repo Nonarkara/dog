@@ -12,6 +12,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs'
 const { extname, join, resolve } = require('node:path');
 const { chromium } = require('playwright');
 const SURFACES = require('./surfaces.cjs');
+const { CSP_POLICY } = require('../../worker/security.ts'); // Node 24 strips the types
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=').slice(1).join('=') ?? (process.argv.includes(`--${k}`) ? process.argv[process.argv.indexOf(`--${k}`) + 1] : undefined);
 const has = (k) => process.argv.includes(`--${k}`);
@@ -30,7 +31,7 @@ function serve(dir) {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let f = join(root, p);
     if (!f.startsWith(root) || !existsSync(f) || p.endsWith('/')) f = join(root, 'index.html');
-    res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }).end(readFileSync(f));
+    res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream', 'content-security-policy': CSP_POLICY }).end(readFileSync(f));
   });
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r([server, `http://127.0.0.1:${server.address().port}`])));
 }

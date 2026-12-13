@@ -51,6 +51,7 @@ DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-first-play-tips.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-photo-no-camera.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-photo-share.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-record-provenance.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-art-retry.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-consent-signedout.cjs

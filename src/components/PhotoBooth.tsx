@@ -33,6 +33,7 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
   const [pose, setPose] = useState<Pose>('sit');
   const [err, setErr] = useState('');
   const [shot, setShot] = useState<string | null>(null);
+  const shotBlob = useRef<Blob | null>(null);
   const [artReady, setArtReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -79,6 +80,13 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
       streamRef.current = null;
     };
   }, [facing, attempt]);
+
+  // Retake mounts a new <video>: hand it the running stream. Each picture's URL is freed when it is replaced or closed.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!shot && video && streamRef.current) { video.srcObject = streamRef.current; video.play().catch(() => {}); }
+    return () => { if (shot) URL.revokeObjectURL(shot); };
+  }, [shot]);
 
   // THE PRINT. Cover-fit the video, the dog beside it, and a caption bar in
   // the household's own type: name, breed, and the moment.
@@ -127,7 +135,7 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
     const mark = 'TAMA-DOG-CHI';
     ctx.fillText(mark, W - 34 - ctx.measureText(mark).width, H - BAR + 112);
     canvas.toBlob(
-      b => { if (b) { setShot(prev => { if (prev) URL.revokeObjectURL(prev); return URL.createObjectURL(b); }); } },
+      b => { if (b) { shotBlob.current = b; setShot(URL.createObjectURL(b)); } },
       'image/jpeg', 0.92
     );
   };
@@ -141,8 +149,9 @@ export const PhotoBooth: React.FC<{ dog: DogProfile; artUrl: string; onClose: ()
   };
 
   const share = async () => {
-    if (!shot) return;
-    const blob = await (await fetch(shot)).blob();
+    // The picture itself, not a fetch of its blob: URL: the content policy (worker/security.ts) blocks that request.
+    const blob = shotBlob.current;
+    if (!shot || !blob) return;
     const file = new File([blob], `${dog.name}-${Date.now()}.jpg`, { type: 'image/jpeg' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], title: `${dog.name} · Tama-Dog-Chi` }); } catch { /* owner cancelled the sheet */ }
