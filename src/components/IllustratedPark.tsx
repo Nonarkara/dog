@@ -61,8 +61,11 @@ export function IllustratedPark(props:Props){
   const landmarks=scenery.querySelector<SVGGElement>('.park-landmarks')!;landmarks.setAttribute('transform',`scale(${unit})`);
   // Paw prints and shadows stay below the dogs. Names use the overlay.
   const labels=document.createElementNS(NS,'g');labels.setAttribute('class','park-dog-ground');scenery.append(labels);
+  // The illustrated silhouettes already have soft alpha edges. Avoid
+  // a multisample buffer for the park on touch-first devices.
+  const antialias = !matchMedia('(pointer: coarse)').matches;
   let renderer:THREE.WebGLRenderer;
-  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{scenery.remove();setReady(true);latest.current.onError('The illustrated park needs WebGL. The dog list and visitor tools still work.');return;}
+  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias});}catch{scenery.remove();setReady(true);latest.current.onError('The illustrated park needs WebGL. The dog list and visitor tools still work.');return;}
   renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);
   // Signals that must never be hidden behind a dog (the hungry bowl) live on
   // a layer above the canvas, sharing the scenery's coordinates.
