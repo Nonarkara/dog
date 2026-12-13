@@ -35,3 +35,5 @@ A miss gets a clip, the device and a named follow-up. Record a partial run as pa
 - For offline reopen, wait ten seconds with the radio off and report whether home and park load or show a useful offline state. Label a warm service-worker cache in the manifest.
 - Frame callback timestamps describe scheduling. Use compositor or external-video timing to close the presented-frame target.
 - Save desktop and handset results in distinct reports and date the ledger entry. Leave an item open when its evidence is missing.
+
+The resumed run on the same Nothing A059P used three 20-second samples per scene. Chrome frames linked to Android display-frame tokens had p95 of 16.6–33.2 ms at home and 16.6–16.7 ms in the park. Warm touch to the first animation callback observing the heart was 28 ms p95 across 30 accepted Android input-service touches. The candidate cold sample was 125 ms. In the planted sequences, normalized painted-toe drift was 0.74 px at the back and 0.51 px at the front. Rare linked presentation gaps reached 531 ms. Keep the reported warm value labelled as pre-presentation evidence and retain the individual traces for the outliers.
