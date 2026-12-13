@@ -495,8 +495,8 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
       return;
     }
     void changeModel(async () => {
-      const { checkLocalModel } = await import('../utils/loadDogModel');
-      try { await checkLocalModel(file); }
+      const { checkDogModel } = await import('../utils/loadDogModel');
+      try { await checkDogModel(file); }
       catch (error) {
         throw new Error(error instanceof Error && /choose|export/i.test(error.message)
           ? error.message : 'That model could not be opened. Choose a self-contained GLB or glTF file.');
@@ -514,7 +514,12 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
         : 'Enter a model URL first.' });
       return;
     }
-    void changeModel(async () => url);
+    void changeModel(async () => {
+      const { checkDogModel } = await import('../utils/loadDogModel');
+      try { await checkDogModel(url); }
+      catch { throw new Error('No readable model was found at that URL. The previous appearance was kept.'); }
+      return url;
+    });
   };
 
   const handleClearModel = () => { void changeModel(async () => undefined); };

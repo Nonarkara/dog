@@ -25,3 +25,13 @@ This command launches desktop Chromium. A LAN URL changes the server, while the 
 | Painted toe drift at the two depths | ≤3 px normalized to a 200 px dog |
 
 A miss gets a clip, the device and a named follow-up. Record a partial run as partial. The first December 13 Nothing A059P run captured one trusted touch on Android 17 / Chrome 159. The heart was observed on rAF 109 ms after pointerdown. The device disconnected before presented timing, warm repetitions and painted-toe measurements.
+
+### Local evidence files
+
+- Keep a run manifest with the build or Worker version, the URL, device and browser settings, and the time of each sample.
+- Preserve each ordinary-speed clip separately. Mark the first accepted touch and visible feedback frame in the accompanying notes.
+- Save `stop-back.png` and `stop-front.png` with the matching clip or trace. Identify the toe and the floor mark and record the dog width and measurement uncertainty.
+- Record the slowest touch, every retry, and the scene state. Watch for a dog waking, turning away, or still inside the repeat-pet guard.
+- For offline reopen, wait ten seconds with the radio off and report whether home and park load or show a useful offline state. Label a warm service-worker cache in the manifest.
+- Frame callback timestamps describe scheduling. Use compositor or external-video timing to close the presented-frame target.
+- Save desktop and handset results in distinct reports and date the ledger entry. Leave an item open when its evidence is missing.

@@ -5,7 +5,7 @@ const url = process.env.DOG_URL || 'http://127.0.0.1:4178/?mode=play';
 
 function modelFile(extension) {
   const vertices = Buffer.from(new Float32Array([-0.3,0,0, 0.3,0,0, 0,0.6,0, 0,0, 1,0, 0.5,1]).buffer);
-  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aMZkAAAAASUVORK5CYII=', 'base64');
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGN8Xu3yn4GBgYEJRIAwACkrAqmJkYUfAAAAAElFTkSuQmCC', 'base64');
   const bin = extension === 'glb' ? Buffer.concat([vertices, image]) : vertices;
   const gltf = {
     asset: { version: '2.0' },
@@ -88,6 +88,19 @@ function modelFile(extension) {
     await form.getByText('first.glb · On this device').waitFor();
     await form.locator('input[type=file]').setInputFiles({ name: 'broken.glb', mimeType: 'model/gltf-binary', buffer: Buffer.from('incomplete file') });
     await form.getByText(/That model could not be opened/).waitFor();
+    await rig.waitFor();
+    const address = form.getByRole('textbox', { name: 'Model URL' });
+    await page.route('**/bad-dog.glb', route => route.fulfill({ status: 404, body: 'Missing model' }));
+    await address.fill(new URL('/bad-dog.glb', url).href);
+    await form.getByRole('button', { name: 'Attach', exact: true }).click();
+    await form.getByText('No readable model was found at that URL.', { exact: false }).waitFor();
+    await rig.waitFor();
+    await page.route('**/fixture-dog.glb', route => route.fulfill({
+      contentType: 'model/gltf-binary', body: modelFile('glb').buffer,
+    }));
+    await address.fill(new URL('/fixture-dog.glb', url).href);
+    await form.getByRole('button', { name: 'Attach', exact: true }).click();
+    await form.getByText('Model URL attached.', { exact: true }).waitFor();
     await rig.waitFor();
     await attach(modelFile('gltf'));
     await form.getByRole('button', { name: 'Clear', exact: true }).click();

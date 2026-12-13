@@ -54,7 +54,14 @@ async function parseLocalModel(file: File) {
 
 export async function loadDogModel(url: string) {
   if (isLegacyModel(url)) throw new Error('Attach the original model file again to use it on this device.');
-  if (!isLocalModel(url)) return new GLTFLoader().loadAsync(url);
+  if (!isLocalModel(url)) {
+    const manager = new LoadingManager();
+    const loader = new GLTFLoader(manager).register(parser => {
+      parser.textureLoader = new TextureLoader(manager);
+      return { name: 'TDC_model_images' };
+    });
+    return loader.loadAsync(url);
+  }
   const file = await readLocalModel(url);
   if (!file) throw new Error('The model file is missing on this device. Attach it again from Record.');
   return parseLocalModel(file);
@@ -76,8 +83,8 @@ export function disposeModel(scene: Object3D) {
   }
 }
 
-export async function checkLocalModel(file: File) {
-  const model = await parseLocalModel(file);
+export async function checkDogModel(source: File | string) {
+  const model = typeof source === 'string' ? await loadDogModel(source) : await parseLocalModel(source);
   let renderer: WebGLRenderer | undefined;
   try {
     renderer = new WebGLRenderer();
@@ -87,7 +94,9 @@ export async function checkLocalModel(file: File) {
     const bounds = new Box3().setFromObject(model.scene);
     const center = bounds.getCenter(new Vector3());
     const camera = new PerspectiveCamera(40, 1, 0.01, 100);
-    const scale = 1 / bounds.getSize(new Vector3()).length();
+    const length = bounds.getSize(new Vector3()).length();
+    if (!(length > 0 && Number.isFinite(length))) throw new Error('This file does not contain a visible 3D model.');
+    const scale = 1 / length;
     model.scene.scale.multiplyScalar(scale);
     model.scene.position.addScaledVector(center, -scale);
     camera.position.z = 2;

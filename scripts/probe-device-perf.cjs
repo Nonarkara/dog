@@ -115,7 +115,7 @@ async function trackBytes(page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   let bytes = 0;
-  cdp.on('Network.responseReceived', (e) => { bytes += e.response?.encodedDataLength || 0; });
+  cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength; });
   return () => bytes;
 }
 
@@ -135,7 +135,7 @@ async function trackBytes(page) {
     const tHome = Date.now();
     await page.goto(base + '/?mode=play');
     await page.waitForFunction(() => +document.querySelector('.region-stage canvas')?.dataset.frames > 5, null, { timeout: 60000 });
-    report.home = { timeToFrames: Date.now() - tHome, bytesThroughHome: bytes(), bytesNote: 'CDP encodedDataLength sum; localhost preview undercounts vs live origin', pacing20s: stats(await pace(page, 20)) };
+    report.home = { timeToFrames: Date.now() - tHome, bytesThroughHome: bytes(), bytesNote: 'CDP completed request bytes, including response headers; in-flight transfers excluded', pacing20s: stats(await pace(page, 20)) };
     report.fixture = 'Date frozen at noon via page.clock (dog awake); performance.now/rAF real-time';
 
     const tPark = Date.now();
@@ -217,7 +217,7 @@ async function trackBytes(page) {
       downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8,
     });
     let bytes2 = 0;
-    cdp2.on('Network.responseReceived', (e) => { bytes2 += e.response?.encodedDataLength || 0; });
+    cdp2.on('Network.loadingFinished', event => { bytes2 += event.encodedDataLength; });
     const t2 = Date.now();
     await page2.goto(base + '/?mode=play', { waitUntil: 'load' });
     await page2.waitForFunction(() => +document.querySelector('.region-stage canvas')?.dataset.frames > 5, null, { timeout: 90000 });
