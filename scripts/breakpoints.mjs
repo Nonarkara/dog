@@ -32,7 +32,8 @@ const text = paths.map(file => readFileSync(file, 'utf8')).join('\n');
 
 const widths = new Set();
 for (const m of text.matchAll(/@(media|container)([^{]*)\{/g)) {
-  for (const w of m[2].matchAll(/\((?:min|max)-width:\s*([\d.]+)(px|rem|em)\)/g)) {
+  // CSS minifiers can emit equivalent range syntax, such as (width<=639px).
+  for (const w of m[2].matchAll(/\((?:(?:min|max)-width\s*:|width\s*(?:<=|>=|<|>|=))\s*([\d.]+)(px|rem|em)\)/g)) {
     const n = parseFloat(w[1]);
     if (!Number.isFinite(n) || n <= 0) continue;
     const px = w[2] === 'px' ? n : n * 16;
