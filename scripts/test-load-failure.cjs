@@ -1,12 +1,13 @@
 // F33: when the game's code cannot load (offline, a dropped chunk), the page says so and
-// offers Try again instead of staying black. Covers the lazy App chunk and the main script.
+// offers Try again instead of staying black. Covers the lazy App chunk, the main script, and no assets at all
+// (truly offline: the stylesheet and fonts fail too, so the message must carry its own styles).
 const { chromium } = require('playwright');
 const assert = require('assert');
 const base = process.env.DOG_URL || 'http://127.0.0.1:4173/?mode=play';
 
 (async () => {
   const browser = await chromium.launch(process.env.DOG_BUNDLED_CHROMIUM ? {} : { channel: 'chrome' });
-  for (const [label, chunk] of [['app chunk', /\/assets\/App-[^/]+\.js$/], ['main script', /\/assets\/index-[^/]+\.js$/]]) {
+  for (const [label, chunk] of [['app chunk', /\/assets\/App-[^/]+\.js$/], ['main script', /\/assets\/index-[^/]+\.js$/], ['every asset', /\/(assets|fonts)\//]]) {
     for (const [w, h] of [[320, 568], [1440, 900]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.clock.setFixedTime(new Date(2026, 10, 4, 12));
@@ -19,6 +20,9 @@ const base = process.env.DOG_URL || 'http://127.0.0.1:4173/?mode=play';
       const retry = alert.getByRole('button', { name: 'Try again' });
       assert(await retry.isVisible(), `${label}@${w}: Try again is offered`);
       const box = await alert.boundingBox();
+      const tap = await retry.boundingBox();
+      assert(tap.height >= 44, `${label}@${w}: Try again is ${tap.height}px tall, under 44`);
+      assert(Math.abs(box.x + box.width / 2 - w / 2) <= 1 && Math.abs(box.y + box.height / 2 - h / 2) <= 1, `${label}@${w}: the message sits in the middle of the screen`);
       assert(box.x >= 0 && box.x + box.width <= w && box.y >= 0 && box.y + box.height <= h, `${label}@${w}: the message fits the screen`);
       assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Try again', `${label}@${w}: focus moves to Try again`);
       blocked = false;
