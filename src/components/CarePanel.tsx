@@ -9,7 +9,7 @@ import {ownsHome,HOME_PRICES,gameState} from '../domain/companionGame';
 import {growthLabel,CHARACTER_TEXT,wishFor,WISH_SHORT} from '../domain/life';
 import {recordSources} from '../utils/recordProvenance';
 import { dailyLife } from '../domain/dailyLife';
-import React, {useRef,useState} from 'react';
+import React, {useLayoutEffect,useRef,useState} from 'react';
 import {Utensils, Battery, Droplets, Broom, Smile, Heart, Activity, Clock} from 'lucide-react';
 import type { DogProfile } from '../types/dog';
 import type { PetState } from '../domain/types';
@@ -79,6 +79,53 @@ function clockTime(at: number | null | undefined): string {
   return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+function CompactCareCue({text, tone, action, onAction, busy}: {
+  text: string;
+  tone: string;
+  action?: StepAct;
+  onAction?: (action: StepAct) => void;
+  busy: boolean;
+}) {
+  const copy = useRef<HTMLParagraphElement>(null);
+  const textBlock = useRef<HTMLSpanElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const [clipped, setClipped] = useState(false);
+
+  useLayoutEffect(() => {
+    const paragraph = copy.current;
+    const block = textBlock.current;
+    if (!paragraph || !block) return;
+    const measure = () => setClipped(paragraph.clientHeight > 0 && block.offsetHeight > paragraph.clientHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(paragraph);
+    observer.observe(block);
+    measure();
+    return () => observer.disconnect();
+  }, [text]);
+
+  return <div className="care-cue">
+    <p ref={copy} className={tone} data-clipped={clipped}><span ref={textBlock}>{text}</span></p>
+    <button ref={opener} type="button" hidden={!clipped} className="btn-quiet care-cue-open"
+      aria-haspopup="dialog" onClick={() => {
+        dialog.current?.showModal();
+        close.current?.focus();
+      }}>Read note</button>
+    <dialog ref={dialog} className="care-details-dialog care-cue-dialog" aria-label="Care note"
+      onClose={() => opener.current?.focus()}>
+      <p className={tone}>{text}</p>
+      <div className="care-cue-actions">
+        {action && onAction && <button type="button" className="care-step-btn" disabled={busy} onClick={() => {
+          dialog.current?.close();
+          onAction(action);
+        }}>{STEP_LABEL[action]}</button>}
+        <button type="button" className="btn-quiet" ref={close} onClick={() => dialog.current?.close()}>Close note</button>
+      </div>
+    </dialog>
+  </div>;
+}
+
 export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=false, extras, onPantry, onNotice, onHome, onPalette, onAct, busy=false }) => {
   const deltas=useMeterDeltas(petState,dog.id);
   const details=useRef<HTMLDialogElement>(null);
@@ -123,6 +170,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
 
   /** One sentence, one control (domain/nextStep.ts). */
   const step=nextStep(petState,dog.name,Date.now(),!!illustrationFor(dog));
+  const stepTone=step.why==='call'||isSick?'text-accent':'text-zinc-200';
 
   // Only the main console participates in the workspace grid and its measurements.
   return (
@@ -197,7 +245,9 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
         <div className="care-now border-hairline-t">
           <p className="label">Now</p>
           <div className="care-step" data-why={step.why} aria-live="polite" aria-busy={busy||undefined}>
-            <p className={`text-[12px] leading-snug ${step.why==='call'||isSick?'text-accent':'text-zinc-200'}`}>{step.text}</p>
+            {detailView
+              ? <p className={`text-[12px] leading-snug ${stepTone}`}>{step.text}</p>
+              : <CompactCareCue text={step.text} tone={stepTone} action={step.act} onAction={onAct} busy={busy}/>}
             {step.act&&onAct&&<button type="button" className="care-step-btn" disabled={busy} aria-busy={busy||undefined} onClick={()=>onAct(step.act!)} aria-label={`${STEP_LABEL[step.act]} ${dog.name} now`}>{STEP_LABEL[step.act]}</button>}
           </div>
           <p className="care-summary text-[11px] text-faint mt-1">
