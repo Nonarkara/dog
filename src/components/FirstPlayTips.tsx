@@ -59,8 +59,8 @@ export function useFirstPlayTips(){
  };
  return {tip,show,capture,close:()=>setTip(null)};
 }
-export function FirstPlayTip({ tip, onClose, stage = false }: {
-  tip: TipKey; onClose: () => void; stage?: boolean;
+export function FirstPlayTip({ tip, onClose, stage = false, response }: {
+  tip: TipKey; onClose: () => void; stage?: boolean; response?:{text:string;full:string};
 }) {
   const close = useRef(onClose);
   close.current = onClose;
@@ -72,7 +72,7 @@ export function FirstPlayTip({ tip, onClose, stage = false }: {
   const tipCopy = TIPS[tip];
 
   useLayoutEffect(() => {
-    if (!stage || !copy.current) return;
+    if (!stage || !copy.current || response) return;
     const paragraph = copy.current;
     const slot = paragraph.closest<HTMLElement>('.stage-note-slot');
     const frame = slot?.closest<HTMLElement>('.stage-frame');
@@ -93,7 +93,7 @@ export function FirstPlayTip({ tip, onClose, stage = false }: {
     observer.observe(frame);
     measure();
     return () => observer.disconnect();
-  }, [stage, tip]);
+  }, [stage, tip, response]);
 
   useEffect(() => {
     if (compact || reading) return;
@@ -102,23 +102,23 @@ export function FirstPlayTip({ tip, onClose, stage = false }: {
   }, [tip, compact, reading]);
 
   return (
-    <aside className="first-play-tip" data-first-tip={tip} data-compact={compact}
+    <aside className="first-play-tip" data-first-tip={tip} data-compact={!response&&compact}
       aria-label={`First-time tip: ${tipCopy.title}`}>
       <Lightbulb size={17} aria-hidden="true"/>
-      <p ref={copy} role="status" aria-hidden={compact || undefined}>
-        <span className="label">{tipCopy.title}</span><span>{tipCopy.text}</span>
+      <p ref={copy} role="status" aria-hidden={!response&&compact || undefined} className={response?'truncate':undefined} title={response?.full}>
+        {response?.text??<><span className="label">{tipCopy.title}</span><span>{tipCopy.text}</span></>}
       </p>
-      {compact && <button ref={readButton} type="button" className="btn-quiet first-play-read"
+      {(compact||response) && <button ref={readButton} type="button" className="btn-quiet first-play-read"
         aria-haspopup="dialog" onClick={() => { dialog.current?.showModal(); setReading(true); }}>
         Read tip
       </button>}
       <button type="button" className="btn-quiet" aria-label="Got it, close this tip" onClick={onClose}>
         <X size={17} aria-hidden="true"/>
       </button>
-      {compact && <dialog ref={dialog} className="care-details-dialog first-play-dialog"
+      {(compact||response) && <dialog ref={dialog} className="care-details-dialog first-play-dialog"
         aria-label={tipCopy.title} onClose={() => { setReading(false); readButton.current?.focus(); }}>
         <h2>{tipCopy.title}</h2>
-        <p>{tipCopy.text}</p>
+        {response&&<p>{response.full}</p>}<p>{tipCopy.text}</p>
         <button type="button" className="btn-quiet" autoFocus onClick={() => dialog.current?.close()}>Close tip</button>
       </dialog>}
     </aside>

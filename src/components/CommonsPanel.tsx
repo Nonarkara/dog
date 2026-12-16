@@ -1,3 +1,4 @@
+import type { PetReply } from '../domain/pet';
 import { gameStorage, portalPlay, publicFile } from '../utils/portal';
 import {IllustratedPark} from './IllustratedPark';
 import {dogPlayMoment,PLAY_MOMENT_CARDS,SPRITE_GEN_REVIEW,type DogPlayKind,type DogPlayMoment} from '../utils/fluxDogPlay';
@@ -33,7 +34,7 @@ import { sound } from '../utils/proceduralAudio';
 
 export interface CommonsPanelProps {
   myDog: DogProfile;
-  onPet?: () => void;
+  onPet?: () => Promise<PetReply|undefined>;
   onClean?:()=>void;
   petState?:PetState;
   onSocialize?:()=>void;
@@ -351,7 +352,13 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const live=useLivePark({room:liveRoom,me,scene:()=>sceneApiRef.current,
     packDog:art=>parkNeighbors.find(n=>n.id===`pack-${art}`),
     hungry:()=>(stateRef.current?.needs.hunger??100)<35,
-    onPetted:by=>{petCallback.current?.();sceneApiRef.current?.cheer?.(myDogRowId);sayLive(`${by} petted ${myDog.name}.`);},
+    onPetted:async by=>{
+      const reply=await petCallback.current?.();
+      if(reply?.reaction==='welcomed'){
+        sceneApiRef.current?.cheer?.(myDogRowId);
+        sayLive(`${by} petted ${myDog.name}.`);
+      }else if(reply)sayLive(reply.note);
+    },
     onNote:sayLive});
   const friendCount=Object.keys(live.friends).length;
   const inviteLink=liveRoom?`${location.origin}/?park=${liveRoom}`:'';
@@ -619,12 +626,17 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
       spawnedRef.current.add(v.id);
     });
 
-    const petDog=(id:string)=>{
+    const petDog=async (id:string)=>{
       setSelectedId(id);focusRef.current=id;
-      if(id===`you-${myDog.id}`&&!stateRef.current?.away&&(stateRef.current?.sick||stateRef.current?.sleep.asleep)){setNote(`${myDog.name} is resting. Gentle company for now.`);return;}
       const now=performance.now();if(now-lastPet.current<900)return;
-      lastPet.current=now;petTimes.current.set(id,now);sound.happyYip();
-      if(id===`you-${myDog.id}`)petCallback.current?.();
+      lastPet.current=now;
+      if(id===`you-${myDog.id}`){
+        const reply=await petCallback.current?.();
+        if(disposed||!reply)return;
+        if(reply.reaction!=='welcomed'||stateRef.current?.away)setNote(reply.note);
+        if(reply.reaction!=='welcomed')return;
+      }
+      petTimes.current.set(id,performance.now());sound.happyYip();
     };
     const legacyApi={ spawnNeighbor, removeNeighbor, pet:petDog };
     sceneApiRef.current = legacyApi;
@@ -1043,7 +1055,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
             never grow the region. */}
         <div ref={worldRef} className={`park-world relative w-full overflow-hidden border-hairline-b${watching?' park-world--watching':''}${watching&&watchIdle?' park-world--idle':''}`}>
           <div ref={mountRef} className="absolute inset-0 cursor-crosshair" hidden={!legacyScene}/>
-          {!legacyScene&&<IllustratedPark key={parkAttempt} appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={()=>petCallback.current?.()} onClean={onClean} onSocialize={()=>socialRef.current?.()} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
+          {!legacyScene&&<IllustratedPark key={parkAttempt} appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={async()=>{const reply=await petCallback.current?.();if(reply&&(reply.reaction!=='welcomed'||stateRef.current?.away))setNote(reply.note);return reply;}} onClean={onClean} onSocialize={()=>socialRef.current?.()} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
 
           {webglError && (
             <div className="park-error absolute inset-0 flex items-center justify-center p-4">

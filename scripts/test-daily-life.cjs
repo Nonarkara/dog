@@ -38,7 +38,26 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
 
  await seed({life:{...life,bladder:99.9}});await openToys(p);const interruptedTrust=(await state()).trust;await p.getByRole('button',{name:'Find the treat',exact:true}).click();await p.clock.setFixedTime(noon+10_000);await p.getByLabel('Having a wee').waitFor();assert.equal(await p.locator('.treat-game').count(),0);assert((await state()).trust<=interruptedTrust);
  await seed({sick:true,sickSince:noon,life});await pose('sick');await openToys(p);assert(await p.getByRole('button',{name:'Zoomies',exact:true}).isDisabled());await shot('sick');await tap(p.locator('.dog-daily-status button',{hasText:'Feeling poorly · medicine'}));await p.waitForFunction(()=>JSON.parse(localStorage.getItem('canine_os_save_v3')).pets['expo-2021'].sick===false);assert.equal((await state()).sick,false);await p.waitForTimeout(2400);await pose('stand');await shot('recovered');
- await seed({sleep:{...original.sleep,asleep:true,fellAsleepAt:noon},life:{...life,peeCount:1}});await pose('sleep');await shot('sleeping');await p.getByRole('button',{name:'Clean puddle',exact:true}).click();assert((await state()).sleep.asleep);await p.waitForTimeout(2300);await p.getByRole('group',{name:'Care controls'}).getByRole('button',{name:/^Pet /}).click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('canine_os_save_v3')).pets['expo-2021'].sleep.asleep===false);assert.equal((await state()).sleep.asleep,false);await p.waitForTimeout(2400);await pose('stand');
+ await seed({sleep:{...original.sleep,asleep:true,fellAsleepAt:noon},life:{...life,peeCount:1}});
+ await pose('sleep');await shot('sleeping');
+ await p.getByRole('button',{name:'Clean puddle',exact:true}).click();assert((await state()).sleep.asleep);
+ await p.waitForTimeout(2300);
+ const beforeWake=await state();
+ await p.getByRole('group',{name:'Care controls'}).getByRole('button',{name:/^Pet /}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('canine_os_save_v3')).pets['expo-2021'].sleep.asleep===false);
+ await p.locator('.stage-note-slot [role="status"]:visible').filter({hasText:/Woke up|stirred awake/}).waitFor();
+ const awake=await state();
+ assert.equal(awake.trust,beforeWake.trust,'Waking the dog earns no affection credit');
+ assert.equal(awake.lastCareAt,beforeWake.lastCareAt);
+ assert.equal(await p.locator('.dog-love').count(),0,'Waking shows no affection hearts');
+ await p.waitForTimeout(2400);await pose('stand');
+ await seed({arousal:90});
+ await p.getByRole('img',{name:/Expo, illustrated dog/}).press('Enter');
+ await p.locator('.stage-note-slot [role="status"]:visible').filter({hasText:/needs (a little )?space/i}).waitFor();
+ assert.equal((await state()).trust,original.trust);
+ assert.equal(await p.locator('.dog-love').count(),0,'Asking for space shows no affection hearts');
+ await p.reload();await ready();
+ assert.equal((await state()).trust,original.trust);
  // A fresh, tired dog puts itself down; a restored nap wakes naturally.
  await seed({needs:{...original.needs,energy:10},life});await p.clock.setFixedTime(noon+10_000);await p.waitForFunction(()=>document.querySelector('canvas').dataset.mood==='sleeping');await pose('sleep');await shot('automatic-nap');
  await seed({sleep:{...original.sleep,asleep:true,fellAsleepAt:noon-61*60_000},life,needs:{...original.needs,energy:80}});await p.clock.setFixedTime(noon+10_000);await p.waitForFunction(()=>document.querySelector('canvas').dataset.mood!=='sleeping');assert.equal((await state()).sleep.wakeCount,0);

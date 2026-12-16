@@ -1,3 +1,4 @@
+import type { PetReply } from '../domain/pet';
 import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
 import {loadMotionAtlas,readMotionFile,prepareSheet} from '../utils/motionAtlas';
 import { publicFile } from '../utils/portal';
@@ -26,7 +27,7 @@ export interface ParkApi {spawnNeighbor:(dog:MetaverseNeighborDog)=>void;removeN
  cheer:(id:string)=>void;
  /** Send your dog and a neighbour into a chase, and show the moment. */
  play:(id?:string)=>void;}
-interface Props {appearance:DogProfile;dogId:string;name:string;petState?:PetState;neighbors:MetaverseNeighborDog[];zoom:number;focusId:string|null;onZoom:(zoom:number)=>void;onSelect:(id:string)=>void;onPet:()=>void;onSocialize:()=>void;onClean?:()=>void;onWalk?:(distance:number,seconds:number)=>void;onReady:(api:ParkApi)=>void;onError:(message:string)=>void;
+interface Props {appearance:DogProfile;dogId:string;name:string;petState?:PetState;neighbors:MetaverseNeighborDog[];zoom:number;focusId:string|null;onZoom:(zoom:number)=>void;onSelect:(id:string)=>void;onPet:()=>Promise<PetReply|undefined>;onSocialize:()=>void;onClean?:()=>void;onWalk?:(distance:number,seconds:number)=>void;onReady:(api:ParkApi)=>void;onError:(message:string)=>void;
  /** Watch mode: the camera frames the whole pack and your dog plays on its own. */
  ambient?:boolean;
  /** Live park: your dog decided something (sent to friends' screens). */
@@ -175,9 +176,21 @@ export function IllustratedPark(props:Props){
    a.tx=b.tx;a.ty=b.ty;a.heading=Math.atan2(b.y-a.y,b.x-a.x);
    latest.current.onDogPlay?.({kind:'chase',a:a.name,b:b.name});};
   let focus=props.focusId&&actors.has(props.focusId)?props.focusId:ownId,propFocus=props.focusId,cx=0,cy=35*unit,zoom=props.zoom,lastPet=-Infinity,lastSocial=-Infinity,lastMoment=new Map<string,number>(),manualSteering=false;
-  const pet=(id:string)=>{const a=actors.get(id);if(!a)return;focus=id;latest.current.onSelect(id);if(a.own&&!latest.current.petState?.away&&(latest.current.petState?.sleep.asleep||latest.current.petState?.sick))return;
-   if(a.own)endGreeting(false);
-   const now=performance.now();a.tx=a.x;a.ty=a.y;a.speed=0;if(now-a.lastPet<(a.own?2300:700)){a.petUntil=Math.max(a.petUntil,now+600);return;}a.lastPet=lastPet=now;a.petUntil=now+2200;sound.happyYip();if(a.own)latest.current.onPet();if(a.remote)latest.current.onPetRemote?.(id);};
+  const pet=async (id:string)=>{
+   const a=actors.get(id);if(!a)return;
+   focus=id;latest.current.onSelect(id);
+   const now=performance.now();
+   if(now-a.lastPet<(a.own?2300:700))return;
+   a.lastPet=lastPet=now;
+   if(a.own){
+    const reply=await latest.current.onPet();
+    if(disposed||reply?.reaction!=='welcomed')return;
+    endGreeting(false);
+   }
+   a.speed=0;
+   cheer(id);
+   if(a.remote)latest.current.onPetRemote?.(id);
+  };
   latest.current.onReady({spawnNeighbor,removeNeighbor,pet,steer,cheer,play});
   let width=1,height=1;
   let pendingResize=false;const resize=()=>{pendingResize=false;const w=host.clientWidth,h=host.clientHeight;if(w===width&&h===height)return;width=w;height=h;renderer.setSize(width,height);};const observer=new ResizeObserver(()=>{pendingResize=true;});observer.observe(host);resize();

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type { DogProfile } from '../types/dog';
 import type { PetState } from '../domain/types';
 import { dailyLife, dailyMood } from '../domain/dailyLife';
-import { sickCause, type Interaction } from '../domain/pet';
+import { sickCause, type Interaction, type PetReply } from '../domain/pet';
 import type { AvatarPose, AvatarInteractionTrigger } from './DogAvatar3D';
 import { artPoseFor, landmarksFor, poseAnchors, type ArtPose } from './illustratedRig';
 import {Hand,Heart,Music2,Wind,Bone,ChevronsDown,Moon,Thermometer,Droplets,Footprints,Utensils,Battery,Broom,RotateCw,Shapes,X} from 'lucide-react';
@@ -31,7 +31,7 @@ interface Props extends PerformanceProps {
   onCare?: (action: Interaction) => void;
   onBed?: () => void;
   onTeachFetch?:(behaviour:BehaviourName)=>void;
-  onPet?: (part?:TouchPart) => void; onClean?: () => void; onMiniGameComplete?: (won: boolean,kind?:'catch'|'find-treat') => void;
+  onPet?: (part?:TouchPart) => Promise<PetReply|undefined>; onClean?: () => void; onMiniGameComplete?: (won: boolean,kind?:'catch'|'find-treat') => void;
   fallback: React.ReactNode;
 }
 import {illustrationFor} from '../data/dogIllustrations';
@@ -186,10 +186,23 @@ function IllustratedStage(props: Props & {url:string}) {
 
   useEffect(()=>()=>{if(gameTimer.current)clearTimeout(gameTimer.current);},[]);
 
-  const pet=(message=`${dog.name} loves that!`,part?:TouchPart)=>{
+  const pet=async (message?:string,part?:TouchPart)=>{
+    const now=performance.now();
+    if(now-reaction.current.lastPet<=2300)return;
+    reaction.current.lastPet=now;
+    touchRef.current='';
+    const reply=await latest.current.onPet?.(part);
+    if(latest.current.dog.id!==dog.id||!mount.current||document.hidden||reply?.reaction!=='welcomed')return;
     if(fun.current&&!petKeeps())stopFun();
-    const now=performance.now();reaction.current.petUntil=now+1800;
-    if(now-reaction.current.lastPet>2300){reaction.current.lastPet=now;latest.current.onPet?.(part);showCheer(message);}
+    const favorite=part===(TOUCH_PREFERENCES[dog.id]??'chest');
+    reaction.current.petUntil=performance.now()+(favorite?2400:1800);
+    if(part==='cheeks'){runTrick('tilt',true);boop.current=true;}
+    const caption=message??reply.note;
+    touchRef.current=caption;
+    setTouchMessage(caption);
+    if(touchTimer.current)clearTimeout(touchTimer.current);
+    touchTimer.current=setTimeout(()=>setTouchMessage(''),2200);
+    showCheer(part==='cheeks'?'Boop!':caption);
   };
   const closeGame=()=>{
     if(gameTimer.current)clearTimeout(gameTimer.current);
@@ -340,14 +353,11 @@ function IllustratedStage(props: Props & {url:string}) {
       const q=point(event),[x,y]=unwarpMotionPoint([(((q.x-.5)*(camera.right-camera.left)-skin.position.x)/skin.scale.x+1)/2,(((q.y-.5)*(camera.top-camera.bottom)+skin.position.y)/skin.scale.y+1)/2],hitAtlasFrame);
       const part=motionTouchPart(x,y,hitAtlasFrame)||touchPart(x,y),favorite=TOUCH_PREFERENCES[dog.id]??'chest';
       const message=part===favorite?`${dog.name} melts into those ${part} scratches!`:`A gentle ${part} stroke… try another spot?`;
-      touchRef.current=message;pet(message,part);setTouchMessage(message);if(touchTimer.current)clearTimeout(touchTimer.current);touchTimer.current=setTimeout(()=>setTouchMessage(''),2200);
-      if(part===favorite)reaction.current.petUntil=performance.now()+2400;
+      void pet(message,part);
     };
     let stroking=false;
     const down=(event:PointerEvent)=>{if(hit(event)){
       stroking=true;canvas.setPointerCapture(event.pointerId);petAt(event);
-      const q=point(event),[x,y]=unwarpMotionPoint([(((q.x-.5)*(camera.right-camera.left)-skin.position.x)/skin.scale.x+1)/2,(((q.y-.5)*(camera.top-camera.bottom)+skin.position.y)/skin.scale.y+1)/2],hitAtlasFrame);
-      if((motionTouchPart(x,y,hitAtlasFrame)||touchPart(x,y))==='cheeks'){runTrick('tilt',true);boop.current=true;showCheer('Boop!');}
     }else{const parent=canvas.closest('.illustrated-stage');const button=parent?.querySelector<HTMLButtonElement>('.dog-daily-status button');if(button){const b=button.getBoundingClientRect();if(event.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom)button.click();}}};
     const move=(event:PointerEvent)=>{const q=point(event);reaction.current.aimX=(q.x-.5)*2;reaction.current.aimY=(q.y-.5)*2;if(stroking&&hit(event))petAt(event);};
     const up=()=>{stroking=false;};
@@ -363,7 +373,8 @@ function IllustratedStage(props: Props & {url:string}) {
     document.addEventListener('visibilitychange',stopHiddenTrick);
     let renders=0,last=0,start=performance.now();
     const times:number[]=[];let ambientLabel='watching',dailyAct:DogBehaviour='watching',dailyUntil=4,wasSleeping=false,wakePending=false,wakeStarted=-Infinity;let wasTravelling=false,wasLocomoting=false,wasMoving=false,locomotionChangedAt=-Infinity,movementStartedAt=-Infinity,driftX=0,paceX=0,paceGoal=1,paceDir=1,pacePhase='idle',paceTurnUntil=0,fitRatio=1,strideShown=0,nextBlink=performance.now()+2500,blinkStarted=-Infinity,nextGreeting=performance.now()+18000,nextDream=performance.now()+5000;
-    let trickWait=0,runDepth=1,depthFrom=1,paceWalkAt=0;
+    let timedTrick:typeof fun.current=null,poseWait=0,gatherTime=0;
+    let runDepth=1,depthFrom=1,paceWalkAt=0;
     let approachScale=1,zoomFun:typeof fun.current=null,zoomFrom=0;
     const animate=(now:number)=>{
       frame=requestAnimationFrame(animate);if(document.hidden){last=0;times.length=0;return;}
@@ -389,9 +400,17 @@ function IllustratedStage(props: Props & {url:string}) {
       const activeFun=fun.current&&now<fun.current.until&&!asleep&&!p.petState.sick&&(!p.pose||p.pose==='stand')?fun.current:null;
       // He gets to his feet before he sets off. Counting from the tap skipped
       // the first half of the turn and dropped him into the middle of it.
-      if(activeFun&&['zoomies','come','turn'].includes(activeFun.kind)&&!reduced.matches&&trickWait<1500&&(shownPose!=='stand'||now-poseChangedAt<transitionDuration||activeFun.kind==='zoomies'&&trickWait<GATHER_MS)){
-        const wait=now-activeFun.started;trickWait+=dt*1000;activeFun.started+=wait;activeFun.until+=wait;
-      }else if(!activeFun)trickWait=0;
+      if(timedTrick!==activeFun){timedTrick=activeFun;poseWait=0;gatherTime=0;}
+      if(activeFun&&['zoomies','come','turn'].includes(activeFun.kind)&&!reduced.matches){
+        const settlingPose=poseWait<1500&&(shownPose!=='stand'||now-poseChangedAt<transitionDuration);
+        if(settlingPose||activeFun.kind==='zoomies'&&gatherTime<GATHER_MS){
+          const wait=now-activeFun.started;
+          if(settlingPose)poseWait+=wait;
+          else gatherTime+=wait;
+          activeFun.started=now;
+          activeFun.until+=wait;
+        }
+      }
       const mood=dailyMood(p.petState),toilet=now<toiletUntil.current&&!asleep&&!p.petState.sick;
       const free=p.petState.calmSince===undefined&&!p.carePending&&!action&&!gameRef.current&&!findingRef.current&&!activeFun&&(!p.pose||p.pose==='stand')&&now>reaction.current.petUntil;
       // Keep the household's earlier spontaneous greetings alongside daily life.
@@ -475,7 +494,7 @@ function IllustratedStage(props: Props & {url:string}) {
       const lesson=request?trainingMotion(request.pose,poseRun.settledAt===null?0:now-poseRun.settledAt,reduced.matches):null;
       if(lesson){uniforms.gaze.value.x=lesson.gaze;uniforms.motion.value.y=Math.max(uniforms.motion.value.y,lesson.run);}
       // Exactly one solid dog: his outline moves from drawing to drawing (poseBridge.ts).
-      uniforms.settling.value=transition<1?poseSettling(transition,settleKind===1):gathering?.6*Math.min(1,trickWait/GATHER_MS):0;
+      uniforms.settling.value=transition<1?poseSettling(transition,settleKind===1):gathering?.6*smooth01(0,GATHER_MS,gatherTime):0;
 
       uniforms.reduced.value=reduced.matches?1:0;uniforms.time.value=reduced.matches?0:t;
       

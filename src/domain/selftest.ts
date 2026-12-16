@@ -554,6 +554,11 @@ ok('sub-tick updates cannot postpone natural night sleep',shortNight.sleep.aslee
 ok('short and long night updates give comparable bladder progression',near(dailyLife(shortNight).bladder,dailyLife(decay(createPetState(nightStart),nightStart+180000)).bladder,.1));
 
 console.log('\nRECOVERY AFTER INTERRUPTED REST');
+const sleepyTouch={...createPetState(noon),trust:20,lastCue:'hello',lastCueAt:noon};
+const touchWake=interact({...sleepyTouch,sleep:{...sleepyTouch.sleep,asleep:true,fellAsleepAt:noon-60_000}},'pet',noon);
+ok('a sleepy touch wakes without earning trust or teaching a cue',!touchWake.state.sleep.asleep&&touchWake.state.trust===20&&touchWake.state.cueMemory===sleepyTouch.cueMemory);
+const needsSpace=interact({...sleepyTouch,arousal:90},'pet',noon);
+ok('crowding a distressed dog does not earn trust or count as care',needsSpace.state.trust===20&&needsSpace.state.lastCareAt===sleepyTouch.lastCareAt&&needsSpace.state.cueMemory===sleepyTouch.cueMemory);
 let interrupted=createPetState(nightStart);
 for(let i=0;i<3;i++){
   const at=nightStart+i*1000;

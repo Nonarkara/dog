@@ -41,9 +41,9 @@ const spy=()=>{
   window.drawn=[];
   gl.drawElements=function(...a){
     if(dogs.has(program)){
-      const {modelViewMatrix:m,artTile:t,time}=values.get(program),now=performance.now();
+      const {modelViewMatrix:m,artTile:t,time,settling}=values.get(program),now=performance.now();
       // Every park dog breathes on a clock offset by his own phase: that names him.
-      window.drawn.push({now,dog:Math.round((time-now/1000)*10),x:m[12],sx:m[0],trick:document.querySelector('.region-stage canvas')?.dataset.trick,
+      window.drawn.push({now,dog:Math.round((time-now/1000)*10),x:m[12],sx:m[0],settling,trick:document.querySelector('.region-stage canvas')?.dataset.trick,
         frame:t[0]>.5?-1:Math.round(t[2]*12)+12*(10-Math.round(t[3]*11))});
     }
     // The instructions are the evidence. Painting them too takes minutes on a machine without a GPU.
@@ -94,6 +94,12 @@ const pairs=list=>list.slice(1).map((b,i)=>[list[i],b]).filter(([a,b])=>b.now-a.
     assert(come.length,'Come closer must be drawn');
     const first=come[0].frame;
     assert(family(first)==='turn'&&Math.min(away(first,48),away(first,64))<=1,`Called out of a bow, his turn must begin side-on, it began at drawing ${first}`);
+    await press('Zoomies');
+    const fromApproach=await run(phone,2000);
+    const launch=fromApproach.findIndex(drawing=>family(drawing.frame)==='run');
+    assert(launch>0,'Zoomies after Come closer must start running');
+    const crouch=fromApproach.slice(0,launch).filter(drawing=>drawing.frame===-1&&drawing.settling>.2);
+    assert(crouch.length>=4&&crouch.at(-1).now-crouch[0].now>=64,'Switching tricks still gives the dog time to gather before the gallop');
 
     await phone.clock.resume();
     await phone.getByRole('button',{name:'Open Commons park'}).click();

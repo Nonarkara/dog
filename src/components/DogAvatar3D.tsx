@@ -1,3 +1,4 @@
+import type { PetReply } from '../domain/pet';
 import {newIdle,stepIdle,idleAllowed as canIdle,idleWeight} from './fallbackIdle';
 import {createPortal} from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
@@ -34,7 +35,7 @@ interface DogAvatar3DProps extends PerformanceProps {
   onInteractionEnd?: () => void;
   pose?: AvatarPose;
   /** He was petted by hand (a tap or a stroke on his body). */
-  onPet?: () => void;
+  onPet?: () => Promise<PetReply|undefined>;
   /** Clean up poop clicked in 3D. */
   onClean?: () => void;
   /** Interactive play mini-game completed. */
@@ -811,14 +812,18 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
     };
 
     const petting = { spot: null as Spot | null, until: 0, strokeTime: 0, lastReport: 0, melt: 0 };
-    const reportPet = (point?: THREE.Vector3) => {
+    const reportPet = async (spot:Spot,point?: THREE.Vector3) => {
       const now = performance.now();
       if (now - petting.lastReport < 2500) return;
       petting.lastReport = now;
+      const reply=await onPetRef.current?.();
+      if(reply?.reaction!=='welcomed'||!renderer.domElement.isConnected||document.hidden)return;
+      petting.spot=spot;
+      petting.until=performance.now()+900;
+      interactionState.current = { type: 'pet', timer: 1 };
       sound.happyYip();
       spawnHeart();
       if (point) spawnTouchSpark(point);
-      onPetRef.current?.();
     };
 
     let mode: 'none' | 'orbit' | 'stroke' = 'none';
@@ -844,9 +849,6 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
       mode = spot ? 'stroke' : 'orbit';
       if (spot) {
         domElem.setPointerCapture(e.pointerId);
-        petting.spot = spot;
-        petting.until = performance.now() + 900;
-        spawnTouchSpark(point);
       }
     };
 
@@ -858,11 +860,8 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
         const { spot, point } = spotAt(e.clientX, e.clientY);
         if (spot && spot !== 'poop') {
           const moved = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-          petting.spot = spot;
-          petting.until = performance.now() + 900;
           petting.strokeTime += Math.min(moved, 40) / 200;
-          if (moved > 8) spawnTouchSpark(point);
-          if (petting.strokeTime > 1) reportPet(point);
+          if (petting.strokeTime > 1){petting.strokeTime=0;void reportPet(spot,point);}
         }
       }
       lastX = e.clientX;
@@ -873,8 +872,7 @@ export const DogAvatar3D: React.FC<DogAvatar3DProps> = ({
       if (mode === 'stroke' && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
         const { spot, point } = spotAt(e.clientX, e.clientY);
         if (spot && spot !== 'poop') {
-          interactionState.current = { type: 'pet', timer: 1 };
-          reportPet(point);
+          void reportPet(spot,point);
         }
       }
       mode = 'none';

@@ -54,6 +54,7 @@ import {
   settleSleep,
   willSettle,
   earnTrust,
+  type PetReply,
 } from './domain/pet';
 
 /**
@@ -291,7 +292,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const [pendingAction, setPendingAction] = useState<CareAction | null>(null);
 
   // The note — what the dog just did, said once, under the animal.
-  const [note, setNote] = useState<{ text: string; id: number } | null>(portalPlay?{text:'Progress lasts for this session.',id:0}:null);
+  const [note, setNote] = useState<{ text: string; id: number; petReply?:PetReply } | null>(portalPlay?{text:'Progress lasts for this session.',id:0}:null);
   const noteTimer = useRef<number | null>(null);
 
   const [isDogMenuOpen, setIsDogMenuOpen] = useState(false);
@@ -565,8 +566,8 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   useEffect(()=>{const prev=priorSleep.current;if(prev.id===activeDogId&&prev.asleep&&!petState.sleep.asleep&&gameState(petState,activeDogId).wakeBark&&document.visibilityState==='visible')sound.bark();priorSleep.current={id:activeDogId,asleep:petState.sleep.asleep};},[activeDogId,petState.sleep.asleep,petState.game?.wakeBark]);
 
   /** Say a note once, and then let the content back. */
-  const say = (text: string) => {
-    setNote({ text, id: Date.now() });
+  const say = (text: string, petReply?:PetReply) => {
+    setNote({ text, id: Date.now(),petReply });
     if (noteTimer.current) window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(() => setNote(null), NOTE_TTL_MS);
   };
@@ -610,33 +611,44 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
    * exported. So the record follows the model — it is a copy of the truth,
    * written when the truth changes, never a second opinion about it.
    */
-  const handleInteract = async (action: CareAction,part?:TouchPart) => {
+  const handleInteract = async (action: CareAction,part?:TouchPart):Promise<PetReply|undefined> => {
     if(isAddDogOpen)return;
     if (interactionBusy.current) return;
     if(action==='walk'&&activeRegion!=='commons'){if(petState.sick||petState.sleep.asleep){say(`${currentDog.name} needs rest before a walk.`);return;}setCareExtra(null);setActiveRegion('commons');say('Tap the ground to walk together. Come home after a little exploring.');return;}
-    if(action==='pet'){firstGuide.show('pet');setPetPulse(n=>n+1);}
+    if(action==='pet'&&activeRegion!=='commons')firstGuide.show('pet');
     interactionBusy.current=true;
     const id=activeDogId;
     setIsInteracting(true);setPendingAction(action);
     let message='',trigger:AvatarInteractionTrigger=action;
+    let petReply:PetReply|undefined;
     const care=['feed','play','walk','groom'].includes(action)?action as 'feed'|'play'|'walk'|'groom':undefined;
     const next=await commitPet(latest=>{
       // He ran away: only gentle pets in the park reach him (domain/runaway.ts).
       if(latest.away){
-        if(action==='pet'&&activeRegion==='commons'){const r=coax(latest,Date.now());message=r.home?`${currentDog.name} came home with you. Hungry, and a little wary. Feed your dog.`:`${currentDog.name} let you come closer. Stay gentle.`;trigger='pet';return r.state;}
+        if(action==='pet'&&activeRegion==='commons'){const r=coax(latest,Date.now());message=r.home?`${currentDog.name} came home with you. Hungry, and a little wary. Feed your dog.`:`${currentDog.name} let you come closer. Stay gentle.`;petReply={reaction:'welcomed',note:message};return r.state;}
         message=`${currentDog.name} isn't home: find your dog in the park.`;trigger=null;return latest;
       }
       if((action==='play'||action==='walk')&&latest.sick){message=`${currentDog.name} needs rest. We can play again after recovery.`;trigger=null;return latest;}
-      const touched=part?discoverTouch(latest,id,part):latest;
+      if(action==='pet'&&activeRegion==='commons'&&latest.sleep.asleep){
+        message=`${currentDog.name} is resting. Stay close quietly.`;
+        petReply={reaction:'space',note:message};trigger=null;return latest;
+      }
       const now=Date.now();
-      const result=interact(touched,action,now,subject);
+      const result=interact(latest,action,now,subject);
+      if(result.petReaction&&result.petReaction!=='welcomed'){
+        message=result.note;petReply={reaction:result.petReaction,note:message};trigger=null;
+        return result.state;
+      }
       // A dose refused in the mess has not answered his call.
       if(action==='medicine'&&result.state.sick)trigger=null;
       const answer=answerCareCall(latest,result.state,action,now);
       message=answer.answered?`${result.note} You came when ${subject.sex==='female'?'she':'he'} called.`:result.note;
       if(action==='rewardCalm'&&result.state.lastCalmRewardAt===latest.lastCalmRewardAt)trigger=null;
       if(action==='feed'&&result.state.needs.hunger<=latest.needs.hunger)trigger=null;
-      if(part&&part===(TOUCH_PREFERENCES[id]??'chest'))result.state=earnTrust(result.state,'touch',1,now);
+      if(part&&result.petReaction==='welcomed'){
+        result.state=discoverTouch(result.state,id,part);
+        if(part===(TOUCH_PREFERENCES[id]??'chest'))result.state=earnTrust(result.state,'touch',1,now);
+      }
       if(action==='play'&&(latest.sick||result.state.sleep.asleep))trigger=null;
       let out=answer.answered?logCare({...result.state,call:undefined,trust:Math.min(100,result.state.trust+answer.trustBonus)},'answered'):result.state;
       if(trigger&&(action==='feed'||action==='play'||action==='pet'||action==='walk')){
@@ -644,14 +656,17 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
         const wish=action==='feed'?{state:out,granted:false}:grantWish(out,action,Date.now());out=wish.state;
         if(wish.granted)message+=` That was ${currentDog.name}'s wish today.`;
       }
+      if(result.petReaction)petReply={reaction:result.petReaction,note:message};
       return out;
     },care);
     if(activeDogRef.current!==id)return;
     if(!next){interactionBusy.current=false;setIsInteracting(false);setPendingAction(null);return;}
-    setInteractionTrigger(trigger);say(message);
+    if(petReply?.reaction==='welcomed')setPetPulse(n=>n+1);
+    setInteractionTrigger(trigger);say(message,petReply);
     if(action==='feed'&&/pantry is empty/i.test(message)){setCareExtra('food');setActiveRegion('care');}
     else if(action==='feed'&&trigger)setCareExtra(null);
     actionTimer.current=setTimeout(()=>{interactionBusy.current=false;setIsInteracting(false);setPendingAction(null);setInteractionTrigger(null);},2000);
+    return petReply;
   };
 
   const handleMiniGameComplete = async (won: boolean, kind:'catch'|'find-treat'='catch') => {
@@ -862,6 +877,10 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const recap=returnRecap?.id===activeDogId&&!note&&!firstGuide.tip&&!saveError&&!legacyWarning?returnRecap:null;
   const returnStep=recap?nextStep(petState,currentDog.name,Date.now(),!!illustrationFor(currentDog)):null;
   const stageNote=saveError?{text:saveError,id:-1}:legacyWarning?{text:'An older dog tab is open. Reload it before playing there; this tab’s progress is protected.',id:-2}:note;
+  const petReply=note?.petReply;
+  const petGuideReply=firstGuide.tip==='pet'&&petReply&&petReply.reaction!=='welcomed'
+    ? {text:petReply.reaction==='woke'?'Woke up.':'Needs space.',full:petReply.note}
+    : undefined;
 
   return (
     <div className={`cockpit ${companionView?'cockpit--companion':''}`} onClickCapture={firstGuide.capture} style={dogTheme(currentDog.id, currentDog.avatarConfig.palette)} data-dog-theme={currentDog.avatarConfig.palette||currentDog.id} data-vw={typeof window === 'undefined' ? 0 : window.innerWidth} data-wide={isWide?'true':'false'}>
@@ -1010,7 +1029,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
             <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap}>
-            {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip key={firstGuide.tip} tip={firstGuide.tip} onClose={firstGuide.close} stage/>}
+            {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip key={firstGuide.tip} tip={firstGuide.tip} onClose={firstGuide.close} response={petGuideReply} stage/>}
             {recap&&returnStep&&<div className="bar bar--note return-recap">
               <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
               {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}

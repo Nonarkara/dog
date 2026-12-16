@@ -263,7 +263,7 @@ export function wake(
 
   const note =
     wakeCount === 1
-      ? `${name} was asleep. ${p.subjCap} opens one eye, puts ${p.poss} head back down, and does not get up.`
+      ? `${name} stirred awake. Give ${p.obj} a moment.`
       : `${name} was asleep — and ${p.subj} has been woken ${wakeCount} times now. ${p.subjCap} will not settle easily again tonight.`;
 
   return { state: next, note };
@@ -475,11 +475,14 @@ export function performChance(state: PetState, behaviour: Behaviour): number {
 }
 
 export type Interaction = 'pet' | 'feed' | 'play' | 'groom' | 'walk' | 'medicine' | 'scold' | 'clean' | 'settle' | 'rewardCalm';
+export type PetReaction = 'welcomed' | 'woke' | 'space';
+export interface PetReply { reaction:PetReaction; note:string; }
 
 export interface InteractionResult {
   state: PetState;
   /** What happened, in one sentence, for the record. */
   note: string;
+  petReaction?: PetReaction;
 }
 
 /**
@@ -533,6 +536,13 @@ export function interact(
   // The old scold command remains a safe alias for imported/older callers.
   // Quiet practice never wakes a sleeping dog or rewards an unmet need.
   if(action==='settle'||action==='rewardCalm'||action==='scold')return calmInteraction(base,action==='scold'?'settle':action,now,name);
+  if(action==='pet'){
+    if(base.sleep.asleep){
+      const resumed=wake(base,now,subject);
+      return {...resumed,petReaction:'woke'};
+    }
+    if(base.sick||base.arousal>=85)return {state:base,note:`${name} needs a little space.`,petReaction:'space'};
+  }
   let wakeNote = '';
   // A dose refused in the mess leaves him asleep.
   if (action === 'medicine' && sickCause(base) === 'mess') return { state: base, note: `${name} is lying in mess. Clean up first, then the medicine will work.` };
@@ -701,7 +711,7 @@ export function interact(
   // The waking, if there was one, comes first: it is what actually happened.
   if (wakeNote) note = `${wakeNote} ${note}`;
 
-  return { state: next, note };
+  return { state: next, note, petReaction:action==='pet'?'welcomed':undefined };
 }
 
 /**
