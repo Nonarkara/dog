@@ -15,12 +15,13 @@ import { readAdoption, OWN_SAVE_KEY } from './playMode';
 export interface CloudDog { name: string; dog_id: string; revision: number; backup: string; updated_at: number }
 export interface Me { user: { id?: string; name: string; provider: string } | null; dog: CloudDog | null; providers: string[] }
 
-const CLOUD_KEY = 'tama_dog_chi_cloud';
+const REVOCATION_KEY = 'tama_dog_chi_cloud_revocation';
 export type SyncStatus='local'|'pending'|'saved'|'failed'|'conflict'|'auth-required'|'reconnect';
 let syncStatus:SyncStatus='local';
 export const readSyncStatus=()=>syncStatus;
 const reportSync=(status:SyncStatus)=>{syncStatus=status;window.dispatchEvent(new Event('tdc-cloud-status'));};
 let expectedAccountId:string|undefined;
+let boundRevocation:string|null|undefined;
 let cloudBaseRevision:number|null|undefined;
 let syncedLocalRevision:number|undefined;
 let uploadInFlight=false;
@@ -37,29 +38,34 @@ function rememberBase(localRevisionAtAck:number){
   if(expectedAccountId&&adoption)localStorage.setItem(BASE_KEY,JSON.stringify({accountId:expectedAccountId,seed:adoption.seed,serverRevision:cloudBaseRevision,localRevisionAtAck}));
 }
 const bindAccount=(me:Me,localRevisionAtAck=localRevision())=>{
+  boundRevocation=localStorage.getItem(REVOCATION_KEY);
   expectedAccountId=me.user?.id;cloudBaseRevision=me.dog?.revision??null;needsReconcile=false;
   if(me.user?.id)localStorage.setItem(ACCOUNT_KEY,me.user.id);
-  rememberBase(localRevisionAtAck);setCloud(true);reportSync('pending');
+  rememberBase(localRevisionAtAck);reportSync('pending');
 };
 const headers = { 'Content-Type': 'application/json', 'X-TDC': '1' };
 async function accountFetch(path:string,options:RequestInit={}){const merged=new Headers(options.headers);for(const[k,v]of Object.entries(await emailAuthorization()))merged.set(k,v);return fetch(path,{...options,headers:merged,credentials:'same-origin'});}
 
 export const cloudOn = (): boolean => {
-  try { return localStorage.getItem(CLOUD_KEY) === '1'; } catch { return false; }
+  try { return !!expectedAccountId && boundRevocation===localStorage.getItem(REVOCATION_KEY); }
+  catch { return false; }
 };
-const setCloud = (on: boolean) => {
-  try { if (on) localStorage.setItem(CLOUD_KEY, '1'); else localStorage.removeItem(CLOUD_KEY); } catch { /* cannot remember */ }
+const pauseSync = () => { expectedAccountId=undefined; };
+const revokeSync = () => {
+  pauseSync();
+  reportSync('auth-required');
+  try { localStorage.setItem(REVOCATION_KEY,crypto.randomUUID()); }
+  catch { /* Server-side revocation still protects the account. */ }
 };
 
 export async function fetchMe(): Promise<Me | null> {
-  setCloud(false); // Never reuse a previous account's permission while discovery is pending.
+  pauseSync(); // This page must reconcile before it uploads.
   try {
     let discoveryOnly=false;
     if(rememberedEmail()){const controller=new AbortController();try{await bounded(resumeEmail(controller.signal),8000);}catch{controller.abort();rememberEmail(false);discoveryOnly=true;}}
     const r = discoveryOnly?await fetch('/api/me',{credentials:'omit',signal:AbortSignal.timeout(4000)}):await accountFetch('/api/me',{signal:AbortSignal.timeout(4000)});
     if (!r.ok) {needsReconcile=true;reportSync(r.status===401?'auth-required':'reconnect');return null;}
     const me = (await r.json()) as Me;
-    setCloud(false); // Reconcile companion identity before permitting any upload.
     return me;
   } catch {
     needsReconcile=true;
@@ -74,7 +80,7 @@ const localRevision = (): number => {
 
 /** Revisions are comparable only within the same adopted companion. */
 export async function pullIfNewer(me: Me): Promise<'restored' | 'kept' | 'none' | 'conflict'> {
-  setCloud(false);
+  pauseSync();
   if (!me.user) {reportSync('local');return 'none';}
   const inspectedSave=localStorage.getItem(OWN_SAVE_KEY);
   const local=readAdoption();
@@ -117,7 +123,7 @@ export async function pullIfNewer(me: Me): Promise<'restored' | 'kept' | 'none' 
 /** The player explicitly chose this account's dog, or to upload to an empty account. */
 export async function resolveCloudDog(me:Me):Promise<void>{
   if(!me.user)throw new Error('Sign in first.');
-  setCloud(false);
+  pauseSync();
   if(me.dog)await restoreOwnedBackup(me.dog.backup);
   bindAccount(me,me.dog?localRevision():0);
 }
@@ -140,13 +146,15 @@ export async function pushOwnedDog(keepalive = false): Promise<'saved' | 'newer-
     const r = await accountFetch('/api/dog', {
       method: 'PUT', headers, credentials: 'same-origin', keepalive:canKeepAlive, body, signal:AbortSignal.timeout(15_000),
     });
-    if (r.status === 401) setCloud(false);
+    if(!cloudOn())return 'skipped'; // A different tab may have signed out during the upload.
+    if (r.status === 401) pauseSync();
     if(r.ok){cloudBaseRevision=backup.save.revision;rememberBase(backup.save.revision);}
     reportSync(r.ok?(localRevision()>backup.save.revision?'pending':'saved'):r.status===401?'auth-required':r.status===409?'conflict':'failed');
-    if(r.status===409)setCloud(false);
+    if(r.status===409)pauseSync();
     return r.ok ? 'saved' : r.status === 409 ? 'newer-elsewhere' : 'failed';
   } catch {
-    reportSync('failed');return 'failed';
+    if(cloudOn())reportSync('failed');
+    return 'failed';
   } finally {uploadInFlight=false;}
 }
 
@@ -163,22 +171,30 @@ export function startCloudSync(): () => void {
   const later = () => { if(cloudOn())reportSync('pending');clearTimeout(timer); timer = window.setTimeout(push, Math.max(4000, CLOUD_EVERY_MS - (Date.now() - last))); };
   const online=()=>{try{if(needsReconcile&&!cloudOn()&&localStorage.getItem(ACCOUNT_KEY))reportSync('reconnect');}catch{/* Storage is unavailable; do not start a background identity flow. */}};
   const now = () => { if (document.visibilityState === 'hidden') { clearTimeout(timer); push(true); } };
+  const revoked = (event:StorageEvent) => {
+    if(event.key!==REVOCATION_KEY||!expectedAccountId||cloudOn())return;
+    clearTimeout(timer);
+    pauseSync();
+    reportSync('auth-required');
+  };
   window.addEventListener('online',online);
   window.addEventListener('tdc-saved', later);
+  window.addEventListener('storage',revoked);
   document.addEventListener('visibilitychange', now);
   push();
-  return () => { clearTimeout(timer);window.removeEventListener('online',online); window.removeEventListener('tdc-saved', later); document.removeEventListener('visibilitychange', now); };
+  return () => { clearTimeout(timer);window.removeEventListener('online',online); window.removeEventListener('tdc-saved', later); window.removeEventListener('storage',revoked); document.removeEventListener('visibilitychange', now); };
 }
 
 export async function signOut(): Promise<void> {
   const response=await fetch('/api/auth/logout',{method:'POST',headers,credentials:'same-origin'});if(!response.ok)throw new Error('Sign-out did not finish.');
-  try{await bounded(signOutEmail(),5000);}catch{rememberEmail(false);}setCloud(false);
+  revokeSync();
+  try{await bounded(signOutEmail(),5000);}catch{rememberEmail(false);}
 }
 
 /** Deletes the account and the cloud copy. The dog in this browser stays unless the owner resets it. */
 export async function deleteAccount(): Promise<'deleted'|'pending'|false> {
   const r = await accountFetch('/api/account', { method: 'DELETE', headers, credentials: 'same-origin' });
-  if (r.ok) {try{await bounded(signOutEmail(),5000);}catch{/* The server has revoked/deleted the identity; local cleanup is best-effort. */}setCloud(false);rememberEmail(false);}
+  if (r.ok) {revokeSync();try{await bounded(signOutEmail(),5000);}catch{/* The server has revoked/deleted the identity; local cleanup is best-effort. */}rememberEmail(false);}
   return !r.ok?false:r.status===202?'pending':'deleted';
 }
 

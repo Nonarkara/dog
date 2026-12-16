@@ -22,7 +22,7 @@ export function Entry(){
  const [me,setMe]=useState<Me|null|undefined>(undefined),[synced,setSynced]=useState(mode!=='own'),[owned,setOwned]=useState(adoption);
  const [cloudConflict,setCloudConflict]=useState<Me|null>(null),[syncError,setSyncError]=useState('');
  const [dogName,setDogName]=useState(''),[confirmDelete,setConfirmDelete]=useState(false);
- useEffect(()=>{if(portalPlay)return;let live=true;fetchMe().then(async m=>{if(!live)return;setMe(m);if(m?.user){try{const result=await pullIfNewer(m);if(result==='restored')setOwned(readAdoption());if(result==='conflict')setCloudConflict(m);}catch{setSyncError('Account sync could not finish. Your browser’s dog is safe here.');}}if(live)setSynced(true);});return()=>{live=false;};},[]);
+ useEffect(()=>{if(portalPlay)return;let live=true;fetchMe().then(async m=>{if(!live)return;setMe(m);if(m?.user&&mode!=='play'){try{const result=await pullIfNewer(m);if(result==='restored')setOwned(readAdoption());if(result==='conflict')setCloudConflict(m);}catch{setSyncError('Account sync could not finish. Your browser’s dog is safe here.');}}if(live)setSynced(true);});return()=>{live=false;};},[]);
  const failed=new URLSearchParams(location.search).get('signin')==='failed';
  const [emailOpen,setEmailOpen]=useState(false);
  const [visitSettings,setVisitSettings]=useState<VisitPermission>();
