@@ -1,11 +1,11 @@
 import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
-import {loadMotionAtlas,readMotionImage} from '../utils/motionAtlas';
+import {loadMotionAtlas,readMotionFile,prepareSheet} from '../utils/motionAtlas';
 import { publicFile } from '../utils/portal';
 import React,{useEffect,useRef,useState} from 'react';
 import {canopyAt,TREES} from '../domain/parkCanopy';
 import * as THREE from 'three';
 import {PLAY_PERSONALITIES} from './dogPlay';
-import {PARK_VERTEX,MOTION_LAYOUT,MOTION_FLOOR,smooth01,walkIndex,tileUv,unwarpMotionPoint,runNeckFor,turnAngle,viewFor,sourceRig,gaitRig,registerWalkStance,writeRig,frameArt,WALK_STRIDE_RATIO,type MotionArtName} from './parkMotion';
+import {PARK_VERTEX,frameDue,viewGap,GATHERED,MOTION_LAYOUT,MOTION_FLOOR,smooth01,walkIndex,tileUv,unwarpMotionPoint,runNeckFor,turnAngle,sourceRig,gaitRig,registerWalkStance,writeRig,frameArt,WALK_STRIDE_RATIO,type MotionArtName} from './parkMotion';
 import {landmarksFor,poseAnchors,type ArtPose} from './illustratedRig';
 import {growthStage} from '../domain/growth';
 import type {PetState} from '../domain/types';
@@ -53,7 +53,7 @@ export function IllustratedPark(props:Props){
  const mount=useRef<HTMLDivElement>(null),latest=useRef(props);latest.current=props;
  const [ready,setReady]=useState(false);
  useEffect(()=>{
-  const host=mount.current;if(!host)return;setReady(false);let disposed=false,frame=0,last=0,next=0;
+  const host=mount.current;if(!host)return;setReady(false);let disposed=false,frame=0,last=0;
   const motionRequests=new AbortController();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const unit=Math.min(1.35,Math.max(1,host.clientWidth/600));
@@ -105,23 +105,25 @@ export function IllustratedPark(props:Props){
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-200,200,300,-300,.1,50);camera.position.z=10;
   const geometry=new THREE.PlaneGeometry(2,2,48,48),rasters=new Map<string,Promise<Raster>>(),scratch=document.createElement('canvas'),scratchCtx=scratch.getContext('2d',{willReadFrequently:true});
   const raster=(url:string,atlasSignal?:AbortSignal)=>{let found=rasters.get(url);if(found)return found;
-   const loaded=atlasSignal?readMotionImage(url,atlasSignal):new Promise<HTMLImageElement>((resolve,reject)=>{
-    const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Dog artwork could not load'));image.src=url;
-   });
-   found=loaded.then(async image=>{
+   const loaded=async():Promise<{sheet:TexImageSource;flipY:boolean;small:CanvasImageSource}>=>{
+    if(atlasSignal)return prepareSheet(await readMotionFile(url,atlasSignal),MOTION_LAYOUT.columns*64,MOTION_LAYOUT.rows*64,atlasSignal);
+    const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Dog artwork could not load'));image.src=url;});
+    return {sheet:image,flipY:true,small:image};
+   };
+   found=loaded().then(async({sheet,flipY,small})=>{
     if(disposed)throw new Error('Park closed');
     scratch.width=atlasSignal?MOTION_LAYOUT.columns*48:192;scratch.height=atlasSignal?MOTION_LAYOUT.rows*48:192;
     if(!scratchCtx)throw new Error('Could not read dog artwork');
-    scratchCtx.clearRect(0,0,scratch.width,scratch.height);scratchCtx.drawImage(image,0,0,scratch.width,scratch.height);const rgba=scratchCtx.getImageData(0,0,scratch.width,scratch.height).data,pixels=new Uint8ClampedArray(scratch.width*scratch.height);for(let i=0;i<pixels.length;i++)pixels[i]=rgba[i*4+3];let left=0,right=scratch.width-1,top=0,bottom=scratch.height-1;if(!atlasSignal){left=scratch.width;right=0;top=scratch.height;bottom=0;
+    scratchCtx.clearRect(0,0,scratch.width,scratch.height);scratchCtx.drawImage(small,0,0,scratch.width,scratch.height);const rgba=scratchCtx.getImageData(0,0,scratch.width,scratch.height).data,pixels=new Uint8ClampedArray(scratch.width*scratch.height);for(let i=0;i<pixels.length;i++)pixels[i]=rgba[i*4+3];let left=0,right=scratch.width-1,top=0,bottom=scratch.height-1;if(!atlasSignal){left=scratch.width;right=0;top=scratch.height;bottom=0;
     for(let y=0;y<scratch.height;y++)for(let x=0;x<scratch.width;x++)if(pixels[y*scratch.width+x]>32){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     }
     const w=scratch.width,h=scratch.height;
-    const shape=atlasSignal?await prepareParkShape(image,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,atlasSignal):shapeField(image,1,1,128);
-    const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;texture.userData.asset=url;
+    const shape=atlasSignal?await prepareParkShape(small,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,atlasSignal):shapeField(small,1,1,128);
+    const texture=new THREE.Texture(sheet);texture.flipY=flipY;texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;texture.userData.asset=url;
     return {texture,shape,pixels,w,h,alphaOnly:true,left:left/w,right:(right+1)/w,top:top/h,bottom:(bottom+1)/h};
    });rasters.set(url,found);return found;
   };
-  type Actor={id:string;name:string;artId:string;source:string;own:boolean;phase:number;heading:number;speed:number;stride:number;strideSize:number;nextBlink:number;blinkStarted:number;motionFile:MotionArtName|null;motionFrames:Raster[];motionFrame:number;hasWalked:boolean;blend:number;baseRaster:Raster|null;poseRaster:Raster|null;contacts:SVGEllipseElement[];x:number;y:number;homeX:number;homeY:number;tx:number;ty:number;facing:number;until:number;petUntil:number;lastPet:number;sniffUntil:number;pose:ArtPose;poseAt:number;requestedPose:ArtPose;mode:'wander'|'visit'|'chase'|'flee'|'rest'|'sit'|'feed'|'nap'|'walkto';then:'sit'|'feed'|'nap'|null;partner:string|null;remote:boolean;grown:number;remoteAsleep:boolean;remoteHungry:boolean;bowUntil:number;bubble:SVGGElement|null;raster:Raster|null;mesh:THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>;gait:'run'|'walk'|'depth'|'turn';gaitAt:number;bridge:PoseBridge;label:SVGTextElement;shadow:SVGEllipseElement;heart:SVGPathElement;w:number;h:number;onCanopy:string|null;};
+  type Actor={id:string;name:string;artId:string;source:string;own:boolean;phase:number;heading:number;/** The angle he is seen from, and the one he is turning to. Every drawing is picked from these, so no change of drawing skips a view. */view:number;goal:number;side:1|-1;depth:boolean;depthAt:number;turning:boolean;speed:number;stride:number;strideSize:number;nextBlink:number;blinkStarted:number;motionFile:MotionArtName|null;motionFrames:Raster[];motionFrame:number;hasWalked:boolean;blend:number;baseRaster:Raster|null;poseRaster:Raster|null;contacts:SVGEllipseElement[];x:number;y:number;homeX:number;homeY:number;tx:number;ty:number;facing:number;until:number;petUntil:number;lastPet:number;sniffUntil:number;pose:ArtPose;poseAt:number;requestedPose:ArtPose;mode:'wander'|'visit'|'chase'|'flee'|'rest'|'sit'|'feed'|'nap'|'walkto';then:'sit'|'feed'|'nap'|null;partner:string|null;remote:boolean;grown:number;remoteAsleep:boolean;remoteHungry:boolean;bowUntil:number;bubble:SVGGElement|null;raster:Raster|null;mesh:THREE.Mesh<THREE.PlaneGeometry,THREE.ShaderMaterial>;gait:'run'|'walk'|'depth'|'turn';gaitAt:number;bridge:PoseBridge;label:SVGTextElement;shadow:SVGEllipseElement;heart:SVGPathElement;w:number;h:number;onCanopy:string|null;};
   /** One size for every drawing of a dog: the width he has standing. */
   const standWidth=(a:Actor)=>a.baseRaster?a.baseRaster.right-a.baseRaster.left:.80;
   const actors=new Map<string,Actor>(),ownId=`you-${props.dogId}`;
@@ -140,7 +142,7 @@ export function IllustratedPark(props:Props){
    const heart=document.createElementNS(NS,'path');heart.setAttribute('d','M0 4C-18-8-11-19 0-11C11-19 18-8 0 4Z');heart.setAttribute('class','park-pet-heart');names.append(heart);
    const contacts=Array.from({length:4},()=>{const dot=document.createElementNS(NS,'ellipse');dot.setAttribute('class','park-contact-shadow');dot.setAttribute('rx',String(4*unit));dot.setAttribute('ry',String(1.6*unit));labels.append(dot);return dot;});
    const motionFile=source===publicFile(`dogs/${FILES[artId]}.webp`)?FILES[artId] as MotionArtName:null;
-   const a:Actor={id,name,artId,source,own,heading:Math.PI,speed:0,stride:0,strideSize:76*unit,nextBlink:performance.now()+1600+Math.random()*1200,blinkStarted:-Infinity,motionFile,motionFrames:[],motionFrame:-1,hasWalked:false,blend:0,baseRaster:null,poseRaster:null,contacts,phase:[...id].reduce((sum,c)=>sum+c.charCodeAt(0),0)*.13,x:x*unit,y:y*unit,homeX:x*unit,homeY:y*unit,tx:x*unit,ty:y*unit,facing:1,until:performance.now()+3000+Math.random()*4000,petUntil:0,lastPet:-Infinity,sniffUntil:0,pose:'stand',poseAt:0,requestedPose:'stand',mode:'wander',then:null,partner:null,remote:false,grown:1,remoteAsleep:false,remoteHungry:false,bowUntil:0,bubble:null,raster:null,mesh,label,shadow,heart,w:0,h:0,onCanopy:null,gait:'turn',gaitAt:-Infinity,bridge:new PoseBridge()};actors.set(id,a);
+   const a:Actor={id,name,artId,source,own,heading:Math.PI,view:Math.PI,goal:Math.PI,side:1,depth:false,depthAt:-Infinity,turning:false,speed:0,stride:0,strideSize:76*unit,nextBlink:performance.now()+1600+Math.random()*1200,blinkStarted:-Infinity,motionFile,motionFrames:[],motionFrame:-1,hasWalked:false,blend:0,baseRaster:null,poseRaster:null,contacts,phase:[...id].reduce((sum,c)=>sum+c.charCodeAt(0),0)*.13,x:x*unit,y:y*unit,homeX:x*unit,homeY:y*unit,tx:x*unit,ty:y*unit,facing:1,until:performance.now()+3000+Math.random()*4000,petUntil:0,lastPet:-Infinity,sniffUntil:0,pose:'stand',poseAt:0,requestedPose:'stand',mode:'wander',then:null,partner:null,remote:false,grown:1,remoteAsleep:false,remoteHungry:false,bowUntil:0,bubble:null,raster:null,mesh,label,shadow,heart,w:0,h:0,onCanopy:null,gait:'turn',gaitAt:-Infinity,bridge:new PoseBridge()};actors.set(id,a);
    // A hungry dog says so without words: a bowl in a thought bubble.
    if(own)a.bubble=hungerBubble();
    raster(source).then(r=>{if(disposed||!actors.has(id))return;a.baseRaster=r;if(!a.poseRaster||a.requestedPose==='stand')a.poseRaster=r;if(!a.raster||a.requestedPose==='stand'){a.raster=r;material.uniforms.art.value=r.texture;}if(own)setReady(true);}).catch(()=>{if(!disposed&&own){setReady(true);latest.current.onError('The dog illustration could not load. Please try again.');}});
@@ -251,7 +253,7 @@ export function IllustratedPark(props:Props){
    return [tx,ty];
   };
   const settle=(a:Actor,now:number)=>{a.mode='wander';a.partner=null;a.tx=a.x;a.ty=a.y;a.until=now+1500+Math.random()*2500;};
-  const face=(a:Actor,b:Actor)=>{a.facing=b.x>a.x?-1:1;b.facing=a.x>b.x?-1:1;};
+  const face=(a:Actor,b:Actor)=>{a.side=b.x>a.x?-1:1;b.side=a.x>b.x?-1:1;};
   // Places in the drawn park a dog can go to on purpose (park units).
   const BOWL:[number,number]=[22,232],BENCH:[number,number]=[145,-96];
   // The two front lookouts sit beside the near trunks (TREES t3, t4).
@@ -298,18 +300,18 @@ export function IllustratedPark(props:Props){
    }
    if(a.mode==='walkto'&&Math.hypot(a.tx-a.x,a.ty-a.y)<10*unit){
     const me=personalityOf(a.artId),then=a.then||'sit';a.mode=then;a.then=null;
-    if(then==='feed')a.facing=-1; // face the bowl, to his right
+    if(then==='feed')a.side=-1; // face the bowl, to his right
     a.until=now+(then==='feed'?5000+Math.random()*3000:(10000+Math.random()*12000)*me.linger);return;
    }
    if(now<a.until)return;
    if(a.mode==='chase'||a.mode==='flee'){if(partner&&partner.partner===a.id)settle(partner,now);}
    choose(a,now);
   };
-  let ambientZoom=props.zoom,lastIntentKey='',lastIntentAt=-Infinity,lastInterval=0,lastPawsJson='';
-  let frames=0;const animate=(now:number)=>{frame=requestAnimationFrame(animate);if(document.visibilityState!=='visible'){last=0;next=0;blur();return;}
+  let ambientZoom=props.zoom,lastIntentKey='',lastIntentAt=-Infinity,lastPawsJson='';
+  let frames=0;const animate=(now:number)=>{frame=requestAnimationFrame(animate);if(document.visibilityState!=='visible'){last=0;blur();return;}
    let active=keys.size>0||pointers.size>0;if(!active)for(const a of actors.values())if(a.speed>.5||Math.hypot(a.tx-a.x,a.ty-a.y)>2||now<a.petUntil||now<a.sniffUntil||now<a.bowUntil){active=true;break;}
-   const targetFps=reduced.matches?6:active?60:30,interval=1000/targetFps;canvas.dataset.targetFps=String(targetFps);
-   if(!next||interval!==lastInterval){lastInterval=interval;next=now;}if(now+interval*.25<next)return;const dt=last?Math.min(.08,(now-last)/1000):1/60;last=now;next+=interval;if(next<now-interval)next=now+interval;
+   const targetFps=reduced.matches?6:active?60:30;canvas.dataset.targetFps=String(targetFps);
+   if(!frameDue(now,last,targetFps))return;const dt=last?Math.min(.08,(now-last)/1000):1/60;last=now;
    if(pendingResize)resize();{const tall=height>width*1.15;roamX=tall?210:400;roamTop=-240;roamBottom=tall?620:380;}const p=latest.current;if(p.focusId!==propFocus){propFocus=p.focusId;focus=propFocus&&actors.has(propFocus)?propFocus:ownId;}zoom=Math.max(.85,Math.min(1.5,p.zoom));
    const own=actors.get(ownId)!,resting=!!p.petState?.sleep.asleep||!!p.petState?.sick;
    let dx=0,dy=0;if(!resting){if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;}if(keys.size&&!dx&&!dy)stopKeyboard();if(dx||dy){own.tx=Math.max(-420*unit,Math.min(420*unit,own.x+dx*50));own.ty=Math.max(-280*unit,Math.min(400*unit,own.y+dy*50));}
@@ -346,18 +348,37 @@ export function IllustratedPark(props:Props){
     // Leave keyboard steering direct. For a destination, shorten the final
     // steps so the body arrives with the feet instead of hitting a hard stop.
     const arrival=dx||dy?1:.28+.72*smooth01(2,32*unit,distance);
-    const wantedSpeed=moving?(playSpeed??(a.own?(p.ambient&&!manualSteering&&!dx&&!dy?40:distance>100*unit||dx||dy?78:58):30))*unit*Math.min(1.08,PLAY_PERSONALITIES[a.artId]?.pace??1)*Math.max(0,Math.cos(error))*arrival:0;
+    const wantedSpeed=moving?(playSpeed??(a.own?(p.ambient&&!manualSteering&&!dx&&!dy?40:distance>100*unit||dx||dy?78:58):30))*unit*Math.min(1.08,PLAY_PERSONALITIES[a.artId]?.pace??1)*Math.max(0,Math.cos(error))*arrival*(a.turning?.25:1):0;
     a.speed+=(wantedSpeed-a.speed)*(1-Math.exp(-dt*(moving?7:11)));
     if(!moving&&(now<a.petUntil||now<a.sniffUntil||now<a.bowUntil||still(a.mode)||(a.own&&resting)))a.speed=0;
     const step=moving?Math.min(distance,a.speed*depthScale(a.y/unit)*dt):0;let traveled=0;
     if(step>.001){const oldX=a.x,oldY=a.y;let nx=a.x+Math.cos(a.heading)*step,ny=a.y+Math.sin(a.heading)*step;const px=(nx/unit+275)/180,py=(ny/unit-90)/115,d=Math.hypot(px,py);if(d<1){nx=(-275+px/Math.max(d,.001)*180)*unit;ny=(90+py/Math.max(d,.001)*115)*unit;}a.x=nx;a.y=ny;traveled=Math.hypot(a.x-oldX,a.y-oldY);a.stride+=traveled/a.strideSize;if(traveled<.01){a.tx=a.x;a.ty=a.y;a.speed=0;}a.hasWalked=true;if(a.own&&manualSteering&&a.mode==='wander'&&traveled>.01)p.onWalk?.(traveled/unit/depthScale(oldY/unit),dt);}
     else if(a.blend>.01){const nearest=Math.round(a.stride*2)/2;a.stride+=(nearest-a.stride)*Math.min(1,dt*10);}
     a.blend+=((traveled>.01?1:0)-a.blend)*(1-Math.exp(-dt*10));
-    const view=viewFor(a.heading);if(step>.01)a.facing=view.facing;
     // The heart acknowledges touch immediately. Let the existing stance
     // settle before switching to the still pet drawing.
     const leanIntoPet=now<a.petUntil&&a.motionFile&&(reduced.matches||a.blend<.34||a.pose!=='stand');
-    const pose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':leanIntoPet?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&!manualSteering&&hungry()?'sit':'stand';applyPose(a,pose);
+    const wantedPose:ArtPose=(a.own&&p.petState?.sleep.asleep)||(a.remote&&a.remoteAsleep)?'sleep':a.own&&p.petState?.sick?'sick':leanIntoPet?'pet':now<a.bowUntil?'bow':a.mode==='rest'?'down':a.mode==='nap'?'sleep':a.mode==='sit'?'sit':a.mode==='feed'?'feed':a.own&&p.ambient&&!manualSteering&&hungry()?'sit':'stand';
+    // ONE TURNING DOG. Sitting, sniffing, bowing and being petted are all drawn from the
+    // side, and walking toward or away is drawn from the front or back. He used to change
+    // between them in a single frame: away from you, then suddenly side-on and sitting.
+    // Now he turns to the side first, and turns out of it when he gets up.
+    const wantsStill=wantedPose!=='stand'||now<=a.sniffUntil||(a.own&&resting);
+    const canTurn=!!a.motionFile&&a.motionFrames.length===MOTION_LAYOUT.frames&&!reduced.matches;
+    if(moving&&!wantsStill){
+     const deep=Math.abs(Math.sin(desiredHeading))>(a.depth?.70:.84);
+     if(deep!==a.depth&&now-a.depthAt>320){a.depth=deep;a.depthAt=now;}
+     if(Math.abs(Math.cos(desiredHeading))>.2)a.side=Math.cos(desiredHeading)>0?-1:1;
+    }
+    const sideView=a.side>0?Math.PI:0;
+    if(wantsStill){a.goal=sideView;a.depth=false;}
+    else if(moving)a.goal=a.depth?(Math.sin(desiredHeading)>0?1:-1)*Math.PI/2:sideView;
+    const gap=viewGap(a.view,a.goal);
+    if(!canTurn)a.view=a.goal;
+    else if(a.pose==='stand')a.view+=Math.sign(gap)*Math.min(dt*7,Math.abs(gap)*(1-Math.exp(-dt*16)));
+    a.turning=canTurn&&Math.abs(viewGap(a.view,a.goal))>.1;
+    if(a.turning)a.hasWalked=true;
+    applyPose(a,a.turning?'stand':wantedPose);
     // Puppies and far dogs draw smaller; hit() gives any dog under 120px a 120px touch box.
     const growth=a.own&&p.petState?growthStage(p.petState):{scale:.62+.38*a.grown,progress:a.grown};
     // One-point perspective (parkDepth.ts): the same ground line that sizes the trees and props.
@@ -368,25 +389,27 @@ export function IllustratedPark(props:Props){
     // into their directional pose and must not inherit the standing-eye mask.
     if(now>a.nextBlink){a.blinkStarted=now;a.nextBlink=now+3200+Math.random()*4200;}
     const blinkPhase=(now-a.blinkStarted)/190;
-    const animated=a.motionFile&&a.motionFrames.length===MOTION_LAYOUT.frames&&a.hasWalked&&a.pose==='stand'&&!(a.own&&resting)&&now>a.sniffUntil;
+    const animated=a.motionFile&&a.motionFrames.length===MOTION_LAYOUT.frames&&a.hasWalked&&a.pose==='stand'&&(a.turning||!(a.own&&resting)&&now>a.sniffUntil&&(a.blend>.08||a.depth||reduced.matches)); // standing side-on he is the still drawing, which blinks and wags
     u.blink.value=!animated&&!reduced.matches&&a.pose!=='sleep'&&blinkPhase>=0&&blinkPhase<1?Math.sin(blinkPhase*Math.PI):0;
     if(a.own)canvas.dataset.blink=u.blink.value.toFixed(3);
     let motionPoints:[number,number][]|null=null,contactFlags:boolean[]=[];
     if(animated){
      const wasWalk=a.motionFrame>=0&&(a.motionFrame<48||a.motionFrame>=80);
-     const traveling=a.blend>(wasWalk?.08:.15)&&!reduced.matches&&Math.abs(error)<(wasWalk?.34:.25);
-     let depth=traveling&&Math.abs(Math.sin(a.heading))>(a.motionFrame>=MOTION_LAYOUT.towardStart&&a.motionFrame<MOTION_LAYOUT.walkMidStart?.70:.84);
-     let side=traveling&&!depth,running=side&&(a.mode==='chase'||a.mode==='flee'?a.speed>58*unit:a.speed>(a.motionFrame>=0&&a.motionFrame<32?78:92)*unit);
+     const traveling=a.blend>(wasWalk?.08:.15)&&!reduced.matches&&!a.turning;
+     const side=traveling&&!a.depth,depth=traveling&&a.depth;
+     let running=side&&(a.mode==='chase'||a.mode==='flee'?a.speed>58*unit:a.speed>(a.motionFrame>=0&&a.motionFrame<32?78:92)*unit);
      // He commits to a gait. Chasing dogs used to flicker run-turn-run within
      // a sixth of a second as the target moved, and each flicker was a new drawing.
-     const wanted=side?running?'run':'walk':depth?'depth':'turn';
-     if(wanted!==a.gait){
-      if(now-a.gaitAt<320&&a.speed>14*unit&&a.gait!=='turn'){side=a.gait==='run'||a.gait==='walk';running=a.gait==='run';depth=a.gait==='depth';}
-      else{a.gait=wanted;a.gaitAt=now;}
+     if(side&&(a.gait==='run'||a.gait==='walk')&&now-a.gaitAt<320)running=a.gait==='run';
+     const gaitNow=side?running?'run':'walk':depth?'depth':'turn';
+     if(gaitNow!==a.gait){
+      // He breaks into a run with his legs gathered: the run drawing nearest to the one he leaves.
+      if(gaitNow==='run')a.stride=Math.floor(a.stride)+GATHERED;
+      a.gait=gaitNow;a.gaitAt=now;
      }
-     const turnIndex=(Math.round((((Math.PI-a.heading)/(Math.PI*2))%1+1)%1*32)%32);
-     const index=side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):depth?(Math.sin(a.heading)>0?80:96)+Math.floor(a.stride*16)%16:48+turnIndex;
-     a.motionFrame=index;a.raster=a.motionFrames[index];a.facing=side?(wanted===a.gait||!a.facing?view.facing:a.facing):1;
+     const turnIndex=(Math.round((((Math.PI-a.view)/(Math.PI*2))%1+1)%1*32)%32);
+     const index=side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):depth?(Math.sin(a.view)>0?80:96)+Math.floor(a.stride*16)%16:48+turnIndex;
+     a.motionFrame=index;a.raster=a.motionFrames[index];a.facing=side&&Math.cos(a.view)>0?-1:1;
      const from=sourceRig(a.motionFile!,index),gait=gaitRig(from,a.stride,0,a.heading,index===56||index===72,a.w/standWidth(a));
      // IN-BETWEENS: a walk has 32 drawings (16 authored, 16 RIFE in-betweens), about 16 a second. Between two drawings the
      // legs are warped from this drawing's joints toward the next one's, so the stride
@@ -397,7 +420,7 @@ export function IllustratedPark(props:Props){
      u.running.value=running?1:0;u.runNeck.value.set(...runNeckFor(index));u.settling.value=!reduced.matches?Math.sin(smooth01(0,1,a.blend)*Math.PI)*.09:0;
      if(petting){motionPoints[0][0]+=.006;motionPoints[0][1]+=.003;}
      writeRig(u.strideFrom.value,u.strideTo.value,from,motionPoints);u.locomotion.value=1;u.morphAmount.value=0;
-    }else{a.motionFrame=-1;a.raster=a.poseRaster||a.raster;u.locomotion.value=0;u.running.value=0;u.settling.value=0;}
+    }else{a.motionFrame=-1;a.facing=Math.cos(a.view)>0?-1:1;a.raster=a.poseRaster||a.raster;u.locomotion.value=0;u.running.value=0;u.settling.value=0;}
     const r=a.raster;if(r){u.art.value=r.texture;u.artTile.value.copy(r.tile||v4Tile);}
     u.profile.value.set(a.artId==='mali-2022'?1.08:a.artId==='paolo-pug'?1.05:1,a.artId==='mali-2022'&&a.pose==='stand'?.65:0);u.morphAmount.value=0;u.time.value=reduced.matches?0:now/1000+a.phase;u.reduced.value=reduced.matches?1:0;u.puppy.value=1-growth.progress;
     u.motion.value.lerp(v4a.set(petting?1:0,moving?1:0,0,0),1-Math.exp(-dt*7));u.more.value.lerp(v4a.set(0,now<a.sniffUntil?1:0,a.own&&p.petState?.sick?1:0,0),1-Math.exp(-dt*5));

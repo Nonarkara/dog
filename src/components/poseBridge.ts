@@ -145,14 +145,14 @@ export class PoseBridge{
    const early=this.from&&now-this.started<this.ms*.5?{...this.from,x:this.from.x+last.x,y:this.from.y+last.y}:null;
    const from=early??last;
    // A turn changes its drawing all the way round, and starts and ends on the standing one.
-   const turning=next.key==='turn'||(from.key==='turn'&&next.key==='stand');
+   const turning=(next.key==='turn'&&from.key!=='walk')||(from.key==='turn'&&next.key==='stand');
    this.from=enabled&&!turning&&from.key!==next.key&&carries(from,at)?{...from,x:from.x-at.x,y:from.y-at.y}:null;
    this.started=now;this.ms=ms;
   }
   this.last=at;
   const t=this.from?(now-this.started)/this.ms:1;
   // He turned to the other side on the way: stop, rather than fold him over.
-  if(!enabled||t>=1||!this.from||!at.shape||side(this.from)!==side(at)){this.from=null;u.bridge.value=1;return;}
+  if(!enabled||t>=1||!this.from||!at.shape||!at.face||side(this.from)!==side(at)){this.from=null;u.bridge.value=1;return;}
   const f=this.from,mx=at.sx/f.sx,my=at.sy/f.sy,ox=.5-f.x/(2*f.sx)-.5*mx,oy=.5-f.y/(2*f.sy)-.5*my;
   u.bridge.value=Math.min(.999,smooth01(0,1,t));u.fromArt.value=f.art;u.fromShape.value=f.shape;u.legs.value=f.key==='walk'||at.key==='walk'?1:0;u.toShape.value=at.shape;
   u.fromTile.value.set(...f.tile);u.fromMap.value.set(mx,my,ox,oy);

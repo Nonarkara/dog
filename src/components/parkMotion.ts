@@ -13,6 +13,13 @@ export const walkIndex=(k:number)=>{const s=((k%32)+32)%32;return s%2?MOTION_LAY
 /** Atlas uv rectangle for a tile: scale (x,y) and offset (z,w). One place, so the layout is never repeated as a literal. */
 export const tileUv=(index:number)=>[1/MOTION_LAYOUT.columns,1/MOTION_LAYOUT.rows,(index%MOTION_LAYOUT.columns)/MOTION_LAYOUT.columns,1-(Math.floor(index/MOTION_LAYOUT.columns)+1)/MOTION_LAYOUT.rows] as const;
 export const MOTION_FLOOR=348/384;
+/** The run drawing closest to a standing dog (legs gathered under him): where a gallop begins, turns and ends. */
+export const GATHERED=.44;
+/** Signed angle from one view to another. A full about-face goes round by the front, where his face is. */
+export function viewGap(view:number,goal:number){
+ const gap=Math.atan2(Math.sin(goal-view),Math.cos(goal-view));
+ return Math.abs(gap)<3?gap:Math.cos(view)<0?-Math.abs(gap):Math.abs(gap);
+}
 export const turnAngle=(from:number,to:number,limit:number)=>from+Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(to-from),Math.cos(to-from))));
 // A stride is advanced by distance, never by a free-running animation clock.
 // During stance, a paw travels backwards by exactly the root's forward travel.
@@ -21,10 +28,6 @@ export function pawCycle(phase:number,offset=0){
  if(q<stance)return {x:q/stance-.5,lift:0,contact:true};
  const t=(q-stance)/(1-stance);
  return {x:.5-t,lift:Math.sin(t*Math.PI),contact:false};
-}
-export function viewFor(heading:number){
- const side=Math.abs(Math.cos(heading)),away=Math.sin(heading)<0;
- return {frame:side>.91?-1:side<.38?(away?10:9):(away?11:8),side,away,facing:Math.cos(heading)>0?-1:1};
 }
 export function frameArt(name:MotionArtName,index:number){return frames[name][index];}
 export function sourceRig(name:MotionArtName,index:number):Point[]{
@@ -86,6 +89,14 @@ export function gaitRig(source:Point[],phase:number,amount:number,heading:number
  }
  return {points,contacts,stride:.36*size};
 }
+
+/**
+ * Is it time to draw again? Every drawn frame lasts a whole number of screen refreshes.
+ * The old fixed 16.7 ms grid fitted only 60 and 120 Hz screens: a 90 Hz phone showed
+ * half its frames for one refresh and half for two, which reads as stutter.
+ * "fps" is the pace on a 60 Hz screen; faster screens may draw a little more often.
+ */
+export const frameDue=(now:number,last:number,fps:number)=>!last||now-last>=630/fps;
 
 /** Smooth 0..1 ramp between two edges (GLSL smoothstep). */
 export const smooth01=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};

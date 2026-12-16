@@ -249,8 +249,7 @@ const RUN = [0, 32];
       assert(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
       await phone.screenshot({path:`/tmp/dog-nov5-gait-${width}.png`});
       if(width<400){
-        await phone.getByRole('button',{name:'Tricks and toys',exact:true}).click();
-await openToys(p);
+        await openToys(phone);
         await phone.getByRole('button',{name:'Zoomies',exact:true}).click();
         const zoom=await phone.evaluate(async()=>{
           const samples=[],start=performance.now();
