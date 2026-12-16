@@ -22,7 +22,7 @@ Tama-Dog-Chi is a local-first digital pet built around Expo and Mali (Thai Bangk
 
 It fulfills four core objectives:
 
-1. **Pet & React**: Pet, feed, play, walk, groom — and now **talk** to your dog. Each interaction moves trust, arousal, and personality on the dog's inner state. The illustrated dog reacts with head tilts, tail movement, breathing, care motions, and authored sitting/resting/sleeping poses.
+1. **Pet & React**: Pet, feed, play, walk, groom or **talk** to your dog. Welcomed care changes trust, arousal and personality. A sleepy or overwhelmed dog can ask for space. The illustration shows these reactions alongside care motions and resting poses.
 2. **Talk & Learn (Classical Conditioning)**: Say a word ("dinner", "come", "good boy") and Expo responds based on whether that word has been paired with food, petting, or play. The simulation pairs a word with care within an authored30-second window; this is a game model, not a measured learning deadline for a real dog.
 3. **Train & Coach (reward-based training)**: Practise eight actions with the animated dog: cue, watch the movement finish, mark, then reward. Timing starts from the rendered completion frame. Sit, stay and wait rewards keep the dog in position. The separate real-session log records your observations; its percentages and schedule experiments are game estimates, not measured real-dog abilities. New skills use rewards for each successful response. The 500ms scoring target is a game rule, not a biological learning deadline.
 4. **Meet Other Dogs**: The Canine Commons park lets your dog roam with neighbors. Import a friend's exported dog JSON and their dog appears in the park as a visitor — amber beacon, sniffs, greet, chase.
@@ -46,18 +46,18 @@ So the app is a fixed frame with three parts and nothing else:
 | Part | What it is |
 | --- | --- |
 | **Header** | One band. What this is, which dog, which facts. |
-| **Workspace** | The regions. On a wide screen **all five are on screen at once** — that is what a dashboard is. On a narrow screen the animal is on top and one region is below it, chosen from a strip. |
-| **Command bar** | The five things you can do to a dog, and the one thing you can say. They never leave the bottom of the frame. Keys `1`–`5`. |
+| **Workspace** | The dog and the care tools share the home screen. On a wide screen the tools sit beside the dog. On a narrow screen they sit underneath, with a strip for switching tools. The park opens in its own view. |
+| **Command bar** | Feed, pet, play, walk and clean have shortcuts `1`–`5`. Bedtime, talking and other tools are available from the same bar. |
 
 The five regions:
 
 - **Stage** — the live illustrated dog (or an imported/legacy3D model), and the note bar under it that says what the dog just did.
 - **Care** — six numbers, all derived from one state, and one sentence saying what to do next.
 - **Coach** — the training deck: all eight behaviours, measured marker timing, the cue word the dog answers to, and the observation log.
-- **Commons** — the 3D park, the neighbours, and the chat.
+- **Commons** — the illustrated park, with neighbours, zoom, direct petting, walk controls and optional live invites. A simple 3D view is also available.
 - **Record** — identity, the vaccination passport, parasites, medical history, and photographs.
 
-Anything transient that "pops up" is a **bar**: a single row anchored to the bottom of its region, over the content and never over the controls. There are no modals and no full-screen dialogs.
+Brief feedback appears at the foot of the dog stage. Longer notes, recovery choices and photo tools have their own reading panels or dialogs.
 
 The spatial gate enforces this: `scripts/spatial/spatial-check.mjs` now fails the build if the page scrolls **down** by even one pixel, and flags any region that hides its own content below the fold.
 
@@ -76,7 +76,7 @@ The coat follows the reference photos. Dates, weight, chip ID and the persona be
 - **Tribe**: Phitsanulok Bangkaew Order
 - **Signature Quirk**: Refuses to sleep without resting his chin on a bolster cushion (*Bolster Connoisseur*).
 
-Also in the household: **Mali** (Expo’s sister, a shorter, broader female Bangkaew), **Oreo** (French Bulldog), **Paolo** (Pug), and **Hachiku** (Hachikō-inspired Akita Inu). Existing companions Bangal and Kofi remain available. Each dog carries their own trust, arousal, personality, and training progress — they never share a state.
+Also in the household are **Mali** (Expo’s sister, a shorter, broader female Bangkaew), **Oreo** (French Bulldog), **Paolo** (Pug), and **Hachiku** (Hachikō-inspired Akita Inu). Each dog carries their own trust, arousal, personality and training progress. Older records for Bangal and Kofi remain readable.
 
 ---
 
