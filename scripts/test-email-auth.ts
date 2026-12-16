@@ -13,7 +13,9 @@ const origin='http://localhost:4181',host='fixture.clerk.accounts.dev',publishab
 const keys=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
 const jwk={...await crypto.subtle.exportKey('jwk',keys.publicKey),kid:'fixture',alg:'RS256',use:'sig'};
 const encode=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url');
-async function jwt(extra:Record<string,unknown>={}){const now=Math.floor(Date.now()/1000),raw=encode({alg:'RS256',typ:'JWT',kid:'fixture'})+'.'+encode({v:2,sub:'user_fixture',sid:'sess_fixture',iss:'https://'+host,azp:origin,iat:now,nbf:now-2,exp:now+60,...extra});return raw+'.'+Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64url');}
+// Clerk labels each token with its kind. Since @clerk/backend 3.28 only a token labelled as a session can sign in.
+const SESSION_TOKEN={cat:'cl_B7d4PD111AAA'},TEMPLATE_TOKEN={cat:'cl_B7d4PD222AAA'};
+async function jwt(extra:Record<string,unknown>={},label:{cat?:string}=SESSION_TOKEN){const now=Math.floor(Date.now()/1000),raw=encode({alg:'RS256',typ:'JWT',kid:'fixture',...label})+'.'+encode({v:2,sub:'user_fixture',sid:'sess_fixture',iss:'https://'+host,azp:origin,iat:now,nbf:now-2,exp:now+60,...extra});return raw+'.'+Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(raw))).toString('base64url');}
 let sessionStatus='active',emailVerified=true,deletionFails=false,removed=false,fetches=0;
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async(input,options)=>{fetches++;const url=String(input instanceof Request?input.url:input);let data:unknown;
@@ -61,6 +63,8 @@ try{
  const before=fetches;assert.equal(await emailIdentity(request('/api/me','fake'),{DB:db},new URL(origin)),null);assert.equal(fetches,before,'Unconfigured email makes no Clerk requests');
  const token=await jwt();assert.equal(await emailIdentity(request('/api/me',token),env,new URL(origin)),'user_fixture');
  assert.equal(await emailIdentity(request('/api/me',token.slice(0,-12)+'bad'),env,new URL(origin)),null,'Forged signature rejected');
+ assert.equal(await emailIdentity(request('/api/me',await jwt({},{})),env,new URL(origin)),null,'A token that does not say it is a session is rejected');
+ assert.equal(await emailIdentity(request('/api/me',await jwt({},TEMPLATE_TOKEN)),env,new URL(origin)),null,'A token made for another service is rejected');
  assert.equal(await emailIdentity(request('/api/me',await jwt({exp:Math.floor(Date.now()/1000)-60})),env,new URL(origin)),null,'Expired token rejected');
  assert.equal(await emailIdentity(request('/api/me',await jwt({azp:'https://attacker.example'})),env,new URL(origin)),null,'Wrong originating party rejected');
  assert.equal(await emailIdentity(request('/api/me',await jwt({iss:'https://other.clerk.accounts.dev'})),env,new URL(origin)),null,'Wrong issuer rejected');
