@@ -111,3 +111,23 @@ In the exact-build traces, MSAA-on comparison runs peaked at 116.2 ms between li
 ### December 14 compact Care review
 
 **Independent review PASS · GPT-6.2 Sol, dec14_care_independent.** Chromium and WebKit checked the Care cue at 320×568, 390×844, 768×1024, 1024×768 and 1440×900. With doubled text and long English and Thai names, the two-line slot offers Read note when needed. The control clears the meters, the full cue and Medicine are available together, and Escape restores focus. An actual touch on Medicine cleared sickness and survived reload in both engines. The short Own home and Pantry kept a stage of at least 284 px. A few WebKit captures immediately after resizing showed the room without the dog for a frame. Standard captures showed the dog, and this review establishes Care geometry and interaction. Physical resize and motion remain open.
+
+### December 16 movement
+
+The owner showed the dogs to colleagues on 15 December and saw them move roughly. Every draw call was recorded on the live build and compared frame by frame. All of these are from that build.
+
+| Item | What was wrong, measured | Repair |
+|---|---|---|
+| **F40** · uneven frames | The frame limiter used a fixed 16.7 ms grid, which fits only 60 and 120 Hz screens. At 90 Hz half the frames stayed up twice as long as the others; at 144 Hz, 40%. | `frameDue` draws on whole screen refreshes. Nine refresh rates in `npm run test:domain`. |
+| **F41** · park dogs changed view in one frame | About 142 hard cuts in two minutes: he walked away and sat side-on in the next frame, skipped 8 to 10 turn drawings, or flipped to face the other way. | One view angle per dog picks every drawing, and he turns to the side before a side drawing. |
+| **F42** · phone Zoomies on the spot | 0.09 units of floor, a gallop that skipped 4 drawings a frame, and turns met with the legs spread. | He runs to the back of the room for real floor (0.6 units) and meets each turn with his legs gathered. |
+| **F43** · stall when the movement art arrives | About 0.5 to 1.0 s frozen at home on a processor slowed five times; repeated 0.3 s stalls in the park. | The sheet is decoded in the background. At that moment the longest blocked stretch fell to about 0.1 s in two runs. The reviewer, slowing the processor four times and counting the whole load, saw the longest gap fall from 2.4–2.6 s to 0.4–0.6 s at home and from 1.0–1.5 s to 0.6–0.7 s in the park. A dog's decoded art is released when he leaves. |
+| **F44** · walks, "Come closer" and interruptions | Walks began at full speed in one frame. "Come closer" began mid-turn if he was in another pose. A walk could stop dead when an idle timer ended. | Walks ease in and out, tricks wait until he stands, and he finishes a walk before he starts something else. |
+
+`scripts/test-movement-continuity.cjs` holds F41, F42 and F44 and runs in release smoke. It runs Zoomies for all five dogs. Each movement rule failed on the live build. `test-gait-size` now names each dog instead of guessing by distance, which confused two dogs that crossed; with the size correction switched off it still fails. `test-gait-pace` passes again: it failed on the live build too, for a walk that crawled at each end.
+
+Still rough: standing to gallop is one cut behind a short crouch, and gallop to turn is one cut at a matching pose, because no drawings exist between them. Not checked: a real 90 Hz phone, and Safari.
+
+**Independent review PASS on the second pass · Sonnet 5.5.** The first pass returned REVISE: decoded art was never released, and the home test ran one dog. Both are fixed. The reviewer swapped dogs ten times in quick succession, opened and closed the park six times, lost and restored the graphics context, and repeated the swaps in WebKit; no blank dog and no art left in memory. It could not reproduce the 0.1 s figure in F43. It judged the cuts between gallop and turn slightly better than before, not gone: in its real-time recording 2 of 8 still fell on a spread-leg drawing, against 5 of 9 on the live build.
+
+`test-first-play-tips` timed out once in three runs on both this build and the live one, only while the machine was overloaded. Dependabot's grouped update (pull request 16) stays unmerged: with `@clerk/backend` 3.38.0 the sign-in test rejects a valid session.

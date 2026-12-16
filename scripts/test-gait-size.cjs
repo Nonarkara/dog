@@ -16,13 +16,15 @@ const base=(process.env.DOG_URL||'http://127.0.0.1:4178').replace(/\/?\?.*$/,'')
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.clock.setFixedTime(new Date(2026,10,4,12));
   await p.addInitScript(()=>{
-   const P=WebGL2RenderingContext.prototype,names=new WeakMap(),get=P.getUniformLocation,m4=P.uniformMatrix4fv,f4=P.uniform4f,v4=P.uniform4fv,draw=P.drawElements,now={};
+   const P=WebGL2RenderingContext.prototype,names=new WeakMap(),get=P.getUniformLocation,m4=P.uniformMatrix4fv,f4=P.uniform4f,f1=P.uniform1f,v4=P.uniform4fv,draw=P.drawElements,now={};
    window.drawn=[];
    P.getUniformLocation=function(q,n){const l=get.call(this,q,n);if(l)names.set(l,n);return l;};
    P.uniformMatrix4fv=function(l,t,v,...r){if(names.get(l)==='modelViewMatrix')now.m=[v[0],v[5],v[12],v[13]];return m4.call(this,l,t,v,...r);};
+   // Every park dog breathes on a clock offset by his own phase: that names him, even where two cross.
+   P.uniform1f=function(l,v){if(names.get(l)==='time')now.id=Math.round((v-performance.now()/1000)*10);return f1.call(this,l,v);};
    P.uniform4f=function(l,...a){if(names.get(l)==='artTile')now.t=a;return f4.call(this,l,...a);};
    P.uniform4fv=function(l,a,...r){if(names.get(l)==='artTile')now.t=[...a];return v4.call(this,l,a,...r);};
-   P.drawElements=function(...a){if(now.m&&Math.abs(now.m[1])>5)window.drawn.push({m:now.m,t:now.t});return draw.apply(this,a);};
+   P.drawElements=function(...a){if(now.m&&Math.abs(now.m[1])>5)window.drawn.push({id:now.id,m:now.m,t:now.t});return draw.apply(this,a);};
   });
   await p.goto(base+'/?mode=play');
   await p.getByRole('button',{name:'Open Commons park'}).click();
@@ -35,9 +37,9 @@ const base=(process.env.DOG_URL||'http://127.0.0.1:4178').replace(/\/?\?.*$/,'')
    const jumps=[];let before=[],pairs=0,switches=0;window.drawn=[];
    for(const start=performance.now();performance.now()-start<seconds*1000;){
     await new Promise(requestAnimationFrame);const d=window.drawn;window.drawn=[];if(!d.length)continue;
-    const dogs=d.map(o=>({x:o.m[2],y:o.m[3],f:family(o.t),head:Math.abs(o.m[1])*HEAD[family(o.t)]}));
+    const dogs=d.map(o=>({id:o.id,f:family(o.t),head:Math.abs(o.m[1])*HEAD[family(o.t)]}));
     for(const n of dogs){
-     let best=null,gap=9;for(const q of before){const g=Math.abs(q.x-n.x)+.3*Math.abs(q.y-n.y);if(g<gap){gap=g;best=q;}}
+     const best=before.find(q=>Math.abs(q.id-n.id)<=1);
      if(!best)continue;pairs++;if(best.f!==n.f)switches++;
      const change=n.head/best.head;if(change>1.15||change<.87)jumps.push(`${best.f}>${n.f} x${change.toFixed(2)}`);
     }

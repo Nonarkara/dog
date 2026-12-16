@@ -363,6 +363,7 @@ for (let i = 0; i < 400; i++) {
 }
 ok('a spotted coat has spots, and is mostly not spots', darkSpots > 20 && darkSpots < 250, `${darkSpots}/400 dark`);
 
+import {frameDue,viewGap} from '../components/parkMotion';
 import {bodyPoseFor,trainingMotion} from '../components/trainingMotion';
 const sessionDog={...createPetState(),lessons:{sit:{...newLesson(),skill:.87,stage:2 as const,streak:4,sessionTrials:8,sessionStartedAt:1000},down:{...newLesson(),sessionTrials:7,sessionStartedAt:2000}}};
 const ended=endPracticeSession(sessionDog);
@@ -1104,6 +1105,15 @@ console.log('\nPALETTE CONTRAST');
   ok('filled-button text (paper on action) reads at AA in every palette',buttons.length===0,buttons.join(', '));
   ok('the contrast check fails a planted low-contrast pair',ratio('#bbbbbb','#ffffff')<4.5);
 }
+
+// FRAME PACING: every drawn frame lasts the same number of screen refreshes, at any refresh rate.
+for(const hz of [59.94,60,60.5,75,90,120,120.5,144,165]){
+  let last=1;const gaps=new Set<number>();
+  for(let i=1;i<2000;i++){const now=1+i*1000/hz;if(frameDue(now,last,60)){gaps.add(Math.round((now-last)*hz/1000));last=now;}}
+  ok(`a moving dog is drawn on an even beat at ${hz} Hz`,gaps.size===1,[...gaps].join('/'));
+}
+// A full about-face goes round by the front, from either side.
+ok('he turns by the front',viewGap(Math.PI,0)<-3&&viewGap(0,Math.PI)>3&&Math.abs(viewGap(.2,.5)-.3)<1e-9);
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);
 if (failures > 0) {
