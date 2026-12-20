@@ -55,6 +55,12 @@ export const logReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', now: number)
 export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
   !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = (d.moved ?? 0) + seconds; });
 
+/** Care the owner just did: what grew in the care log. 'missed' is the dog's, and nothing counts from a hidden page, so neither is a moment the owner was there. */
+export function grownCare(before: Partial<Record<CareKind, number>> | undefined, after: Partial<Record<CareKind, number>> | undefined, hidden: boolean): CareKind[] {
+  if (hidden) return [];
+  return (Object.keys(after ?? {}) as CareKind[]).filter(k => k !== 'missed').flatMap(k => Array<CareKind>(Math.max(0, Math.min(5, (after?.[k] ?? 0) - (before?.[k] ?? 0)))).fill(k));
+}
+
 // The backup file is a trust boundary: nothing is believed until it passes this.
 const CARE_KINDS: Record<CareKind, true> = { feed: true, play: true, pet: true, walk: true, train: true, cups: true, answered: true, missed: true };
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);

@@ -87,6 +87,40 @@ const seed = () => {
     const noneDays = none === null ? [] : Object.keys(JSON.parse(none).days);
     assert(!written.includes('not-a-date'), 'an invalid memory was written during the restore');
     assert(!noneDays.includes('not-a-date') && !noneDays.includes('2026-11-04'), `an invalid memory was written back: ${noneDays}`);
+    // A refused dog restore leaves an existing memory untouched.
+    {
+      const rx = await browser.newPage(preview);
+      await rx.addInitScript(k => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (key === k) sessionStorage.setItem('__w', (sessionStorage.getItem('__w') || '') + v); return set.call(this, key, v); }; }, KEY);
+      await rx.goto(new URL('/', base).href);
+      await rx.getByRole('button', { name: /^Own a dog/ }).click();
+      await rx.getByRole('textbox', { name: "Your dog's name" }).fill('Taro');
+      await rx.getByRole('button', { name: /^Bring Taro home/ }).click();
+      await rx.getByRole('button', { name: 'Pet Taro', exact: true }).waitFor();
+      await rx.evaluate(([k, v]) => { localStorage.setItem(k, v); sessionStorage.removeItem('__w'); }, [KEY, JSON.stringify(seed())]);
+      const before = await rx.evaluate(k => localStorage.getItem(k), KEY);
+      await rx.goto(new URL('/', base).href);
+      const broken = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rhythm-')), 'broken.json');
+      fs.writeFileSync(broken, JSON.stringify({ ...data, save: { revision: 'nope' } }));
+      await rx.getByLabel('Choose an owned-dog backup').setInputFiles(broken);
+      await rx.waitForTimeout(800);
+      assert.equal(await rx.getByRole('button', { name: 'Restore Mochi' }).count(), 0, 'a broken dog file offered a restore');
+      assert.equal(await rx.evaluate(k => localStorage.getItem(k), KEY), before, 'a refused restore changed the memory');
+      await rx.close();
+    }
+
+    // A tab opened in the background is not a visit until it is shown.
+    {
+      const hp = await browser.newPage(preview);
+      await hp.addInitScript(() => { window.__hidden = true; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__hidden ? 'hidden' : 'visible') }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hidden }); });
+      await hp.goto(new URL('/?mode=play', base).href);
+      await hp.getByLabel('Care controls').waitFor();
+      await hp.waitForTimeout(1500);
+      const hid = await hp.evaluate(() => localStorage.getItem('tdc_rhythm_v1'));
+      assert(!hid || Object.keys(JSON.parse(hid).days).length === 0, 'a hidden tab recorded a visit');
+      await hp.evaluate(() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+      await hp.waitForFunction(() => { const m = JSON.parse(localStorage.getItem('tdc_rhythm_v1') || '{}'); return Object.values(m.days || {}).some(d => d.opens === 1); });
+      await hp.close();
+    }
     assert.deepEqual(errors, []);
     console.log('rhythm stays private, travels in the backup file: pass');
   } finally { await browser.close(); }

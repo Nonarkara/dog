@@ -479,9 +479,11 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
   // The dog's memory of the owner's days: one visit on arrival, another after half an hour away.
   useEffect(()=>{
-    let hiddenAt=0;
-    updateRhythm(r=>addOpen(r,Date.now()));
-    const seen=()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}if(hiddenAt&&Date.now()-hiddenAt>=30*60_000)updateRhythm(r=>addOpen(r,Date.now()));hiddenAt=0;};
+    // Only a moment the owner could see counts: a tab restored in the background waits until it is shown.
+    let hiddenAt=0,opened=false;
+    const open=()=>{opened=true;updateRhythm(r=>addOpen(r,Date.now()));};
+    if(document.visibilityState==='visible')open();else hiddenAt=Date.now();
+    const seen=()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}if(!opened)open();else if(hiddenAt&&Date.now()-hiddenAt>=30*60_000)open();hiddenAt=0;};
     document.addEventListener('visibilitychange',seen);
     return()=>document.removeEventListener('visibilitychange',seen);
   },[]);

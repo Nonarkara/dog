@@ -3,13 +3,12 @@ import {validOwnedBackup} from '../domain/ownedSaveValidation';
 import {householdDefaults,modeKey,playMode,readAdoption,OWN_SAVE_KEY} from './playMode';
 import {dayKey} from '../domain/attention';
 import type {PetState} from '../domain/types';
-import type {CareKind} from '../domain/life';
 import type {DogProfile} from '../types/dog';
 import {createPetState,decay,happiness} from '../domain/pet';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
 import {loadStoredDogs,loadStoredPetStates,normalizeDogs,normalizePetStates} from './dogCalculators';
 import {readSave,SAVE_KEY,validSave} from './saveFormat';
-import {addCare,validRhythm} from '../domain/rhythm';
+import {addCare,grownCare,validRhythm} from '../domain/rhythm';
 import {updateRhythm,writeRhythm} from './rhythmStore';
 export type PetMutation=(latest:PetState)=>PetState;
 export type CommitPet=(update:PetMutation)=>Promise<PetState|null>;
@@ -86,7 +85,7 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
       ...(lastKey?{[lastKey]:now}:{})}});
     write(save);
     // The care log only ever grows, so what grew in this commit is what the owner just did. Recorded after the save, outside the reducer.
-    const grew=Object.entries(next.careLog??{}).flatMap(([k,n])=>Array(Math.max(0,Math.min(5,(n??0)-(before.careLog?.[k as keyof typeof before.careLog]??0)))).fill(k as CareKind));
+    const grew=grownCare(before.careLog,next.careLog,hiddenPage());
     if(grew.length)updateRhythm(r=>grew.reduce((a,k)=>addCare(a,k,now),r));
     return next;
   });

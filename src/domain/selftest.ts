@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,type Rhythm} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,type Rhythm} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1152,6 +1152,9 @@ console.log('\nRHYTHM');
     ['57 days',mk(x=>{for(let i=0;i<57;i++)x.days[ownerDay(new Date(2026,0,1+i,12).getTime())]=x.days['2026-11-04'];})],
   ];
   for(const [name,x] of bad)ok('a memory with '+name+' is refused',!validRhythm(x));
+  ok('care that grew is recorded once per tap',JSON.stringify(grownCare({feed:1},{feed:3,pet:1},false))===JSON.stringify(['feed','feed','pet']));
+  ok('a missed call is the dog\'s, never recorded',grownCare({},{missed:2,feed:1},false).join()==='feed');
+  ok('nothing is recorded from a hidden page',grownCare({},{feed:1,pet:1},true).length===0);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);
