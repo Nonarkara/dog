@@ -1,8 +1,9 @@
 import {ownedBackup} from './progressStore';
+import {savedRhythm} from './rhythmStore';
 
 /** Export the validated companion save, including personality and adoption identity. */
 export function downloadOwnedBackup(name:string){
- const data=ownedBackup();
+ const rhythm=savedRhythm(),data=rhythm?{...ownedBackup(),rhythm}:ownedBackup();
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  const anchor=document.createElement('a');
  anchor.href=url;

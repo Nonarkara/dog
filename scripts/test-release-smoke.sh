@@ -59,4 +59,5 @@ DOG_URL="$preview/?mode=play" node scripts/test-record-provenance.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-art-retry.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-park-consent-signedout.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-load-failure.cjs
+DOG_URL="$preview" node scripts/test-rhythm-private.cjs
 DOG_URL="$dev" node scripts/test-cloud-reliability.cjs

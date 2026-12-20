@@ -1,7 +1,7 @@
 // The law must exist where every agent's pointer file says it is.
 // Fails if a pointer names a missing .md file, or the vendored guide drifted from its recorded hash.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const POINTERS = ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.cursor/rules/non-slop.mdc', '.windsurf/rules/non-slop.md',
@@ -26,6 +26,11 @@ else {
   const got = createHash('sha256').update(readFileSync('docs/design/SLOP-FIELD-GUIDE.md')).digest('hex');
   if (got !== want) fail.push(`docs/design/SLOP-FIELD-GUIDE.md: sha256 ${got} differs from the binding's ${want}`);
 }
+
+// The dog's memory of the owner's days stays on the device: nothing the server or the cloud save touches may know about it.
+const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : [p]);
+const FENCED = [...(existsSync('worker') ? walk('worker') : []), 'src/utils/cloud.ts', 'src/utils/careLog.ts'];
+for (const file of FENCED) if (existsSync(file) && /rhythm/i.test(readFileSync(file, 'utf8'))) fail.push(`${file}: mentions rhythm, which must never leave the device`);
 
 if (fail.length) { console.error(`law files: ${fail.length} problem(s)\n  ${fail.join('\n  ')}`); process.exit(1); }
 console.log(`law files: ${POINTERS.length} pointer files resolve, guide hash matches`);
