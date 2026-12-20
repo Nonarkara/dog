@@ -18,4 +18,8 @@ export const gameStorage = {
     if (portalPlay) session.set(key, value);
     else localStorage.setItem(key, value);
   },
+  removeItem(key: string): void {
+    if (portalPlay) session.delete(key);
+    else localStorage.removeItem(key);
+  },
 };

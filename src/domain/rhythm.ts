@@ -1,0 +1,94 @@
+import type {CareKind} from './life';
+
+/** One owner-day: seconds active per local clock hour, first and last visit, and small counts. */
+export interface RhythmDay {
+  sec: number[];
+  first: number; last: number;
+  opens: number;
+  care?: Partial<Record<CareKind, number>>;
+  ask?: { sleep?: 0|1|2; out?: 0|1; mood?: 0|1|2 };
+  real?: { walk?: number[]; meal?: number[]; train?: number[] };
+  moved?: number;
+}
+export interface Rhythm { v: 1; since: number; days: Record<string, RhythmDay>; follow?: boolean; asks?: boolean; motion?: boolean; lastSaid?: Record<string,string> }
+
+export const WINDOW_DAYS = 56;
+const DAY_START_H = 4, MIN_FIRST = 240, MAX_LAST = 1679;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The owner-day starts at 04:00 local: a visit at 00:30 belongs to the day before. */
+export function ownerDay(now: number): string {
+  const d = new Date(now - DAY_START_H * 3_600_000);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+/** Minutes after local midnight of the owner-day, 240..1679. */
+function minuteOf(now: number): number {
+  const d = new Date(now), m = d.getHours() * 60 + d.getMinutes();
+  return m < DAY_START_H * 60 ? m + 1440 : m;
+}
+
+export const emptyRhythm = (now: number): Rhythm => ({ v: 1, since: now, days: {} });
+
+const prune = (days: Record<string, RhythmDay>): Record<string, RhythmDay> => {
+  const keys = Object.keys(days).sort();
+  return keys.length <= WINDOW_DAYS ? days : Object.fromEntries(keys.slice(keys.length - WINDOW_DAYS).map(k => [k, days[k]]));
+};
+/** Copy the day (creating it if absent), apply `fn`, widen first/last to this moment, prune. */
+function touch(r: Rhythm, now: number, fn: (d: RhythmDay) => void): Rhythm {
+  const key = ownerDay(now), m = minuteOf(now), old = r.days[key];
+  const d: RhythmDay = old
+    ? { ...old, sec: old.sec.slice(), care: old.care && { ...old.care }, ask: old.ask && { ...old.ask }, real: old.real && { ...old.real }, first: Math.min(old.first, m), last: Math.max(old.last, m) }
+    : { sec: Array(24).fill(0), first: m, last: m, opens: 0 };
+  fn(d);
+  return { ...r, days: prune({ ...r.days, [key]: d }) };
+}
+
+export const addActive = (r: Rhythm, seconds: number, now: number): Rhythm =>
+  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.sec[new Date(now).getHours()] += seconds; });
+export const addOpen = (r: Rhythm, now: number): Rhythm => touch(r, now, d => { d.opens += 1; });
+export const addCare = (r: Rhythm, kind: CareKind, now: number): Rhythm =>
+  touch(r, now, d => { d.care = { ...d.care, [kind]: (d.care?.[kind] ?? 0) + 1 }; });
+export const answerAsk = (r: Rhythm, q: 'sleep' | 'out' | 'mood', value: number, now: number): Rhythm =>
+  touch(r, now, d => { d.ask = { ...d.ask, [q]: value } as RhythmDay['ask']; });
+export const logReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', now: number): Rhythm =>
+  touch(r, now, d => { d.real = { ...d.real, [kind]: [...(d.real?.[kind] ?? []), minuteOf(now)].slice(-6) }; });
+export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
+  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = (d.moved ?? 0) + seconds; });
+
+// The backup file is a trust boundary: nothing is believed until it passes this.
+const CARE_KINDS: Record<CareKind, true> = { feed: true, play: true, pet: true, walk: true, train: true, cups: true, answered: true, missed: true };
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
+const int = (x: unknown, lo: number, hi: number): x is number => num(x, lo, hi) && Number.isInteger(x);
+const minutes = (x: unknown): boolean => Array.isArray(x) && x.length <= 6 && x.every(m => int(m, MIN_FIRST, MAX_LAST));
+const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const realDate = (k: string): boolean => {
+  const m = DAY_KEY.exec(k); if (!m) return false;
+  const [y, mo, d] = [+m[1], +m[2], +m[3]], t = new Date(y, mo - 1, d);
+  return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === d;
+};
+function validDay(d: unknown): d is RhythmDay {
+  if (!isObj(d)) return false;
+  if (!Array.isArray(d.sec) || d.sec.length !== 24 || !d.sec.every(s => num(s, 0, 86_400))) return false;
+  if (!int(d.first, MIN_FIRST, MAX_LAST) || !int(d.last, MIN_FIRST, MAX_LAST) || d.first > d.last) return false;
+  if (!int(d.opens, 0, 100_000)) return false;
+  if (d.care !== undefined && !(isObj(d.care) && Object.entries(d.care).every(([k, v]) => k in CARE_KINDS && int(v, 0, 100_000)))) return false;
+  if (d.ask !== undefined) {
+    const a = d.ask;
+    if (!isObj(a) || Object.keys(a).some(k => !['sleep', 'out', 'mood'].includes(k))) return false;
+    if ((a.sleep !== undefined && !int(a.sleep, 0, 2)) || (a.out !== undefined && !int(a.out, 0, 1)) || (a.mood !== undefined && !int(a.mood, 0, 2))) return false;
+  }
+  if (d.real !== undefined) {
+    const r = d.real;
+    if (!isObj(r) || Object.keys(r).some(k => !['walk', 'meal', 'train'].includes(k)) || Object.values(r).some(v => !minutes(v))) return false;
+  }
+  return d.moved === undefined || num(d.moved, 0, 86_400);
+}
+export function validRhythm(x: unknown): x is Rhythm {
+  if (!isObj(x) || x.v !== 1 || !num(x.since, 0, 8.64e15) || !isObj(x.days)) return false;
+  const keys = Object.keys(x.days);
+  if (keys.length > WINDOW_DAYS || !keys.every(k => realDate(k) && validDay((x.days as Record<string, unknown>)[k]))) return false;
+  for (const f of ['follow', 'asks', 'motion'] as const) if (x[f] !== undefined && typeof x[f] !== 'boolean') return false;
+  if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 20 && Object.values(x.lastSaid).every(v => typeof v === 'string' && v.length <= 40))) return false;
+  return true;
+}

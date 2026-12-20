@@ -14,6 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
+import {emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,type Rhythm} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1119,6 +1120,39 @@ for(const hz of [59.94,60,60.5,75,90,120,120.5,144,165]){
 }
 // A full about-face goes round by the front, from either side.
 ok('he turns by the front',viewGap(Math.PI,0)<-3&&viewGap(0,Math.PI)>3&&Math.abs(viewGap(.2,.5)-.3)<1e-9);
+
+// THE DOG'S MEMORY OF YOUR DAYS: every day's hour bins sum to the seconds added; the day turns at 04:00; 56 days at most.
+console.log('\nRHYTHM');
+{
+  const at=(d:number,h:number,m=0)=>new Date(2026,10,d,h,m).getTime();
+  let r=emptyRhythm(at(4,12));
+  r=addActive(r,15,at(4,7,5));r=addActive(r,15,at(4,7,50));r=addActive(r,15,at(4,21,30));r=addActive(r,0,at(4,9));r=addActive(r,NaN,at(4,9));
+  const day=r.days['2026-11-04'];
+  ok('hour bins sum to the seconds added',day.sec.reduce((a,b)=>a+b,0)===45&&day.sec[7]===30&&day.sec[21]===15);
+  ok('first and last visit follow the clock',day.first===7*60+5&&day.last===21*60+30);
+  ok('zero and non-finite seconds change nothing',addActive(r,0,at(4,9))===r&&addActive(r,NaN,at(4,9))===r&&addActive(r,-5,at(4,9))===r);
+  ok('03:59 still belongs to the day before',ownerDay(at(5,3,59))==='2026-11-04'&&ownerDay(at(5,4,0))==='2026-11-05');
+  const late=addActive(emptyRhythm(at(4,12)),15,at(5,0,30));
+  ok('a visit at 00:30 lands on the previous day as minute 1470',late.days['2026-11-04']?.first===1470&&late.days['2026-11-05']===undefined);
+  ok('a day carries its opens, care and answers',(()=>{let q=addOpen(addOpen(r,at(4,8)),at(4,8));q=addCare(addCare(q,'feed',at(4,8)),'feed',at(4,8));q=answerAsk(q,'sleep',2,at(4,8));q=logReal(q,'walk',at(4,8));q=addMoved(q,30,at(4,8));const d=q.days['2026-11-04'];return d.opens===2&&d.care?.feed===2&&d.ask?.sleep===2&&d.real?.walk?.[0]===480&&d.moved===30;})());
+  {const before=JSON.stringify(r);addOpen(r,at(4,9));addCare(r,'pet',at(4,9));addActive(r,15,at(4,9));ok('a reducer never changes the memory it was given',JSON.stringify(r)===before);}
+  let long=emptyRhythm(at(1,12));
+  for(let i=0;i<70;i++)long=addOpen(long,new Date(2026,8,1+i,12).getTime());
+  const keys=Object.keys(long.days).sort();
+  ok('only the newest 56 days are kept',keys.length===WINDOW_DAYS&&keys[keys.length-1]===ownerDay(new Date(2026,8,70,12).getTime())&&keys[0]===ownerDay(new Date(2026,8,15,12).getTime()));
+  ok('a saved memory survives a JSON round trip',validRhythm(JSON.parse(JSON.stringify(long)))&&validRhythm(JSON.parse(JSON.stringify(r))));
+  const good=JSON.parse(JSON.stringify(r)) as Rhythm,mk=(f:(x:any)=>void)=>{const x=JSON.parse(JSON.stringify(good));f(x);return x;};
+  const bad:[string,unknown][]=[
+    ['a string',"nope"],['null',null],['the wrong version',mk(x=>{x.v=2;})],['an array of days',mk(x=>{x.days=[];})],
+    ['a day key that is not a date',mk(x=>{x.days['2026-13-45']=x.days['2026-11-04'];})],
+    ['23 hour bins',mk(x=>{x.days['2026-11-04'].sec.pop();})],['a negative bin',mk(x=>{x.days['2026-11-04'].sec[3]=-1;})],
+    ['a non-finite bin',mk(x=>{x.days['2026-11-04'].sec[3]=null;})],['a first visit out of range',mk(x=>{x.days['2026-11-04'].first=100;})],
+    ['last before first',mk(x=>{x.days['2026-11-04'].last=1;})],['an unknown care kind',mk(x=>{x.days['2026-11-04'].care={bark:1};})],
+    ['an answer out of range',mk(x=>{x.days['2026-11-04'].ask={sleep:7};})],
+    ['57 days',mk(x=>{for(let i=0;i<57;i++)x.days[ownerDay(new Date(2026,0,1+i,12).getTime())]=x.days['2026-11-04'];})],
+  ];
+  for(const [name,x] of bad)ok('a memory with '+name+' is refused',!validRhythm(x));
+}
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);
 if (failures > 0) {
