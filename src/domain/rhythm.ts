@@ -134,7 +134,7 @@ function look(r: Rhythm, now: number) {
   return { today, incl: recentDays(now, 14).filter(from), done: recentDays(now, 15).filter(k => k !== today && from(k)), r };
 }
 /** Median arrival and last visit, in minutes, each from at least 3 days; null below that. */
-export function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: number | null } {
+function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: number | null } {
   const w = look(r, now); if (!w) return { wake: null, bed: null };
   const f = w.incl.filter(k => r.days[k]).map(k => r.days[k].first), l = w.done.filter(k => r.days[k]).map(k => r.days[k].last);
   return { wake: f.length >= MIN_DAYS ? median(f) : null, bed: l.length >= MIN_DAYS ? median(l) : null };
@@ -156,9 +156,11 @@ export function findings(r: Rhythm, now: number): Finding[] {
   const share: Record<string, number> = { morning: 0, afternoon: 0, evening: 0, night: 0 }; let total = 0, withTime = 0;
   for (const k of usedDone) { const s = r.days[k].sec.reduce((a, b) => a + b, 0); if (s > 0) withTime++; total += s; r.days[k].sec.forEach((v, h) => { share[partOf(h)] += v; }); }
   const top = PARTS.map(([p]) => p).reduce((a, b) => share[b] > share[a] ? b : a);
-  if (total > 0 && share[top] / total >= 0.4) add('part', `Most of our time is in the ${top}.`, withTime, done);
+  // A tie is not a finding: the top two parts must differ by 5 points of the total.
+  const second = Math.max(...PARTS.map(([p]) => p).filter(p => p !== top).map(p => share[p]));
+  if (total > 0 && share[top] / total >= 0.4 && (share[top] - second) / total >= 0.05) add('part', `Most of our time is in the ${top}.`, withTime, done);
   const missed = done.length - usedDone.length;
-  if (missed >= 2) add('gaps', `${missed} days without a visit in the last 14.`, usedDone.length, done);
+  if (missed >= 2 && done.length >= 7) add('gaps', `${missed} days without a visit in the last ${done.length}.`, usedDone.length, done);
   let run = 0, best = 0; for (const k of incl) { run = has(k) ? run + 1 : 0; best = Math.max(best, run); }
   if (best >= 4) add('run', `Longest run: ${best} days in a row.`, best, incl);
   return out.slice(0, MAX_SHOWN);
@@ -178,8 +180,6 @@ export function weekGrid(r: Rhythm, now: number): GridRow[] {
     return { key, short: name.slice(0, 3), name, levels, said: `${name}: ${spans.length ? `active ${spans.join(' and ')}` : 'no activity'}` };
   });
 }
-/** The column (0..23) of a minute-of-owner-day, for the wake and bed hairlines. */
-export const columnOf = (minute: number): number => Math.max(0, Math.min(23, Math.floor((minute - MIN_FIRST) / 60)));
 
 /** A fixed example: 14 days from Tue 1 Dec 2026, 3 and 4 Dec missing, weekends later, two late nights. A pure function of nothing; never stored. */
 export const SAMPLE_NOW = new Date(2026, 11, 14, 12).getTime();
@@ -197,3 +197,10 @@ function buildSample(): Rhythm {
   return { v: 1, since: new Date(2026, 11, 1, 7).getTime(), days };
 }
 export const SAMPLE_RHYTHM: Rhythm = buildSample();
+
+/** Median findings are counted in days used; count findings already carry their count in the sentence, so their chip says what was counted over. */
+const COUNTED: FindingId[] = ['late', 'gaps', 'run'];
+export const evidence = (f: Finding): string =>
+  `${COUNTED.includes(f.id) ? `${f.n} days recorded of the last ${f.of}` : `${f.n} of ${f.of} days`} · since ${monthDay(f.since)}`;
+/** Days in the window `findings` looks at that have anything on record. */
+export function recentRecorded(r: Rhythm, now: number): number { const w = look(r, now); return w ? w.incl.filter(k => r.days[k] !== undefined).length : 0; }

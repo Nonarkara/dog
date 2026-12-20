@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,learnedHours,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1219,9 +1219,9 @@ console.log('\nRHYTHM');
     // The sample: fixed, valid, identical on every run, and findings never change the memory they read.
     ok('the sample is a valid memory of 14 days with 12 visited',validRhythm(SAMPLE_RHYTHM)&&Object.keys(SAMPLE_RHYTHM.days).length===12);
     ok('the sample gives the same findings on every run',(()=>{const a=JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW));for(let i=0;i<5;i++)if(JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW))!==a)return false;return true;})());
-    {const f=findings(SAMPLE_RHYTHM,SAMPLE_NOW),h=learnedHours(SAMPLE_RHYTHM,SAMPLE_NOW);
-     ok('the sample says what it was built to say',JSON.stringify(f.map(x=>x.id))==='["first","last","late","weekend","part"]'&&f[0].text===`You usually arrive around ${clockText(h.wake!)}.`&&f[1].text===`Your last visit is usually around ${clockText(h.bed!)}.`&&f[2].text==='2 nights this week you were here after 01:00.'&&/^Weekends start \d+ min later than weekdays\.$/.test(f[3].text)&&f[4].text==='Most of our time is in the evening.');}
-    {const before=JSON.stringify(big);findings(big,NOW);weekGrid(big,NOW);learnedHours(big,NOW);ok('reading the memory never changes it',JSON.stringify(big)===before);}
+    {const f=findings(SAMPLE_RHYTHM,SAMPLE_NOW);
+     ok('the sample says what it was built to say',JSON.stringify(f.map(x=>x.id))==='["first","last","late","weekend","part"]'&&/^You usually arrive around \d\d:\d\d\.$/.test(f[0].text)&&/^Your last visit is usually around \d\d:\d\d\.$/.test(f[1].text)&&f[2].text==='2 nights this week you were here after 01:00.'&&/^Weekends start \d+ min later than weekdays\.$/.test(f[3].text)&&f[4].text==='Most of our time is in the evening.');}
+    {const before=JSON.stringify(big);findings(big,NOW);weekGrid(big,NOW);recentRecorded(big,NOW);ok('reading the memory never changes it',JSON.stringify(big)===before);}
     // The grid: 7 owner-days, newest last, 24 cells, flat steps, and the words say what the colours say.
     {const g=weekGrid(mem({[nov(19)]:day(420,1380,{7:30,8:120,21:400,22:60}),[nov(20)]:day(480,480,{9:20})}),NOW);
      ok('the week grid has 7 rows, newest last, 24 cells each',g.length===7&&g[6].key===nov(20)&&g[0].key===nov(14)&&g.every(r=>r.levels.length===24));
@@ -1229,6 +1229,13 @@ console.log('\nRHYTHM');
      ok('each row says its hours in words',g[5].said==='Thursday: active 07:00 to 09:00 and 21:00 to 23:00'&&g[6].said==='Friday: active 09:00 to 10:00'&&g[0].said==='Saturday: no activity');}
     ok('a late night stays inside its own day: 00:30 is the end of the row',(()=>{const g=weekGrid(mem({[nov(20)]:day(1470,1470,{0:120})}),NOW);return g[6].levels[20]===2&&g[6].levels.filter(Boolean).length===1&&/00:00 to 01:00/.test(g[6].said);})());
     ok('dates read as day and month, by hand',monthDay('2026-12-03')==='3 Dec'&&monthDay('2026-11-20')==='20 Nov'&&recentDays(NOW,3).join()===`${nov(18)},${nov(19)},${nov(20)}`);
+    // Counts must make sense beside their sentence.
+    {const g=findings(gaps(2),NOW).find(x=>x.id==='gaps')!,l=findings(withLate(2),NOW).find(x=>x.id==='late')!,m=findings(mem(range(15,19,()=>day(480,1200,{8:100}))),NOW).find(x=>x.id==='first')!;
+     ok('a count finding says what it was counted over, a median finding says days used',evidence(l)===`${l.n} days recorded of the last ${l.of} · since ${monthDay(l.since)}`&&evidence(g).includes('days recorded of the last 14')&&evidence(m)===`${m.n} of ${m.of} days · since ${monthDay(m.since)}`);}
+    ok('the empty-days sentence names the window it really looked at',findings(mem({...range(10,10,flat),...range(12,13,flat),...range(15,16,flat),...range(18,19,flat)}),NOW).find(x=>x.id==='gaps')?.text==='3 days without a visit in the last 10.');
+    ok('the empty-days sentence needs a window of 7 days',!findings(mem({...range(14,14,flat),...range(16,17,flat),...range(19,19,flat)}),NOW).some(x=>x.id==='gaps'));
+    ok('only recent days count toward the first guess',recentRecorded(mem(range(1,3,flat)),NOW)===0&&recentRecorded(mem(range(18,20,flat)),NOW)===3&&findings(mem(range(1,3,flat)),NOW).length===0);
+    ok('a tie between parts of the day is not a finding',!findings(mem(range(15,19,()=>day(480,1200,{8:50,19:48,13:2}))),NOW).some(x=>x.id==='part')&&findings(mem(range(15,19,()=>day(480,1200,{8:50,19:44,13:6}))),NOW).some(x=>x.id==='part'));
   }
 }
 
