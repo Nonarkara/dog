@@ -18,7 +18,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The owner-day starts at 04:00 local: a visit at 00:30 belongs to the day before. */
 export function ownerDay(now: number): string {
-  const d = new Date(now - DAY_START_H * 3_600_000);
+  // Local wall-clock fields only: subtracting elapsed hours disagrees with the wall clock on a clock-change night.
+  const t = new Date(now), d = t.getHours() < DAY_START_H ? new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1, 12) : t;
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 /** Minutes after local midnight of the owner-day, 240..1679. */
@@ -63,6 +64,8 @@ export function grownCare(before: Partial<Record<CareKind, number>> | undefined,
 
 // The backup file is a trust boundary: nothing is believed until it passes this.
 const CARE_KINDS: Record<CareKind, true> = { feed: true, play: true, pet: true, walk: true, train: true, cups: true, answered: true, missed: true };
+/** Own keys only, all from the allowed list: a hostile file cannot smuggle a field in. */
+const only = (o: Record<string, unknown>, allowed: readonly string[]): boolean => Object.keys(o).every(k => allowed.includes(k));
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
 const int = (x: unknown, lo: number, hi: number): x is number => num(x, lo, hi) && Number.isInteger(x);
@@ -75,26 +78,27 @@ const realDate = (k: string): boolean => {
 };
 function validDay(d: unknown): d is RhythmDay {
   if (!isObj(d)) return false;
-  if (!Array.isArray(d.sec) || d.sec.length !== 24 || !d.sec.every(s => num(s, 0, 86_400))) return false;
+  if (!Array.isArray(d.sec) || d.sec.length !== 24 || !d.sec.every(s => num(s, 0, 3600))) return false;
+  if (!only(d, ['sec', 'first', 'last', 'opens', 'care', 'ask', 'real', 'moved'])) return false;
   if (!int(d.first, MIN_FIRST, MAX_LAST) || !int(d.last, MIN_FIRST, MAX_LAST) || d.first > d.last) return false;
   if (!int(d.opens, 0, 100_000)) return false;
-  if (d.care !== undefined && !(isObj(d.care) && Object.entries(d.care).every(([k, v]) => k in CARE_KINDS && int(v, 0, 100_000)))) return false;
+  if (d.care !== undefined && !(isObj(d.care) && Object.entries(d.care).every(([k, v]) => Object.hasOwn(CARE_KINDS, k) && int(v, 0, 100_000)))) return false;
   if (d.ask !== undefined) {
     const a = d.ask;
-    if (!isObj(a) || Object.keys(a).some(k => !['sleep', 'out', 'mood'].includes(k))) return false;
+    if (!isObj(a) || !only(a, ['sleep', 'out', 'mood'])) return false;
     if ((a.sleep !== undefined && !int(a.sleep, 0, 2)) || (a.out !== undefined && !int(a.out, 0, 1)) || (a.mood !== undefined && !int(a.mood, 0, 2))) return false;
   }
   if (d.real !== undefined) {
     const r = d.real;
-    if (!isObj(r) || Object.keys(r).some(k => !['walk', 'meal', 'train'].includes(k)) || Object.values(r).some(v => !minutes(v))) return false;
+    if (!isObj(r) || !only(r, ['walk', 'meal', 'train']) || Object.values(r).some(v => !minutes(v))) return false;
   }
   return d.moved === undefined || num(d.moved, 0, 86_400);
 }
 export function validRhythm(x: unknown): x is Rhythm {
-  if (!isObj(x) || x.v !== 1 || !num(x.since, 0, 8.64e15) || !isObj(x.days)) return false;
+  if (!isObj(x) || !only(x, ['v', 'since', 'days', 'follow', 'asks', 'motion', 'lastSaid']) || x.v !== 1 || !num(x.since, 0, 8.64e15) || !isObj(x.days)) return false;
   const keys = Object.keys(x.days);
   if (keys.length > WINDOW_DAYS || !keys.every(k => realDate(k) && validDay((x.days as Record<string, unknown>)[k]))) return false;
   for (const f of ['follow', 'asks', 'motion'] as const) if (x[f] !== undefined && typeof x[f] !== 'boolean') return false;
-  if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 20 && Object.values(x.lastSaid).every(v => typeof v === 'string' && v.length <= 40))) return false;
+  if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 20 && Object.keys(x.lastSaid).every(k => k.length <= 40) && Object.values(x.lastSaid).every(v => typeof v === 'string' && v.length <= 40))) return false;
   return true;
 }

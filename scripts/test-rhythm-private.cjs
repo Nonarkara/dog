@@ -48,7 +48,7 @@ const seed = () => {
     const today = mem.days['2026-11-04'];
     assert(Object.keys(mem.days).length >= 15, 'the seeded days were lost');
     assert(today.opens >= 1 && today.care.pet >= 1, `today not recorded: ${JSON.stringify(today)}`);
-    assert(today.sec.reduce((a, b) => a + b, 0) >= 15 && today.sec[12] >= 15, `no active slice at 12:00: ${JSON.stringify(today.sec)}`);
+    assert(today.sec.reduce((a, b) => a + b, 0) >= 10 && today.sec[12] >= 10 && today.sec[12] <= 15, `no active slice at 12:00: ${JSON.stringify(today.sec)}`);
     for (const r of seen) assert(!LEAK.test(r.url) && !LEAK.test(r.body), `memory leaked to ${r.url}`);
 
     // The backup file carries the memory.
@@ -59,6 +59,16 @@ const seed = () => {
     assert(data.rhythm && Object.keys(data.rhythm.days).length >= 15, 'the backup file has no rhythm');
     assert.deepEqual(data.rhythm.days['2026-11-04'].care, today.care);
     for (const r of seen) assert(!LEAK.test(r.url) && !LEAK.test(r.body), `memory leaked to ${r.url} after backup`);
+
+    // The backup is the owned dog's memory even from a page with no ?mode=own (the cloud-conflict screen).
+    {
+      const play = seed(); play.days = { '2026-01-01': Object.values(play.days)[0] };
+      await page.evaluate(v => { localStorage.setItem('tdc_rhythm_v1', JSON.stringify(v)); history.replaceState(null, '', '/'); }, play);
+      const dl = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Back up Mochi' }).click();
+      const other = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8'));
+      assert(other.rhythm && other.rhythm.days['2026-11-04'] && !other.rhythm.days['2026-01-01'], "a backup from a page without ?mode=own carried the Play memory");
+    }
 
     // A fresh browser restores it.
     let written = '';

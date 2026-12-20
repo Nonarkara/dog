@@ -1149,8 +1149,17 @@ console.log('\nRHYTHM');
     ['a non-finite bin',mk(x=>{x.days['2026-11-04'].sec[3]=null;})],['a first visit out of range',mk(x=>{x.days['2026-11-04'].first=100;})],
     ['last before first',mk(x=>{x.days['2026-11-04'].last=1;})],['an unknown care kind',mk(x=>{x.days['2026-11-04'].care={bark:1};})],
     ['an answer out of range',mk(x=>{x.days['2026-11-04'].ask={sleep:7};})],
+    ['inherited care keys (constructor, __proto__)',mk(x=>{x.days['2026-11-04'].care=JSON.parse('{"constructor":3,"__proto__":2}');})],
+    ['an unknown top-level field',mk(x=>{x.junk='x'.repeat(4e6);})],
+    ['an unknown day field',mk(x=>{x.days['2026-11-04'].huge=Array(500000).fill(0);})],
+    ['an hour bin over an hour',mk(x=>{x.days['2026-11-04'].sec[3]=3601;})],
     ['57 days',mk(x=>{for(let i=0;i<57;i++)x.days[ownerDay(new Date(2026,0,1+i,12).getTime())]=x.days['2026-11-04'];})],
   ];
+  // A clock-change night: 04:30 EDT on 8 Mar 2026 is still 8 Mar, minute 270 (pinned with TZ for this case only).
+  {const env=(globalThis as unknown as {process:{env:Record<string,string|undefined>}}).process.env,was=env.TZ;env.TZ='America/New_York';
+   const t=new Date(2026,2,8,4,30).getTime(),u=addOpen(emptyRhythm(t),t),late=new Date(2026,2,8,3,30).getTime();
+   ok('across a clock change the day and the minute agree',ownerDay(t)==='2026-03-08'&&u.days['2026-03-08']?.first===270&&ownerDay(late)==='2026-03-07'&&ownerDay(new Date(2026,2,9,3,59).getTime())==='2026-03-08');
+   if(was===undefined)delete env.TZ;else env.TZ=was;}
   for(const [name,x] of bad)ok('a memory with '+name+' is refused',!validRhythm(x));
   ok('care that grew is recorded once per tap',JSON.stringify(grownCare({feed:1},{feed:3,pet:1},false))===JSON.stringify(['feed','feed','pet']));
   ok('a missed call is the dog\'s, never recorded',grownCare({},{missed:2,feed:1},false).join()==='feed');

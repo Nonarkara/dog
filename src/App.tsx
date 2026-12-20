@@ -509,9 +509,11 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
     document.addEventListener('visibilitychange',reset);
     const SLICE = 15;
+    let lastRhythmAt = 0;
     const id = window.setInterval(() => {
       if (!lastActive || document.visibilityState !== 'visible' || Date.now() - lastActive > 30_000) return;
-      updateRhythm(r=>addActive(r,SLICE,Date.now()));
+      // The same capped figure the together counter uses: never more than the time since the touch or the last slice. Outside the reducer.
+      {const t=Date.now(),secs=Math.max(0,Math.min(SLICE,(t-Math.max(activeSince,lastRhythmAt))/1000));lastRhythmAt=t;if(secs)updateRhythm(r=>addActive(r,secs,t));}
       void commitPet(prev=>{
         if (!lastActive || document.visibilityState !== 'visible') return prev;
         const now=Date.now(),from=Math.max(activeSince,prev.lastTogetherAt??0);
