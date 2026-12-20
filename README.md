@@ -94,6 +94,21 @@ Also in the household are **Mali** (Expo’s sister, a shorter, broader female B
 
 ---
 
+## A new machine
+
+GitHub holds everything except what the steps below create. Run them once:
+
+```bash
+git clone https://github.com/Nonarkara/dog.git && cd dog
+npm install                          # Node 24 or later; also sets the git hooks
+npx playwright install chromium webkit
+printf 'DEV_AUTH=1\n' > .dev.vars    # test sign-in, local only; never committed
+npx wrangler login                   # needed only to deploy
+gh auth login                        # needed for npm run deploy and pull requests
+```
+
+Most browser tests open the installed Google Chrome, so install Chrome too. After a Playwright update, run `npx playwright install` again. Deploy from one machine at a time.
+
 ## Running Locally
 
 ```bash
