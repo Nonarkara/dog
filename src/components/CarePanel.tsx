@@ -21,6 +21,9 @@ import {PhotoBooth} from './PhotoBooth';
 import {Camera,ShoppingBag,Stethoscope} from 'lucide-react';
 import {VitalsModal} from './VitalsModal';
 import {THEME_CHOICES} from '../data/dogThemes';
+import {Noticed} from './Noticed';
+import {findings} from '../domain/rhythm';
+import {readRhythm} from '../utils/rhythmStore';
 
 interface CarePanelProps {
   dog: DogProfile;
@@ -142,6 +145,8 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
   const [roomOffer,setRoomOffer]=useState<HomeId|null>(null);
   // An offer belongs to one dog and one look at the details; it never carries over.
   React.useEffect(()=>{setRoomOffer(null);},[dog.id,detailsOpen]);
+  // The home screen offers the notebook only once the dog has something to say.
+  const hasNoticed=React.useMemo(()=>!detailView&&findings(readRhythm(),Date.now()).length>0,[detailView,detailsOpen,petState.together?.todaySec]);
   const isSick = petState.sick ?? false;
   const poops = (petState.poopCount ?? 0)+dailyLife(petState).peeCount;
   const disciplineVal = Math.round(petState.discipline ?? 60);
@@ -180,6 +185,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           <h2 className="label text-zinc-300">Care</h2>
           {!detailView&&playMode()==='own'&&<CloudSaveStatus/>}
           <Help label="How care works" text="Six bars: food, energy, clean, happiness, trust, excitement. A red bar needs you. The line under Now says the one thing to do next."/>
+          {hasNoticed&&<button type="button" className="btn-quiet care-noticed" onClick={()=>{setDetailsOpen(true);details.current?.showModal();}}>Noticed ›</button>}
           <span className="care-identity text-[11px] text-zinc-500">
             {dog.name} / {dog.breed}
           </span>
@@ -194,6 +200,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
       </header>
 
       <div className="panel-body care-body @container">
+        {detailView&&<Noticed name={dog.name}/>}
         {/* The meters follow the width the panel was given */}
         <div className="care-meter-grid">
           {meters.map((m) => {

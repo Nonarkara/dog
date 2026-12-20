@@ -37,6 +37,23 @@ const adopt = (name) => async (page) => {
   await page.waitForTimeout(2000);
 };
 
+// Plant a memory of the owner's last `n` days in the Play dog's rhythm key (src/domain/rhythm.ts), then reload.
+// Owner-days start at 04:00 local, so the keys are built the way the app builds them.
+const rhythm = (n) => async (page) => {
+  await page.evaluate((count) => {
+    const pad = (x) => String(x).padStart(2, '0'), now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getHours() < 4 ? 1 : 0), 12);
+    const days = {};
+    for (let i = 1; i <= count; i++) {
+      const t = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i, 12), sec = Array(24).fill(0);
+      sec[7] = 100; sec[8] = 40; sec[20] = 300 + i * 10; sec[21] = 700; if (i % 4 === 0) { sec[23] = 400; sec[0] = 200; }
+      days[`${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`] = { sec, first: 450 + (i * 13) % 40, last: i % 4 === 0 ? 1520 : 1290, opens: 2 };
+    }
+    localStorage.setItem('tdc_rhythm_v1', JSON.stringify({ v: 1, since: Date.now() - count * 864e5, days }));
+  }, n);
+  await page.reload();
+  await page.waitForTimeout(1500);
+};
+
 module.exports = [
   { id: 'entry', route: '/' },
   { id: 'entry-about', route: '/', steps: [click('Read about this project')], dialog: true },
@@ -55,6 +72,9 @@ module.exports = [
   { id: 'toys', route: '/?mode=play', steps: [click('Tricks and toys')] },
   { id: 'labels-on', route: '/?mode=play', steps: [click(/^Show control labels/)] },
   { id: 'history', route: '/?mode=play', steps: [click('History and care details')] },
+  { id: 'noticed', route: '/?mode=play', steps: [rhythm(13), click('History and care details')] },
+  { id: 'noticed-empty', route: '/?mode=play', steps: [click('History and care details')] },
+  { id: 'noticed-sample', route: '/?mode=play', steps: [click('History and care details'), click('See an example week')] },
   { id: 'bedtime', route: '/?mode=play', steps: [click(/^Bedtime and wake options/)] },
   { id: 'photo-no-camera', route: '/?mode=play', steps: [click(/^Take a photo with/, { wait: 1500 })], dialog: true },
   { id: 'quiet', route: '/?mode=play', steps: [click('Quiet companion view')] },

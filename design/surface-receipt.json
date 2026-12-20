@@ -316,6 +316,111 @@
       "height": 1,
       "gap": 0
     },
+    "noticed-empty@1024": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-empty@1440": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-empty@320": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-empty@390": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-empty@768": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 85
+    },
+    "noticed-sample@1024": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-sample@1440": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-sample@320": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-sample@390": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed-sample@768": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed@1024": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 24,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed@1440": {
+      "sizes": 7,
+      "dense": 1,
+      "prose": 34,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed@320": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed@390": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
+    "noticed@768": {
+      "sizes": 6,
+      "dense": 1,
+      "prose": 0,
+      "height": 1,
+      "gap": 0
+    },
     "own-choose+broken-art@1440": {
       "sizes": 3,
       "dense": 0,

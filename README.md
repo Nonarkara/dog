@@ -90,6 +90,7 @@ Also in the household are **Mali** (Expo’s sister, a shorter, broader female B
 - **One model, one number**: needs decay is owned by the domain (`decay()`), applied on load and on a timer. Happiness is *computed* from the other five numbers, never stored twice. The record mirrors the model; it does not keep a second opinion.
 - **Storage**: Separate atomic, versioned LocalStorage saves hold Play and Own records and progress. A brief IndexedDB mutex serializes writers across tabs; actions always read the latest saved dog. Older saves migrate once and remain available for recovery. Old running tabs cannot overwrite the new format and should be reloaded before play continues there. [Concurrency method and verification](design/concurrent-progress.md).
 - **Photogrammetry & 3D Pipeline**: The app runs **no** reconstruction. The Pipeline and Tools regions are an honest reference: the open-source workflow an operator runs on a machine, stage by stage. Built-in drag-and-drop `.glb` / `.gltf` model importer attaches a custom model to the record.
+- **What the dog learns**: a small memory of when you visit (hours, first and last visit, care counts), kept in this browser for 8 weeks and carried only in the backup file you download; plain medians over it become sentences in History & details › Noticed, each with its day count. See `design/life-patterns.md`.
 - **Deployment**: Cloudflare Workers with Static Assets binding deployed to custom domain `dog.nonarkara.org`.
 
 ---

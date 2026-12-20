@@ -149,3 +149,13 @@ Plan: `design/life-patterns-plan-2026-12-21.md`. Builder Sonnet 5.5; reviewer Op
 - Review round 2, REVISE: the stricter file check refused memories the app itself could write (two windows in one hour; the repeated hour when clocks go back), and the next write replaced 56 days with an empty memory. Reducers now clamp to the validator's bounds, and a stored value that cannot be read is never overwritten.
 - Review round 3, PASS: 200,000 random reducer calls around both clock changes in New York and Bangkok time, none refused by the validator.
 - Open: a memory that cannot be read stops recording without telling the owner; the next phase shows that state. Two windows on one mode count time once per window up to the hour's cap. Not checked: Safari, a real phone, a browser with storage blocked.
+
+### December 21 · what the dog noticed (life patterns, phase 2)
+
+Plan: `design/life-patterns-plan-2026-12-21.md` section 4; rules in `design/life-patterns.md`. Builder Sonnet 5.5.
+
+- `findings(memory, now)` turns the stored days into at most five plain sentences (arrival, last visit, late nights, weekend shift, part of the day, empty days, longest run), each with its `{n} of {of} days · since` and `early guess` under 7 days. None appears on fewer than 3 days. The selftest fails each rule one step below its threshold.
+- The week grid is the first section of History & details: 7 owner-days by 24 hours in four flat steps, hairlines at the usual arrival and last visit. It is hidden until a cell has something in it. Plan departure: cells run in owner-day order (04:00 first), so a 00:30 visit stays in the day it belongs to; the scale reads 04 · 10 · 16 · 22.
+- `See an example week` shows a fixed example under `SAMPLE OWNER · not your data` and never touches storage (test-noticed compares storage before, during and after). A memory that cannot be read is said so and never written over; `Forget everything` is the way out.
+- The home entry `Noticed ›` lives in the care header: the `care-together` line the plan named is hidden on the compact home screen. The stage rectangle moved 0 px at 320 and 390.
+

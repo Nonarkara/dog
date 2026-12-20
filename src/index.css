@@ -1559,3 +1559,32 @@ html {font-synthesis:none;}
 .stage-note-slot .first-play-read {margin-inline-end:auto;}
 .first-play-tip .first-play-dialog > p {max-width:62ch;}
 .first-play-dialog > button {min-height:44px;}
+
+/* WHAT THE DOG NOTICED: the week grid is a tide table in the dog's own palette ink; flat steps, no radius, no shadow. */
+.noticed {display:grid;gap:4px;padding:0 0 6px;border-bottom:1px solid var(--border-dim);min-width:0;}
+.noticed .label {margin:0;}
+.noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;}
+.noticed-grid {position:relative;display:grid;gap:1px;}
+.noticed-row,.noticed-scale {display:grid;grid-template-columns:3.2em repeat(24,minmax(0,1fr));align-items:stretch;}
+.noticed-row {height:12px;}
+.noticed-day {line-height:12px;color:var(--text-muted);}
+.noticed-row>i {display:block;background:var(--bg-main);}
+.noticed-row>i[data-g] {border-left:1px solid var(--border-dim);}
+.noticed-row>i[data-l="1"] {background:var(--accent-faint);}
+.noticed-row>i[data-l="2"] {background:var(--accent-border);}
+.noticed-row>i[data-l="3"] {background:var(--accent);}
+.noticed-scale {line-height:12px;color:var(--text-muted);}
+.noticed-marks {position:absolute;left:3.2em;right:0;top:0;bottom:13px;pointer-events:none;}
+.noticed-marks>span {position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--text-main);}
+.noticed-list {display:grid;gap:3px;list-style:none;}
+.noticed-list li {overflow-wrap:anywhere;line-height:1.3;}
+.noticed-list li>.data {display:inline-block;}
+.noticed-list li>.data>span {display:inline-block;}
+.noticed-note {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;overflow-wrap:anywhere;}
+.noticed-controls {display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.noticed-controls>button,.noticed-note>button,.noticed-confirm>button {min-height:32px;padding:1px 4px;text-decoration:underline;}
+.noticed-remembers {display:grid;gap:2px;max-width:62ch;}
+.noticed-remembers>p,.noticed-confirm,.noticed [role="status"] {line-height:1.4;overflow-wrap:anywhere;}
+.noticed [lang="th"] {line-height:1.6;letter-spacing:normal;}
+.noticed-confirm {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;}
+.care-noticed {min-height:28px;padding:1px 4px;font-size:12px;text-decoration:underline;white-space:nowrap;}
