@@ -24,6 +24,11 @@ export function writeRhythm(r:Rhythm):void{try{gameStorage.setItem(OWNED_RHYTHM_
 // ponytail: two visible windows on the same mode both count their time; one person at one screen is the case that matters
 // ponytail: restoring a file with no memory keeps the memory already in this browser
 export function updateRhythm(fn:(r:Rhythm)=>Rhythm):void{
- try{gameStorage.setItem(key(),JSON.stringify(fn(readRhythm())));}catch{/* never let the memory break a care action */}
+ try{
+  // Something is stored but cannot be read (corruption, or a newer format from a newer tab): leave it alone rather than save an empty memory over it.
+  const raw=gameStorage.getItem(key());
+  if(raw){let ok=false;try{ok=validRhythm(JSON.parse(raw));}catch{/* unparseable */}if(!ok)return;}
+  gameStorage.setItem(key(),JSON.stringify(fn(readRhythm())));
+ }catch{/* never let the memory break a care action */}
 }
 export function forgetRhythm():void{try{gameStorage.removeItem(key());}catch{/* nothing to forget */}}

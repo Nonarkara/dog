@@ -118,6 +118,21 @@ const seed = () => {
       await rx.close();
     }
 
+    // A stored memory that cannot be read (a newer format) is never written over.
+    {
+      const np = await browser.newPage(preview);
+      await np.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, '{"v":2,"days":{}}'); }, 'tdc_rhythm_v1');
+      await np.clock.install({ time: new Date(2026, 10, 4, 12) });
+      await np.goto(new URL('/?mode=play', base).href);
+      const pp = np.getByLabel('Care controls').getByRole('button', { name: /^Pet / });
+      await pp.waitFor();
+      await pp.click();
+      await np.clock.runFor(16_000);
+      await np.waitForTimeout(500);
+      assert.equal(await np.evaluate(() => localStorage.getItem('tdc_rhythm_v1')), '{"v":2,"days":{}}', 'an unreadable memory was overwritten');
+      await np.close();
+    }
+
     // A tab opened in the background is not a visit until it is shown.
     {
       const hp = await browser.newPage(preview);

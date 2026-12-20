@@ -1128,7 +1128,7 @@ console.log('\nRHYTHM');
   let r=emptyRhythm(at(4,12));
   r=addActive(r,15,at(4,7,5));r=addActive(r,15,at(4,7,50));r=addActive(r,15,at(4,21,30));r=addActive(r,0,at(4,9));r=addActive(r,NaN,at(4,9));
   const day=r.days['2026-11-04'];
-  ok('hour bins sum to the seconds added',day.sec.reduce((a,b)=>a+b,0)===45&&day.sec[7]===30&&day.sec[21]===15);
+  ok('hour bins sum to the seconds added, up to the hour\'s cap',day.sec.reduce((a,b)=>a+b,0)===45&&day.sec[7]===30&&day.sec[21]===15&&addActive(emptyRhythm(at(4,7)),99_999,at(4,7)).days['2026-11-04'].sec[7]===3600);
   ok('first and last visit follow the clock',day.first===7*60+5&&day.last===21*60+30);
   ok('zero and non-finite seconds change nothing',addActive(r,0,at(4,9))===r&&addActive(r,NaN,at(4,9))===r&&addActive(r,-5,at(4,9))===r);
   ok('03:59 still belongs to the day before',ownerDay(at(5,3,59))==='2026-11-04'&&ownerDay(at(5,4,0))==='2026-11-05');
@@ -1160,6 +1160,17 @@ console.log('\nRHYTHM');
    const t=new Date(2026,2,8,4,30).getTime(),u=addOpen(emptyRhythm(t),t),late=new Date(2026,2,8,3,30).getTime();
    ok('across a clock change the day and the minute agree',ownerDay(t)==='2026-03-08'&&u.days['2026-03-08']?.first===270&&ownerDay(late)==='2026-03-07'&&ownerDay(new Date(2026,2,9,3,59).getTime())==='2026-03-08');
    if(was===undefined)delete env.TZ;else env.TZ=was;}
+  // CLOSURE: whatever the reducers produce passes validRhythm, however hard they are driven.
+  {let s=12345;const rnd=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+   const kinds=['feed','play','pet','walk','train','cups','answered','missed'] as const;
+   let q=emptyRhythm(at(1,12)),allValid=true,steps=0;
+   for(let i=0;i<4000;i++){
+     const day=Math.floor(rnd()*70),hr=rnd()<.3?3+Math.floor(rnd()*2):Math.floor(rnd()*24),t=new Date(2026,8,1+day,hr,Math.floor(rnd()*60)).getTime(),c=Math.floor(rnd()*8);
+     q=c===0?addActive(q,rnd()<.2?5000:15,t):c===1?addOpen(q,t):c===2?addCare(q,kinds[Math.floor(rnd()*8)],t):c===3?answerAsk(q,(['sleep','out','mood'] as const)[Math.floor(rnd()*3)],Math.floor(rnd()*4),t):c===4?logReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],t):c===5?addMoved(q,rnd()<.2?99_999:30,t):c===6?addActive(q,15,t):addActive(q,15,t);
+     steps++;if(!validRhythm(q)){allValid=false;break;}
+   }
+   let hot=emptyRhythm(at(4,12));for(let i=0;i<500;i++)hot=addActive(addOpen(addMoved(hot,9999,at(4,7,i%60)),at(4,7)),15,at(4,7));
+   ok('4000 random reducer calls over 70 days always leave a valid memory',allValid&&steps===4000&&validRhythm(hot));}
   for(const [name,x] of bad)ok('a memory with '+name+' is refused',!validRhythm(x));
   ok('care that grew is recorded once per tap',JSON.stringify(grownCare({feed:1},{feed:3,pet:1},false))===JSON.stringify(['feed','feed','pet']));
   ok('a missed call is the dog\'s, never recorded',grownCare({},{missed:2,feed:1},false).join()==='feed');

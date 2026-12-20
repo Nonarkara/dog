@@ -44,17 +44,20 @@ function touch(r: Rhythm, now: number, fn: (d: RhythmDay) => void): Rhythm {
   return { ...r, days: prune({ ...r.days, [key]: d }) };
 }
 
+// CLOSURE RULE: every reducer clamps to the bounds validRhythm enforces, so nothing a reducer produces can fail validation
+// (a memory that fails validation is unreadable and is never written over). Two windows, or a repeated hour on a clocks-back night, hit the caps.
+const BIN_CAP = 3600, COUNT_CAP = 100_000, MOVED_CAP = 86_400;
 export const addActive = (r: Rhythm, seconds: number, now: number): Rhythm =>
-  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.sec[new Date(now).getHours()] += seconds; });
-export const addOpen = (r: Rhythm, now: number): Rhythm => touch(r, now, d => { d.opens += 1; });
+  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { const h = new Date(now).getHours(); d.sec[h] = Math.min(BIN_CAP, d.sec[h] + seconds); });
+export const addOpen = (r: Rhythm, now: number): Rhythm => touch(r, now, d => { d.opens = Math.min(COUNT_CAP, d.opens + 1); });
 export const addCare = (r: Rhythm, kind: CareKind, now: number): Rhythm =>
-  touch(r, now, d => { d.care = { ...d.care, [kind]: (d.care?.[kind] ?? 0) + 1 }; });
+  touch(r, now, d => { d.care = { ...d.care, [kind]: Math.min(COUNT_CAP, (d.care?.[kind] ?? 0) + 1) }; });
 export const answerAsk = (r: Rhythm, q: 'sleep' | 'out' | 'mood', value: number, now: number): Rhythm =>
-  touch(r, now, d => { d.ask = { ...d.ask, [q]: value } as RhythmDay['ask']; });
+  !int(value, 0, q === 'out' ? 1 : 2) ? r : touch(r, now, d => { d.ask = { ...d.ask, [q]: value } as RhythmDay['ask']; });
 export const logReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', now: number): Rhythm =>
   touch(r, now, d => { d.real = { ...d.real, [kind]: [...(d.real?.[kind] ?? []), minuteOf(now)].slice(-6) }; });
 export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
-  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = (d.moved ?? 0) + seconds; });
+  !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = Math.min(MOVED_CAP, (d.moved ?? 0) + seconds); });
 
 /** Care the owner just did: what grew in the care log. 'missed' is the dog's, and nothing counts from a hidden page, so neither is a moment the owner was there. */
 export function grownCare(before: Partial<Record<CareKind, number>> | undefined, after: Partial<Record<CareKind, number>> | undefined, hidden: boolean): CareKind[] {
