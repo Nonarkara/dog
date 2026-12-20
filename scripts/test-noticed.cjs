@@ -46,6 +46,16 @@ const seed = () => {
     await ctx.close();
   }
 
+  // OLD DAYS ONLY: three days from months ago are not "day 3 of 3".
+  {
+    const old = seed(); old.days = Object.fromEntries(Object.entries(old.days).slice(0, 3).map(([k, v], i) => [`2026-08-0${i + 1}`, v]));
+    const { ctx, page } = await open(390, old);
+    const n = await details(page);
+    await n.getByText('Learning your days. First guess after 3 days: day 1 of 3.').waitFor();
+    assert.equal(await n.getByText(/day 3 of 3/).count(), 0);
+    await ctx.close();
+  }
+
   // STEADY: the week grid first, then five sentences, each with its count.
   {
     const { ctx, page } = await open(390, seed());
@@ -61,11 +71,23 @@ const seed = () => {
     assert.equal(text.length, 5, `five sentences: ${text}`);
     assert.match(text[0], /^You usually arrive around 07:30\. 14 of 14 days · since 22 Oct$/);
     assert.match(text[1], /^Your last visit is usually around 21:30\. 13 of 13 days · since 22 Oct$/);
-    assert.match(text[2], /^2 nights this week you were here after 01:00\. 7 of 7 days · since 28 Oct$/);
+    assert.match(text[2], /^2 nights this week you were here after 01:00\. 7 days recorded of the last 7 · since 28 Oct$/);
     assert.match(text[3], /^Weekends start 90 min later than weekdays\. 14 of 14 days · since 22 Oct$/);
     assert.match(text[4], /^Most of our time is in the evening\. 13 of 13 days · since 22 Oct$/);
-    assert(text.every((t) => /\d+ of \d+ days · since \d+ [A-Z][a-z]{2}/.test(t) && !/early guess/.test(t)), 'steady findings are not marked early');
-    assert.equal(await n.locator('[data-mark]').count(), 2, 'the wake and bed hairlines');
+    assert(text.every((t) => /(\d+ of \d+ days|\d+ days recorded of the last \d+) · since \d+ [A-Z][a-z]{2}/.test(t) && !/early guess/.test(t)), 'steady findings are not marked early');
+    assert.equal(await n.locator('[data-mark],.noticed-marks').count(), 0, 'unlabelled hairlines are back');
+    // Seven days read as seven rows: the ground shows between them, and the label column fits its text.
+    const rb = await rows.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }));
+    for (let i = 1; i < 7; i++) assert(rb[i][0] - rb[i - 1][1] >= 2.5, `rows ${i - 1} and ${i} touch (${rb[i][0] - rb[i - 1][1]}px)`);
+    assert(rb[6][1] - rb[0][0] <= 92, 'the grid grew taller than 7 rows of 12px');
+    assert((await n.locator('.noticed-day').first().boundingBox()).width <= 30, 'the day label is wider than its text');
+    // Four hour labels while they fit; only 04 and 16 when the grid is narrow.
+    const labels4 = () => n.locator('.noticed-scale>span').evaluateAll((els) => els.map((e) => [getComputedStyle(e).visibility, e.getBoundingClientRect().left, e.getBoundingClientRect().right]));
+    const wide = await labels4(); assert(wide.every((l) => l[0] === 'visible'), 'a label is hidden on a wide grid');
+    await page.addStyleTag({ content: '.care-details-dialog{width:230px!important}' });
+    const narrow = await labels4();
+    assert.deepEqual(narrow.map((l) => l[0]), ['visible', 'hidden', 'visible', 'hidden'], `narrow grid labels: ${JSON.stringify(narrow)}`);
+    assert(narrow[0][2] <= narrow[2][1], 'the two labels left on a narrow grid overlap');
     // The grid is the first thing in the notebook and sits above every sentence.
     const [g, l] = await Promise.all([n.locator('.noticed-grid').boundingBox(), n.locator('.noticed-list').boundingBox()]);
     assert(g.y < l.y && g.height < 140, `grid ${g.height}px high, above the sentences`);
@@ -107,6 +129,21 @@ const seed = () => {
     await ctx.close();
   }
 
+  // SAMPLE LABEL STAYS: scrolled until the last sentence is in view, the label is still inside the dialog's visible box.
+  for (const [w, h] of [[320, 568], [390, 844]]) {
+    const { ctx, page } = await open(w, undefined, h);
+    const n = await details(page);
+    await n.getByRole('button', { name: 'See an example week' }).click();
+    const label = n.getByRole('status').filter({ hasText: 'SAMPLE OWNER' });
+    await n.locator('.noticed-list li').first().evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(150);
+    const [lb, db, ib] = await Promise.all([label.boundingBox(), page.locator('dialog[open][aria-label$="care details"]').boundingBox(), n.locator('.noticed-list li').first().boundingBox()]);
+    assert(ib.y + ib.height <= db.y + db.height + 1 && ib.y >= db.y, `${w}: the first sample sentence is not in view`);
+    assert(lb.y >= db.y - 0.5 && lb.y + lb.height <= db.y + db.height + 0.5, `${w}: the sample label scrolled out of view (${lb.y} vs dialog ${db.y})`);
+    assert.equal(await label.evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'), true, 'the label is see-through');
+    await ctx.close();
+  }
+
   // UNREADABLE: say so, never write over it, and offer the way out.
   {
     const junk = '{"v":2,"future":true}';
@@ -118,11 +155,13 @@ const seed = () => {
     assert.equal(await n.locator('.noticed-grid').count(), 0);
     await n.getByRole('button', { name: 'Forget everything' }).click();
     await n.getByRole('button', { name: 'Keep it' }).click();
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Forget everything', null, { timeout: 3000 }).catch(() => assert.fail('after Keep it, focus did not return to Forget everything'));
     assert.equal(await stored(page), `${KEY}=${junk}`, 'Keep it removed the memory');
     await n.getByRole('button', { name: 'Forget everything' }).click();
     await n.getByRole('button', { name: 'Yes, forget' }).click();
     await page.waitForFunction((k) => localStorage.getItem(k) === null, KEY);
     await n.getByRole('status').filter({ hasText: 'Forgotten.' }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'status' && /^Forgotten\./.test(document.activeElement.textContent), null, { timeout: 3000 }).catch(() => assert.fail('focus did not move to the line that says it is forgotten'));
     await ctx.close();
   }
 
@@ -141,6 +180,7 @@ const seed = () => {
     assert((await stored(page)).startsWith(`${KEY}=`), 'เก็บไว้ removed the memory');
     await n.getByRole('button', { name: 'ลืมทุกอย่าง' }).click();
     await n.getByRole('button', { name: 'ลืมเลย' }).click();
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'status', null, { timeout: 3000 }).catch(() => assert.fail('focus did not move to the Thai forgotten line'));
     await page.waitForFunction((k) => localStorage.getItem(k) === null, KEY);
     assert.equal(await stored(page), '', 'a tdc_rhythm key is left after Forget');
     await ctx.close();
@@ -169,6 +209,7 @@ const seed = () => {
     assert.equal(await keep.evaluate((e) => e === document.activeElement), true, 'the question does not start on the safe answer');
     await page.keyboard.press('Enter');
     assert((await stored(page)).startsWith(`${KEY}=`), 'the keyboard answer Keep it removed the memory');
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Forget everything', null, { timeout: 3000 }).catch(() => assert.fail('the keyboard lost its place after Keep it'));
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.care-details-dialog[open]'));
     assert.equal(await opener.evaluate((e) => e === document.activeElement), true, 'focus did not return to the opener');
@@ -184,6 +225,10 @@ const seed = () => {
     await entry.waitFor();
     const [a, b] = [await box(none.page), await box(some.page)];
     for (const k of ['x', 'y', 'width', 'height']) assert(Math.abs(a[k] - b[k]) <= 1, `${width}: the stage moved ${k} ${a[k]} -> ${b[k]}`);
+    // The control is 32px tall to a finger while the row and the stage stay put: hit-test 1px outside its drawn 28px, top and bottom.
+    const eb = await entry.boundingBox();
+    for (const y of [eb.y - 1, eb.y + eb.height + 1]) assert.equal(await some.page.evaluate(([x, yy]) => document.elementFromPoint(x, yy)?.textContent, [eb.x + eb.width / 2, y]), 'Noticed ›', `${width}: no hit area at y=${y}`);
+    assert(Math.abs(eb.height - 28) <= 1, `${width}: the control changed height (${eb.height})`);
     await entry.click();
     await some.page.getByRole('heading', { name: 'Noticed' }).waitFor();
     assert.equal(await some.page.locator('dialog[open]').count() >= 1, true);

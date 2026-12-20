@@ -828,7 +828,7 @@ html {font-synthesis:none;}
 .care-details-toggle {display:none;}
 .care-details-dialog {margin:auto;width:min(94vw,640px);max-height:90dvh;padding:8px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-strong);}
 .care-details-dialog::backdrop {background:rgba(40,38,30,.25);}
-.care-details-dialog .care-detail-view {height:auto;border:0;}
+.care-details-dialog .care-detail-view {height:auto;border:0;overflow:clip;} /* clip, not hidden: hidden would make the panel the scroller and the sample label could not stay in view */
 .care-detail-view .care-identity {overflow-wrap:anywhere;}
 .care-details-dialog .care-body {flex:none;overflow:visible;}
 .care-detail-view .care-meter-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -1563,19 +1563,18 @@ html {font-synthesis:none;}
 /* WHAT THE DOG NOTICED: the week grid is a tide table in the dog's own palette ink; flat steps, no radius, no shadow. */
 .noticed {display:grid;gap:4px;padding:0 0 6px;border-bottom:1px solid var(--border-dim);min-width:0;}
 .noticed .label {margin:0;}
-.noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;}
-.noticed-grid {position:relative;display:grid;gap:1px;}
-.noticed-row,.noticed-scale {display:grid;grid-template-columns:3.2em repeat(24,minmax(0,1fr));align-items:stretch;}
-.noticed-row {height:12px;}
-.noticed-day {line-height:12px;color:var(--text-muted);}
-.noticed-row>i {display:block;background:var(--bg-main);}
+.noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;position:sticky;top:0;z-index:10;} /* stays in view for as long as any sample content is */
+.noticed-grid {container-type:inline-size;display:grid;gap:3px;}
+.noticed-row,.noticed-scale {display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));align-items:stretch;font-size:11px;}
+.noticed-row {height:10px;grid-template-rows:10px;} /* the ground shows between days, so seven days read as seven rows */
+.noticed-day {display:block;height:10px;min-height:0;line-height:10px;color:var(--text-muted);white-space:nowrap;}
+.noticed-row>i {display:block;min-height:0;background:var(--bg-main);}
 .noticed-row>i[data-g] {border-left:1px solid var(--border-dim);}
 .noticed-row>i[data-l="1"] {background:var(--accent-faint);}
 .noticed-row>i[data-l="2"] {background:var(--accent-border);}
 .noticed-row>i[data-l="3"] {background:var(--accent);}
 .noticed-scale {line-height:12px;color:var(--text-muted);}
-.noticed-marks {position:absolute;left:3.2em;right:0;top:0;bottom:13px;pointer-events:none;}
-.noticed-marks>span {position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--text-main);}
+@container (max-width:259px){.noticed-scale>span:nth-child(even) {visibility:hidden;}} /* four labels do not fit a narrow grid: keep 04 and 16 */
 .noticed-list {display:grid;gap:3px;list-style:none;}
 .noticed-list li {overflow-wrap:anywhere;line-height:1.3;}
 .noticed-list li>.data {display:inline-block;}
@@ -1587,4 +1586,5 @@ html {font-synthesis:none;}
 .noticed-remembers>p,.noticed-confirm,.noticed [role="status"] {line-height:1.4;overflow-wrap:anywhere;}
 .noticed [lang="th"] {line-height:1.6;letter-spacing:normal;}
 .noticed-confirm {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;}
-.care-noticed {min-height:28px;padding:1px 4px;font-size:12px;text-decoration:underline;white-space:nowrap;}
+.care-noticed {position:relative;min-height:28px;padding:1px 4px;font-size:12px;text-decoration:underline;white-space:nowrap;}
+.care-noticed::after {content:'';position:absolute;left:-1px;right:-1px;top:-3px;bottom:-3px;} /* a 32px hit area; the row and the stage stay where they were */
