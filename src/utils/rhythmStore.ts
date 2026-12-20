@@ -32,3 +32,15 @@ export function updateRhythm(fn:(r:Rhythm)=>Rhythm):void{
  }catch{/* never let the memory break a care action */}
 }
 export function forgetRhythm():void{try{gameStorage.removeItem(key());}catch{/* nothing to forget */}}
+/** What the notebook can say about the memory: nothing stored yet, a readable memory, one that is stored but cannot be read (it is never written over), or no storage at all. */
+export type MemoryState='empty'|'ok'|'unreadable'|'unavailable';
+export function memoryState():MemoryState{
+ let raw:string|null;
+ try{raw=gameStorage.getItem(key());}catch{return'unavailable';}
+ if(!raw){
+  // Nothing stored is only "empty" if this browser would keep something; a probe key says so and is removed at once.
+  try{gameStorage.setItem('tdc_rhythm_probe','1');gameStorage.removeItem('tdc_rhythm_probe');}catch{return'unavailable';}
+  return'empty';
+ }
+ try{return validRhythm(JSON.parse(raw))?'ok':'unreadable';}catch{return'unreadable';}
+}

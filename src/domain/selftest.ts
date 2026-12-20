@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,type Rhythm} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,learnedHours,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1175,6 +1175,61 @@ console.log('\nRHYTHM');
   ok('care that grew is recorded once per tap',JSON.stringify(grownCare({feed:1},{feed:3,pet:1},false))===JSON.stringify(['feed','feed','pet']));
   ok('a missed call is the dog\'s, never recorded',grownCare({},{missed:2,feed:1},false).join()==='feed');
   ok('nothing is recorded from a hidden page',grownCare({},{feed:1,pet:1},true).length===0);
+
+  // WHAT THE DOG NOTICED: every rule is absent just below its threshold, present at it, and always carries its counts.
+  {
+    const nov=(d:number)=>`2026-11-${String(d).padStart(2,'0')}`,NOW=new Date(2026,10,20,12).getTime(); // Fri 20 Nov
+    const day=(first:number,last:number,sec:Record<number,number>={}):RhythmDay=>{const a=Array<number>(24).fill(0);for(const[h,v]of Object.entries(sec))a[+h]=v;return{sec:a,first,last,opens:1};};
+    const mem=(d:Record<string,RhythmDay>):Rhythm=>({v:1,since:0,days:d});
+    const ids=(f:Finding[])=>f.map(x=>x.id).join();
+    const range=(a:number,b:number,mk:(d:number)=>RhythmDay)=>Object.fromEntries(Array.from({length:b-a+1},(_,i)=>[nov(a+i),mk(a+i)]));
+    const flat=(d:number)=>day(480,1200,{9:60});                       // a plain weekday: 08:00 to 20:00
+    ok('an empty memory says nothing',findings(emptyRhythm(NOW),NOW).length===0);
+    ok('two days say nothing',findings(mem(range(19,20,flat)),NOW).length===0);
+    {const f=findings(mem(range(18,20,flat)),NOW);
+     ok('three days give an arrival guess, early, with its counts',f.length>=1&&f[0].id==='first'&&f[0].text==='You usually arrive around 08:00.'&&f[0].n===3&&f[0].of===3&&f[0].since==='2026-11-18'&&f[0].early);
+     ok('the last visit waits for three finished days (today is unfinished)',!f.some(x=>x.id==='last')&&findings(mem(range(17,20,flat)),NOW).some(x=>x.id==='last'&&x.text==='Your last visit is usually around 20:00.'&&x.n===3));}
+    // late: two nights after 01:00 in the last 7 finished days; one is not enough.
+    const withLate=(k:number)=>mem(range(10,19,d=>day(480,d>19-k?1530:1200)));
+    ok('one late night is not a finding, two are',!findings(withLate(1),NOW).some(x=>x.id==='late')&&findings(withLate(2),NOW).find(x=>x.id==='late')?.text==='2 nights this week you were here after 01:00.');
+    // weekend (Sat 7, 14; Sun 8, 15) against weekdays: 45 minutes is the line.
+    const wkend=(gap:number)=>mem(range(9,20,d=>{const w=new Date(2026,10,d).getDay();return day(w===0||w===6?480+gap:480,1200,{9:60});}));
+    ok('44 minutes later is not a weekend finding, 45 is',!findings(wkend(44),NOW).some(x=>x.id==='weekend')&&findings(wkend(45),NOW).find(x=>x.id==='weekend')?.text==='Weekends start 45 min later than weekdays.'&&findings(wkend(-60),NOW).find(x=>x.id==='weekend')?.text==='Weekends start 60 min earlier than weekdays.');
+    {const shape=(ds:number[])=>mem(Object.fromEntries(ds.map(d=>[nov(d),day(d===14||d===15?600:480,1200,{9:60})])));
+     ok('a weekend finding needs 2 weekend days and 3 weekdays',!findings(shape([12,13,16,14]),NOW).some(x=>x.id==='weekend')&&!findings(shape([12,13,14,15]),NOW).some(x=>x.id==='weekend')&&findings(shape([12,13,16,14,15]),NOW).some(x=>x.id==='weekend'));}
+    ok('the arrival is a median, not a mean',findings(mem({...range(17,19,()=>day(480,1200,{9:60})),[nov(20)]:day(1000,1200,{9:60})}),NOW)[0]?.text==='You usually arrive around 08:00.');
+    // part of the day: 40% is the line.
+    const parts=(m:number)=>mem(range(15,19,()=>day(480,1200,{8:m,13:(100-m)/2,19:(100-m)/2})));
+    ok('39% is not a part of the day, 40% is',!findings(parts(39),NOW).some(x=>x.id==='part')&&findings(parts(40),NOW).find(x=>x.id==='part')?.text==='Most of our time is in the morning.');
+    ok('evening and night are named for their hours',findings(mem(range(15,19,()=>day(480,1200,{21:100}))),NOW).find(x=>x.id==='part')?.text==='Most of our time is in the evening.'&&findings(mem(range(15,19,()=>day(480,1200,{23:50,2:50}))),NOW).find(x=>x.id==='part')?.text==='Most of our time is in the night.');
+    // gaps and runs.
+    const gaps=(k:number)=>{const d=range(1,19,flat);for(let i=0;i<k;i++)delete d[nov(12+i*3)];return mem(d);};
+    ok('one empty day is not a finding, two are',!findings(gaps(1),NOW).some(x=>x.id==='gaps')&&findings(gaps(2),NOW).find(x=>x.id==='gaps')?.text==='2 days without a visit in the last 14.');
+    ok('a run of 3 is not a finding, a run of 4 is',!findings(mem(range(18,20,flat)),NOW).some(x=>x.id==='run')&&findings(mem(range(17,20,flat)),NOW).find(x=>x.id==='run')?.text==='Longest run: 4 days in a row.');
+    ok('days older than 14 are not looked at',!findings(mem({...range(1,3,flat),...range(19,20,flat)}),NOW).some(x=>x.id==='first'));
+    ok('days before the first day on record are not gaps',!findings(mem(range(18,19,flat)),NOW).some(x=>x.id==='gaps'));
+    // The conservation law: every finding has counts, never fewer than 3 days, never more than it looked at.
+    const big=mem({...range(1,19,d=>day(450+d%7*5,d%4===0?1530:1250,{7:200,8:100,20:300+d,21:400,23:d%4===0?500:0,0:d%4===0?300:0})),...range(20,20,flat)});
+    for(const[name,r,at]of[['a busy memory',big,NOW],['the sample',SAMPLE_RHYTHM,SAMPLE_NOW]]as const){
+      const f=findings(r,at);
+      ok(`${name}: every finding carries n, of and since, n is at least 3 and within of`,f.length>0&&f.every(x=>Number.isInteger(x.n)&&x.n>=3&&x.n<=x.of&&x.of<=15&&/^\d{4}-\d\d-\d\d$/.test(x.since)&&x.early===(x.n<7)&&x.text.length>0));
+      ok(`${name}: at most five are shown`,f.length<=5);
+    }
+    ok('a finding with n of 2 or fewer never appears, whatever the memory',(()=>{for(let n=0;n<=5;n++){const f=findings(mem(range(21-n,20,flat)),NOW);if(f.some(x=>x.n<3))return false;}return true;})());
+    // The sample: fixed, valid, identical on every run, and findings never change the memory they read.
+    ok('the sample is a valid memory of 14 days with 12 visited',validRhythm(SAMPLE_RHYTHM)&&Object.keys(SAMPLE_RHYTHM.days).length===12);
+    ok('the sample gives the same findings on every run',(()=>{const a=JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW));for(let i=0;i<5;i++)if(JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW))!==a)return false;return true;})());
+    {const f=findings(SAMPLE_RHYTHM,SAMPLE_NOW),h=learnedHours(SAMPLE_RHYTHM,SAMPLE_NOW);
+     ok('the sample says what it was built to say',JSON.stringify(f.map(x=>x.id))==='["first","last","late","weekend","part"]'&&f[0].text===`You usually arrive around ${clockText(h.wake!)}.`&&f[1].text===`Your last visit is usually around ${clockText(h.bed!)}.`&&f[2].text==='2 nights this week you were here after 01:00.'&&/^Weekends start \d+ min later than weekdays\.$/.test(f[3].text)&&f[4].text==='Most of our time is in the evening.');}
+    {const before=JSON.stringify(big);findings(big,NOW);weekGrid(big,NOW);learnedHours(big,NOW);ok('reading the memory never changes it',JSON.stringify(big)===before);}
+    // The grid: 7 owner-days, newest last, 24 cells, flat steps, and the words say what the colours say.
+    {const g=weekGrid(mem({[nov(19)]:day(420,1380,{7:30,8:120,21:400,22:60}),[nov(20)]:day(480,480,{9:20})}),NOW);
+     ok('the week grid has 7 rows, newest last, 24 cells each',g.length===7&&g[6].key===nov(20)&&g[0].key===nov(14)&&g.every(r=>r.levels.length===24));
+     ok('cells step flat: none, under a minute, under five, five or more',g[5].levels[7-4]===1&&g[5].levels[8-4]===2&&g[5].levels[21-4]===3&&g[5].levels[10-4]===0);
+     ok('each row says its hours in words',g[5].said==='Thursday: active 07:00 to 09:00 and 21:00 to 23:00'&&g[6].said==='Friday: active 09:00 to 10:00'&&g[0].said==='Saturday: no activity');}
+    ok('a late night stays inside its own day: 00:30 is the end of the row',(()=>{const g=weekGrid(mem({[nov(20)]:day(1470,1470,{0:120})}),NOW);return g[6].levels[20]===2&&g[6].levels.filter(Boolean).length===1&&/00:00 to 01:00/.test(g[6].said);})());
+    ok('dates read as day and month, by hand',monthDay('2026-12-03')==='3 Dec'&&monthDay('2026-11-20')==='20 Nov'&&recentDays(NOW,3).join()===`${nov(18)},${nov(19)},${nov(20)}`);
+  }
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);

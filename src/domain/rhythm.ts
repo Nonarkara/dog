@@ -105,3 +105,95 @@ export function validRhythm(x: unknown): x is Rhythm {
   if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 20 && Object.keys(x.lastSaid).every(k => k.length <= 40) && Object.values(x.lastSaid).every(v => typeof v === 'string' && v.length <= 40))) return false;
   return true;
 }
+
+// WHAT THE DOG NOTICED: plain rules over the stored days. Medians, never means; no sentence rests on fewer than 3 days.
+export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' | 'run';
+/** `n` days the sentence is computed from, `of` days looked at, `since` the first of them (YYYY-MM-DD), `early` when n < 7. */
+export interface Finding { id: FindingId; text: string; n: number; of: number; since: string; early: boolean }
+export const MIN_DAYS = 3, EARLY_BELOW = 7, MAX_SHOWN = 5;
+
+const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return { y, m, d }; };
+/** The `count` owner-days ending on the owner-day of `now`, oldest first. Local wall-clock arithmetic, so a clock change never skips or repeats a day. */
+export function recentDays(now: number, count: number): string[] {
+  const { y, m, d } = parseKey(ownerDay(now));
+  return Array.from({ length: count }, (_, i) => { const t = new Date(y, m - 1, d - (count - 1 - i), 12); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; });
+}
+const median = (a: number[]): number => { const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2); };
+/** 07:05 from minutes after midnight; past 24:00 it wraps (1470 is 00:30). */
+export const clockText = (m: number): string => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+export const monthDay = (k: string): string => { const { m, d } = parseKey(k); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]}`; };
+const isWeekend = (k: string) => { const { y, m, d } = parseKey(k), w = new Date(y, m - 1, d, 12).getDay(); return w === 0 || w === 6; };
+const PARTS = [['morning', 4, 12], ['afternoon', 12, 17], ['evening', 17, 22], ['night', 22, 28]] as const;
+const partOf = (h: number) => PARTS.find(([, a, b]) => (h < 4 ? h + 24 : h) >= a && (h < 4 ? h + 24 : h) < b)![0];
+
+/** The days a pass looks at. `incl`: the last 14 owner-days up to today. `done`: the 14 before today (today is unfinished). Neither reaches back past the first day on record. */
+function look(r: Rhythm, now: number) {
+  const have = Object.keys(r.days).sort();
+  if (!have.length) return null;
+  const today = ownerDay(now), from = (k: string) => k >= have[0];
+  return { today, incl: recentDays(now, 14).filter(from), done: recentDays(now, 15).filter(k => k !== today && from(k)), r };
+}
+/** Median arrival and last visit, in minutes, each from at least 3 days; null below that. */
+export function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: number | null } {
+  const w = look(r, now); if (!w) return { wake: null, bed: null };
+  const f = w.incl.filter(k => r.days[k]).map(k => r.days[k].first), l = w.done.filter(k => r.days[k]).map(k => r.days[k].last);
+  return { wake: f.length >= MIN_DAYS ? median(f) : null, bed: l.length >= MIN_DAYS ? median(l) : null };
+}
+export function findings(r: Rhythm, now: number): Finding[] {
+  const w = look(r, now); if (!w) return [];
+  const { incl, done } = w, has = (k: string) => r.days[k] !== undefined, out: Finding[] = [];
+  const add = (id: FindingId, text: string, n: number, win: string[]) => { if (n >= MIN_DAYS && win.length) out.push({ id, text, n, of: win.length, since: win[0], early: n < EARLY_BELOW }); };
+  const usedIncl = incl.filter(has), usedDone = done.filter(has), { wake, bed } = learnedHours(r, now);
+  if (wake !== null) add('first', `You usually arrive around ${clockText(wake)}.`, usedIncl.length, incl);
+  if (bed !== null) add('last', `Your last visit is usually around ${clockText(bed)}.`, usedDone.length, done);
+  const week = done.slice(-7), lateK = week.filter(k => has(k) && r.days[k].last >= 1500).length;
+  if (lateK >= 2) add('late', `${lateK} nights this week you were here after 01:00.`, week.filter(has).length, week);
+  const wk = usedIncl.filter(isWeekend), wd = usedIncl.filter(k => !isWeekend(k));
+  if (wk.length >= 2 && wd.length >= 3) {
+    const diff = median(wk.map(k => r.days[k].first)) - median(wd.map(k => r.days[k].first));
+    if (Math.abs(diff) >= 45) add('weekend', `Weekends start ${Math.abs(diff)} min ${diff > 0 ? 'later' : 'earlier'} than weekdays.`, usedIncl.length, incl);
+  }
+  const share: Record<string, number> = { morning: 0, afternoon: 0, evening: 0, night: 0 }; let total = 0, withTime = 0;
+  for (const k of usedDone) { const s = r.days[k].sec.reduce((a, b) => a + b, 0); if (s > 0) withTime++; total += s; r.days[k].sec.forEach((v, h) => { share[partOf(h)] += v; }); }
+  const top = PARTS.map(([p]) => p).reduce((a, b) => share[b] > share[a] ? b : a);
+  if (total > 0 && share[top] / total >= 0.4) add('part', `Most of our time is in the ${top}.`, withTime, done);
+  const missed = done.length - usedDone.length;
+  if (missed >= 2) add('gaps', `${missed} days without a visit in the last 14.`, usedDone.length, done);
+  let run = 0, best = 0; for (const k of incl) { run = has(k) ? run + 1 : 0; best = Math.max(best, run); }
+  if (best >= 4) add('run', `Longest run: ${best} days in a row.`, best, incl);
+  return out.slice(0, MAX_SHOWN);
+}
+
+/** Flat steps for the week grid: 0 none, 1 under a minute, 2 under five, 3 five or more. */
+export const level = (sec: number): 0 | 1 | 2 | 3 => sec <= 0 ? 0 : sec < 60 ? 1 : sec < 300 ? 2 : 3;
+export interface GridRow { key: string; short: string; name: string; levels: (0 | 1 | 2 | 3)[]; said: string }
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** The last 7 owner-days, newest last. A row's 24 cells run in owner-day order, 04:00 first, so a late night stays inside its own day. */
+export function weekGrid(r: Rhythm, now: number): GridRow[] {
+  return recentDays(now, 7).map(key => {
+    const { y, m, d } = parseKey(key), name = WEEKDAYS[new Date(y, m - 1, d, 12).getDay()], sec = r.days[key]?.sec;
+    const levels = Array.from({ length: 24 }, (_, i) => level(sec ? sec[(DAY_START_H + i) % 24] : 0));
+    const spans: string[] = [];
+    for (let i = 0; i < 24; i++) if (levels[i] && !levels[i - 1]) { let j = i; while (levels[j + 1]) j++; spans.push(`${pad((DAY_START_H + i) % 24)}:00 to ${pad((DAY_START_H + j + 1) % 24)}:00`); }
+    return { key, short: name.slice(0, 3), name, levels, said: `${name}: ${spans.length ? `active ${spans.join(' and ')}` : 'no activity'}` };
+  });
+}
+/** The column (0..23) of a minute-of-owner-day, for the wake and bed hairlines. */
+export const columnOf = (minute: number): number => Math.max(0, Math.min(23, Math.floor((minute - MIN_FIRST) / 60)));
+
+/** A fixed example: 14 days from Tue 1 Dec 2026, 3 and 4 Dec missing, weekends later, two late nights. A pure function of nothing; never stored. */
+export const SAMPLE_NOW = new Date(2026, 11, 14, 12).getTime();
+function buildSample(): Rhythm {
+  const days: Record<string, RhythmDay> = {};
+  for (let i = 0; i < 14; i++) {
+    if (i === 2 || i === 3) continue; // 3 and 4 Dec: no visit
+    const t = new Date(2026, 11, 1 + i, 12), key = `2026-12-${pad(1 + i)}`, wkend = t.getDay() === 0 || t.getDay() === 6, today = i === 13, late = i === 7 || i === 10;
+    const sec = Array<number>(24).fill(0);
+    sec[wkend ? 9 : 7] = 180; sec[wkend ? 10 : 8] = 120; sec[13] = 120;
+    if (!today) { sec[19] = 300; sec[20] = 900; sec[21] = 1200; sec[22] = 420; }
+    if (late) { sec[23] = 600; sec[0] = 420; sec[1] = 120; }
+    days[key] = { sec, first: (wkend ? 540 : 450) + (i * 7) % 15, last: today ? 750 : late ? 1505 + i : 1350 + (i * 5) % 20, opens: 2 };
+  }
+  return { v: 1, since: new Date(2026, 11, 1, 7).getTime(), days };
+}
+export const SAMPLE_RHYTHM: Rhythm = buildSample();
