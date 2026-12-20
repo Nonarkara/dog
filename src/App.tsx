@@ -46,6 +46,8 @@ import type { CareAction } from './components/CommandBar';
 import { CarePanel } from './components/CarePanel';
 import {DogChooser} from './components/DogChooser';
 import { Help } from './components/Help';
+import {addActive,addOpen} from './domain/rhythm';
+import {updateRhythm} from './utils/rhythmStore';
 import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
 import {
   interact,
@@ -475,6 +477,15 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     return () => window.clearInterval(interval);
   }, [commitPet]);
 
+  // The dog's memory of the owner's days: one visit on arrival, another after half an hour away.
+  useEffect(()=>{
+    let hiddenAt=0;
+    updateRhythm(r=>addOpen(r,Date.now()));
+    const seen=()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}if(hiddenAt&&Date.now()-hiddenAt>=30*60_000)updateRhythm(r=>addOpen(r,Date.now()));hiddenAt=0;};
+    document.addEventListener('visibilitychange',seen);
+    return()=>document.removeEventListener('visibilitychange',seen);
+  },[]);
+
   /**
    * TIME TOGETHER — the currency.
    *
@@ -498,6 +509,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     const SLICE = 15;
     const id = window.setInterval(() => {
       if (!lastActive || document.visibilityState !== 'visible' || Date.now() - lastActive > 30_000) return;
+      updateRhythm(r=>addActive(r,SLICE,Date.now()));
       void commitPet(prev=>{
         if (!lastActive || document.visibilityState !== 'visible') return prev;
         const now=Date.now(),from=Math.max(activeSince,prev.lastTogetherAt??0);

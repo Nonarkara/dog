@@ -3,11 +3,14 @@ import {validOwnedBackup} from '../domain/ownedSaveValidation';
 import {householdDefaults,modeKey,playMode,readAdoption,OWN_SAVE_KEY} from './playMode';
 import {dayKey} from '../domain/attention';
 import type {PetState} from '../domain/types';
+import type {CareKind} from '../domain/life';
 import type {DogProfile} from '../types/dog';
 import {createPetState,decay,happiness} from '../domain/pet';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
 import {loadStoredDogs,loadStoredPetStates,normalizeDogs,normalizePetStates} from './dogCalculators';
 import {readSave,SAVE_KEY,validSave} from './saveFormat';
+import {addCare,validRhythm} from '../domain/rhythm';
+import {updateRhythm,writeRhythm} from './rhythmStore';
 export type PetMutation=(latest:PetState)=>PetState;
 export type CommitPet=(update:PetMutation)=>Promise<PetState|null>;
 export type DogMutation=(latest:DogProfile)=>DogProfile;
@@ -81,7 +84,11 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
     save.dogs=save.dogs.map(dog=>dog.id!==id?dog:{...dog,tamagotchi:{...dog.tamagotchi,
       hunger:next.needs.hunger,energy:next.needs.energy,hygiene:next.needs.hygiene,happiness:Math.round(happiness(next)),
       ...(lastKey?{[lastKey]:now}:{})}});
-    write(save);return next;
+    write(save);
+    // The care log only ever grows, so what grew in this commit is what the owner just did. Recorded after the save, outside the reducer.
+    const grew=Object.entries(next.careLog??{}).flatMap(([k,n])=>Array(Math.max(0,Math.min(5,(n??0)-(before.careLog?.[k as keyof typeof before.careLog]??0)))).fill(k as CareKind));
+    if(grew.length)updateRhythm(r=>grew.reduce((a,k)=>addCare(a,k,now),r));
+    return next;
   });
 }
 export function mutateDogs(update:(latest:DogProfile[])=>DogProfile[]):Promise<void>{
@@ -109,7 +116,8 @@ export function validateOwnedBackup(raw:string){
  if(!validOwnedBackup(data,DEFAULT_DOGS.map(d=>d.id)))throw new Error('This is not a complete Tama-Dog-Chi owned-dog backup. Your current dog was not changed.');
  return data as {format:string;adoption:NonNullable<ReturnType<typeof readAdoption>>;save:ReturnType<typeof current>};
 }
-export function restoreOwnedBackup(raw:string, expectedSave?:string|null):Promise<boolean>{
+/** `fromFile`: the owner's own downloaded file may carry the rhythm memory. A server copy never does, so a cloud restore leaves the local memory alone. */
+export function restoreOwnedBackup(raw:string, expectedSave?:string|null, fromFile=false):Promise<boolean>{
  const data=validateOwnedBackup(raw);
  return exclusive(()=>{
   const old=gameStorage.getItem(OWN_SAVE_KEY);
@@ -117,6 +125,7 @@ export function restoreOwnedBackup(raw:string, expectedSave?:string|null):Promis
   const existing:unknown=old===null?null:JSON.parse(old);
   const revision=Math.max(data.save.revision,validSave(existing)?existing.revision:0)+1;
   gameStorage.setItem(OWN_SAVE_KEY,JSON.stringify({...data.save,adoption:data.adoption,revision}));
+  if(fromFile){const r=(JSON.parse(raw) as {rhythm?:unknown}).rhythm;if(validRhythm(r))writeRhythm(r);}
   return true;
  });
 }
