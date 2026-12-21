@@ -1,3 +1,4 @@
+import {preferUsualHour,type Rhythm} from './rhythm';
 /** Delivery windows are calculated on the owner's device. The server receives
  * timestamps, never a location, timezone, dog name or reason for the call. */
 export interface PushSchedule {at:number;until:number;followupAt:number;followupUntil:number;}
@@ -15,4 +16,10 @@ export function buildPushSchedule(at:number,followup:boolean,now=Date.now()):Pus
   if(!Number.isFinite(first.at)||first.at>=limit)throw new Error('Reminder too far away');
   const next=followup?localDaylight(first.at+FOLLOWUP):null;
   return {at:first.at,until:Math.min(first.until,limit),followupAt:next&&next.at<limit?next.at:0,followupUntil:next&&next.at<limit?Math.min(next.until,limit):0};
+}
+
+/** A reminder time moved to an hour the owner is usually around (see `preferUsualHour`), but only when that hour is itself inside 07:00 to 22:00 local: otherwise the time is left as it was. */
+export function reminderTime(at:number,r:Rhythm,now:number):number{
+  const moved=preferUsualHour(at,r,now),h=new Date(moved).getHours();
+  return moved!==at&&(h<7||h>=22)?at:moved;
 }

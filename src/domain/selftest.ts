@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,preferUsualHour,hasUsualHours,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1376,6 +1376,52 @@ console.log('\nFOLLOW AND GREET');
      ok('a performed rep logs training, not again inside 30 minutes, but at 30',a.days[nov(20)].real?.train?.join()==='480'&&b===a&&c.days[nov(20)].real?.train?.join()==='480,510');}
     ok('a hand-logged training counts for the 30 minutes, and the cap still holds',(()=>{const hand=logReal(e,'train',t(8,0));let m=e;for(let i=0;i<6;i++)m=logReal(m,'train',t(8,i*40));return logRealRep(hand,t(8,10))===hand&&logRealRep(m,t(12))===m&&REAL_CAP===6;})());
   }
+}
+
+// REMINDERS AT YOUR HOUR: an hour is usual at 40% of the recorded days; the time only moves later, to the first usual hour within 3 hours.
+console.log('\nUSUAL HOUR');
+{
+  const HOUR=3_600_000,NOW=new Date(2026,10,20,12).getTime();
+  // `total` finished days, in which clock hour h is active on the first spec[h] of them.
+  const usualMem=(spec:Record<number,number>,total:number,now=NOW):Rhythm=>{
+    const keys=recentDays(now,15).filter(k=>k!==ownerDay(now)).slice(-total),days:Record<string,RhythmDay>={};
+    keys.forEach((k,i)=>{const sec=Array<number>(24).fill(0);for(const[h,c]of Object.entries(spec))if(i<c)sec[+h]=60;days[k]={sec,first:480,last:1200,opens:1};});
+    return{v:1,since:0,days};
+  };
+  const at=(h:number,m=0)=>new Date(2026,10,20,h,m).getTime(),hm=(t:number)=>`${new Date(t).getHours()}:${String(new Date(t).getMinutes()).padStart(2,'0')}`;
+  const evening=usualMem({19:10},10);
+  ok('no memory, or an empty one: the time is unchanged',preferUsualHour(at(15),emptyRhythm(NOW),NOW)===at(15)&&!hasUsualHours(emptyRhythm(NOW),NOW));
+  ok('a time that is not a number is returned as it came',Number.isNaN(preferUsualHour(NaN,evening,NOW)));
+  ok('six recorded days move nothing, seven move it',preferUsualHour(at(17),usualMem({19:6},6),NOW)===at(17)&&hasUsualHours(usualMem({19:7},7),NOW)&&hm(preferUsualHour(at(17),usualMem({19:7},7),NOW))==='19:00'&&!hasUsualHours(usualMem({19:6},6),NOW));
+  ok('only the last 14 finished days count: seven recorded days older than that are nothing',(()=>{const m=usualMem({19:10},10),old=recentDays(NOW,40).slice(0,10);for(const k of old)m.days[k]=m.days[Object.keys(m.days)[0]];return hm(preferUsualHour(at(17),m,NOW))==='19:00';})());
+  ok('a time before a usual hour waits for its start',hm(preferUsualHour(at(17,10),evening,NOW))==='19:00');
+  ok('a time already inside a usual hour is unchanged, at its first and last minute',preferUsualHour(at(19),evening,NOW)===at(19)&&preferUsualHour(at(19,59),evening,NOW)===at(19,59));
+  ok('inside a usual hour that is followed by another: still unchanged, not pushed to the next',preferUsualHour(at(19,30),usualMem({19:10,20:10},10),NOW)===at(19,30));
+  ok('two usual hours in a row: the first one, not the later',hm(preferUsualHour(at(15,10),usualMem({17:10,18:10},10),NOW))==='17:00');
+  ok('exactly 3 hours ahead moves, a minute more does not',hm(preferUsualHour(at(16),evening,NOW))==='19:00'&&preferUsualHour(at(15,59),evening,NOW)===at(15,59));
+  ok('a usual hour that has already begun is never chosen: later than 19:59 stays',preferUsualHour(at(20,5),evening,NOW)===at(20,5));
+  // The 40% line, one day either side.
+  ok('4 of 10 recorded days is usual, 3 of 10 is not',hm(preferUsualHour(at(17),usualMem({19:4},10),NOW))==='19:00'&&preferUsualHour(at(17),usualMem({19:3},10),NOW)===at(17));
+  ok('3 of 7 is usual (43%), 2 of 7 is not',hm(preferUsualHour(at(17),usualMem({19:3},7),NOW))==='19:00'&&preferUsualHour(at(17),usualMem({19:2},7),NOW)===at(17));
+  ok('seconds count, not their size: one second is active',(()=>{const m=usualMem({19:10},10);for(const k of Object.keys(m.days))m.days[k].sec[19]=1;return hm(preferUsualHour(at(17),m,NOW))==='19:00';})());
+  // First usual hour, not the busiest.
+  ok('the first usual hour wins over a busier later one',hm(preferUsualHour(at(15,10),usualMem({17:4,19:10},10),NOW))==='17:00');
+  ok('an hour that is not usual is skipped for the next that is',hm(preferUsualHour(at(16,10),usualMem({17:3,18:3,19:10},10),NOW))==='19:00');
+  // After midnight.
+  const owl=usualMem({0:10},10);
+  ok('a usual hour after midnight: 22:30 waits for 00:00 the next day',(()=>{const r=preferUsualHour(at(22,30),owl,NOW);return r===new Date(2026,10,21,0).getTime();})());
+  ok('a time already inside 00:00 to 00:59 is unchanged',(()=>{const t=new Date(2026,10,21,0,20).getTime();return preferUsualHour(t,owl,NOW)===t;})());
+  // Never earlier, never more than 3 hours later, in the default zone and across both clock changes.
+  const env=(globalThis as unknown as {process:{env:Record<string,string|undefined>}}).process.env;
+  const bounded=(zone:string,now:number,from:number)=>{const old=env.TZ;env.TZ=zone;try{
+    const m=usualMem({2:10,3:10,12:10,19:10,20:5,0:10},10,now);let worst=0,early=0,moved=0;
+    for(let t=from;t<from+30*HOUR;t+=15*60_000){const r=preferUsualHour(t,m,now);if(r<t)early++;if(r>t)moved++;worst=Math.max(worst,r-t);}
+    return {early,worst,moved};}finally{if(old===undefined)delete env.TZ;else env.TZ=old;}};
+  const plain=bounded('Asia/Bangkok',NOW,NOW),spring=bounded('America/New_York',new Date(2026,2,10,12).getTime(),new Date(2026,2,7,20).getTime()),fall=bounded('America/New_York',new Date(2026,10,3,12).getTime(),new Date(2026,9,31,20).getTime());
+  ok('never earlier than the time, never more than 3 hours later: a plain day',plain.early===0&&plain.worst<=3*HOUR&&plain.moved>0);
+  ok('the same on the spring clock-change night (02:00 does not exist)',spring.early===0&&spring.worst<=3*HOUR&&spring.moved>0);
+  ok('the same on the autumn clock-change night (01:00 happens twice)',fall.early===0&&fall.worst<=3*HOUR&&fall.moved>0);
+  ok('reading the memory never changes it',(()=>{const m=usualMem({19:10},10),before=JSON.stringify(m);preferUsualHour(at(17),m,NOW);return JSON.stringify(m)===before;})());
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);

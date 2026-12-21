@@ -2,7 +2,8 @@ import { portalPlay } from './portal';
 /** Opt-in, local-first calls when the app is closed. */
 import type {PetState} from '../domain/types';
 import {nextCallAt} from '../domain/life';
-import {buildPushSchedule,type PushSchedule} from '../domain/pushSchedule';
+import {buildPushSchedule,reminderTime,type PushSchedule} from '../domain/pushSchedule';
+import {memoryState,readRhythm} from './rhythmStore';
 import {playMode} from './playMode';
 import {pushRevision,type PushNote} from './pushState';
 import {VAPID_PUBLIC} from './vapidPublic';
@@ -84,7 +85,7 @@ async function someoneVisible():Promise<boolean>{
 export async function scheduleCall(state:PetState,name:string){
   const to=endpoint,mine=++intent;if(!to)return;
   try{
-    const now=Date.now(),next=nextCallAt(state,now,t=>t);
+    const now=Date.now(),next=nextCallAt(state,now,t=>memoryState()==='ok'?reminderTime(t,readRhythm(now),now):t);
     const schedule=next?buildPushSchedule(next.at,followupEnabled(),now):0;
     const note:PushNote|null=next?{title:`${name} would like to see you`,body:'A little care and company? Open your dog to check in.',url:returnUrl()}:null;
     const revision=await pushRevision(note,returnUrl());if(mine!==intent)return;

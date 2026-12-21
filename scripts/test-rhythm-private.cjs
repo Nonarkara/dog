@@ -146,6 +146,42 @@ const seed = () => {
       await hp.waitForFunction(() => { const m = JSON.parse(localStorage.getItem('tdc_rhythm_v1') || '{}'); return Object.values(m.days || {}).some(d => d.opens === 1); });
       await hp.close();
     }
+    // REMINDERS: with a steady memory and reminders on, leaving the page sends one schedule of timestamps and nothing else.
+    {
+      const pp = await ctx.newPage();
+      pp.on('pageerror', e => errors.push(e.message));
+      await pp.addInitScript(() => {
+        Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+        const sub = { endpoint: 'https://push.example/fixture-endpoint-abcdefghijklmnopqrstuvwxyz0123456789', unsubscribe: async () => true };
+        const reg = { pushManager: { getSubscription: async () => sub }, getNotifications: async () => [], active: { postMessage: (m, ports) => ports[0].postMessage({ visible: false }) } };
+        navigator.serviceWorker.getRegistration = async () => reg;
+        navigator.serviceWorker.register = async () => reg;
+        window.__hide = () => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); };
+      });
+      const pushes = [], wire = [];
+      pp.on('request', r => { if (r.url().startsWith('http')) wire.push({ url: r.url(), body: r.postData() || '' }); });
+      await pp.route('**/api/push', async route => { pushes.push(JSON.parse(route.request().postData() || '{}')); await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+      await pp.clock.install({ time: new Date(2026, 10, 4, 12) });
+      await pp.goto(new URL('/?mode=own', base).href);
+      // Steady evenings at 21:00 only: a call that would come at 20:30 waits for the hour the owner is usually here.
+      const steady = seed(); for (const d of Object.values(steady.days)) { d.sec = Array(24).fill(0); d.sec[21] = 600; d.first = d.last = 1290; }
+      await pp.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, steady]);
+      await pp.reload();
+      await pp.getByLabel('Care controls').getByRole('button', { name: /^Pet / }).waitFor();
+      await pp.waitForTimeout(500);
+      await pp.evaluate(() => window.__hide());
+      await pp.waitForFunction(() => true);
+      for (let i = 0; i < 40 && !pushes.length; i++) await pp.waitForTimeout(100);
+      assert(pushes.length >= 1, 'no reminder schedule was sent');
+      for (const body of pushes) {
+        assert(Object.keys(body).every(k => ['endpoint', 'revision', 'at', 'until', 'followupAt', 'followupUntil'].includes(k)), `unexpected fields in the schedule: ${Object.keys(body)}`);
+        for (const [k, v] of Object.entries(body)) assert(k === 'endpoint' ? typeof v === 'string' : Number.isSafeInteger(v), `${k} is not a plain timestamp or number`);
+        assert(!LEAK.test(JSON.stringify(body)), 'the schedule carried the memory');
+      }
+      for (const r of wire) assert(!LEAK.test(r.url) && !LEAK.test(r.body), `memory leaked to ${r.url} while reminders were on`);
+      const first = pushes.find(b => b.at > 0); assert(first, 'no timed schedule was sent'); assert.equal(new Date(first.at).getHours() * 60 + new Date(first.at).getMinutes(), 21 * 60, 'the call did not wait for the usual hour');
+      await pp.close();
+    }
     assert.deepEqual(errors, []);
     console.log('rhythm stays private, travels in the backup file: pass');
   } finally { await browser.close(); }

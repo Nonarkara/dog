@@ -4,7 +4,7 @@ Plan: `life-patterns-plan-2026-12-21.md`. Code: `src/domain/rhythm.ts` (memory a
 
 ## The promise
 
-The memory of your days stays in this browser (`tdc_rhythm_v1`, Own: `tdc_rhythm_v1_owned_v1`) for 56 days. It goes into the backup file you download and nowhere else: nothing under `worker/`, no cloud save, no request. One exception, said in the app: the dog's bedtime and wake time are already a saved setting that syncs when you sign in. `scripts/test-rhythm-private.cjs` fails if any request carries the memory.
+The memory of your days stays in this browser (`tdc_rhythm_v1`, Own: `tdc_rhythm_v1_owned_v1`) for 56 days. It goes into the backup file you download and nowhere else: nothing under `worker/`, no cloud save, no request. Two exceptions, both said in the app: the dog's bedtime and wake time are already a saved setting that syncs when you sign in; and if reminders are on, a reminder time moved to an hour you are usually around is the one time the server keeps so it can send it (it receives timestamps only, never the memory or the hour). `scripts/test-rhythm-private.cjs` fails if any request carries the memory.
 
 ## What each sentence rests on
 
@@ -60,6 +60,14 @@ Both write only to the memory on this device; nothing about an answer or the rea
 **The real dog's day.** In the Coach's REAL LOG: `Real {name} today` (label line) then Walk, Meal, Training: 32 px buttons of one width that fits `Training · 6`, one row that keeps its height in the idle, Undo and count states. A second click within 500 ms of a log is ignored (no log-then-undo); the sixth entry of a kind says `Six is the most I log in a day.` through the note. A tap logs the current minute; the button reads `Undo` for 10 seconds (Undo removes exactly that entry), then `Walk · 2` with today's count. At most 6 a kind a day: a seventh is refused and the button is disabled. A real, performed rep through the existing LOG flow logs `train` too, at most once per 30 minutes (rehearsals never). Hidden when the memory cannot be read.
 
 **New findings, inside the five.** The total stays 5; at most one answers finding and one real-dog finding take their slots first, visit findings fill the rest in their order. `asked-sleep` `You slept well on {k} of {n} days I asked.` (k counts Yes only) or `asked-out` `By early afternoon you had been outside on {k} of {n} days I asked.`: each needs 3 asked days in the last 14; the one with more asked days shows, a tie goes to sleep. `real-walk` `The first real walk of the day is usually around HH:MM.` or `real-meal` `The first meal of the day is usually around HH:MM.`: the median of each day's first logged time, 3 logged days in the last 14, walk wins. Chips: `{n} days asked · since {D Mon}`, `{n} days logged · since {D Mon}`; never `early guess`. No finding links an answer to a cause. The sample week carries 7 sleep answers, 4 outdoors answers, 6 walks and 5 meals.
+
+## Phase 5: reminders at your hour
+
+`preferUsualHour(at, memory, now)` in `src/domain/rhythm.ts`, pure. At least 7 recorded days among the last 14 finished owner-days, else `at` unchanged. An hour is usual when it has active seconds on 40% or more of those recorded days (integer test, `count * 100 >= days * 40`). If `at` is already inside a usual local clock hour, unchanged. Otherwise the start of the first usual clock hour after `at` and no more than 3 hours after it, else `at` unchanged. First, not busiest. Never earlier than `at`; local wall-clock fields, so a clock-change night cannot move it by more than 3 hours.
+
+Wired in `scheduleCall` (`src/utils/push.ts`) as the `adjustTime` hook of `nextCallAt`, through `reminderTime` in `src/domain/pushSchedule.ts`, and only when `memoryState()` is `ok`. `reminderTime` leaves the time alone when the usual hour is outside 07:00 to 22:00 local, so a late-night hour never pushes a reminder to the next morning. `buildPushSchedule` then applies its own daytime window and follow-up rules as before. The server receives the timestamps of the schedule and nothing else.
+
+Said in the app: the "What {name} remembers" paragraph (English and Thai) names the second exception; the reminder explanation in the care details adds `Reminders wait for an hour you are usually around.` when `hasUsualHours` is true.
 
 ## Accepted limits
 

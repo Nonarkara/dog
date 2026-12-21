@@ -11,12 +11,12 @@ const SCALE = ['04', '10', '16', '22'] as const;
 
 const TEXT = {
   en: {
-    remembers: 'I keep a note of when you visit, for how long, the care you give, your answers and your real dog\u2019s log. It stays in this browser for 8 weeks and goes into the backup file you download. I do not send it to the server. One exception: the bedtime and wake time you set for the dog are already saved with your settings and sync when you sign in.',
+    remembers: 'I keep a note of when you visit, for how long, the care you give, your answers and your real dog\u2019s log. It stays in this browser for 8 weeks and goes into the backup file you download. I do not send it to the server. Two exceptions: the bedtime and wake time you set for the dog are already saved with your settings and sync when you sign in. And if reminders are on, I move a reminder to an hour you are usually around, and the server keeps that one time so it can send it.',
     forget: 'Forget everything', sure: 'Forget everything I noticed about your days? This cannot be undone.', yes: 'Yes, forget', keep: 'Keep it',
     done: 'Forgotten. I start again from today.', other: 'ไทย',
   },
   th: {
-    remembers: 'ผมจดบันทึกว่าคุณมาตอนไหน นานแค่ไหน ดูแลน้องอย่างไร คำตอบของคุณ และบันทึกของน้องหมาตัวจริง เก็บไว้ในเบราว์เซอร์นี้ 8 สัปดาห์ และอยู่ในไฟล์สำรองที่คุณดาวน์โหลด ผมไม่ส่งขึ้นเซิร์ฟเวอร์ ข้อยกเว้นข้อเดียว: เวลานอนและเวลาตื่นที่คุณตั้งให้น้องถูกบันทึกกับการตั้งค่าอื่นของคุณอยู่แล้ว และซิงก์เมื่อคุณลงชื่อเข้าใช้',
+    remembers: 'ผมจดบันทึกว่าคุณมาตอนไหน นานแค่ไหน ดูแลน้องอย่างไร คำตอบของคุณ และบันทึกของน้องหมาตัวจริง เก็บไว้ในเบราว์เซอร์นี้ 8 สัปดาห์ และอยู่ในไฟล์สำรองที่คุณดาวน์โหลด ผมไม่ส่งขึ้นเซิร์ฟเวอร์ ข้อยกเว้นสองข้อ: เวลานอนและเวลาตื่นที่คุณตั้งให้น้องถูกบันทึกกับการตั้งค่าอื่นของคุณอยู่แล้ว และซิงก์เมื่อคุณลงชื่อเข้าใช้ และถ้าเปิดการแจ้งเตือนไว้ ผมจะเลื่อนการแจ้งเตือนไปยังชั่วโมงที่คุณมักจะอยู่ เซิร์ฟเวอร์เก็บเวลานั้นไว้เพียงเวลาเดียวเพื่อส่งการแจ้งเตือน',
     forget: 'ลืมทุกอย่าง', sure: 'ให้ผมลืมทุกอย่างที่สังเกตเห็นเกี่ยวกับวันของคุณไหม ย้อนกลับไม่ได้', yes: 'ลืมเลย', keep: 'เก็บไว้',
     done: 'ลืมแล้ว ผมเริ่มใหม่ตั้งแต่วันนี้', other: 'English',
   },
