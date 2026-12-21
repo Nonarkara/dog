@@ -69,6 +69,20 @@ Wired in `scheduleCall` (`src/utils/push.ts`) as the `adjustTime` hook of `nextC
 
 Said in the app: the "What {name} remembers" paragraph (English and Thai) names the second exception; the reminder explanation in the care details adds `Reminders wait for an hour you are usually around.` when `hasUsualHours` is true: 7 or more recorded days and at least one usual hour from 07:00 to 20:00, so there is somewhere a reminder could move to.
 
+## Phase 6: walk together
+
+An optional switch, `Walk together`, in the park header: a dense checkbox (a 32 px hit area, a 16 px drawn square). It is shown only where `'DeviceMotionEvent' in window` **and** `matchMedia('(pointer: coarse)')` matches, and only where the memory can be kept (`memoryState()` is `ok` or `empty`); a desktop browser defines the event but has no sensor, so a fine pointer sees no switch on any surface. The choice is stored as `motion` in the memory. Where `DeviceMotionEvent.requestPermission` exists (iOS, and the Chrome this was built against too) permission can only be asked from a tap: the tap calls it, a refusal or an error leaves the switch off and says `Movement stays off.`, a grant lasts until the page is loaded again, and the switch starts off on every page load (the stored choice is set back to off). Elsewhere the stored choice is restored.
+
+**What is read.** `src/utils/motion.ts`, pure part first. A reading is the magnitude of `acceleration` when it holds three real numbers, otherwise of `accelerationIncludingGravity`. The phone is *moving* when the standard deviation of the magnitude over the last 2 seconds is above `MOVE_SD = 0.6` m/s² and there are at least 6 readings in that window; the seconds between two readings while moving are the moving seconds. `MOVE_SD` is one threshold and is the tuning knob: phones differ and it has not been tuned on any phone. Readings alternating 0.595 either side of gravity read as still, 0.605 as moving; a 2 Hz swing of 2 m/s² on top of gravity is moving, and the same swing without gravity (`acceleration` alone) sits at about 0.62, barely over.
+
+**When.** Only while the switch is on, the page is visible, and the park is open: the park visit is the outing. (A walk in this app is otherwise an instant care tap or the park outing credited by `finishParkOuting`; only the park visit has a duration.) The listener is removed when the page hides, the switch goes off or the park closes. If no reading with real numbers arrives within 3 seconds of listening, the switch turns itself off and says `No movement sensor here.`; turning it on says once, after the first reading: `Walking together. Movement is read only while this page is open. It is not a step count.`
+
+**What is kept.** Only a count of seconds, `moved` on the owner-day, written in batches of ten whole seconds (and the remainder when it stops), capped at 86 400. No readings, no positions, no steps. It lives in the same memory as everything else, so it stays on the device, goes into the backup file and goes with `Forget everything`, which also removes the switch's choice. The paragraph "What {name} remembers" says so, English and Thai.
+
+**A real walk.** Five or more moving minutes inside one park visit log one real walk through `logReal` (the same path as the Coach's Walk button, six a day at most), once per visit, and the note says `Counted as a real walk.` only if the walk was stored (a seventh in a day is refused and says nothing).
+
+**The finding `moved`.** Over the last 14 owner-days including today, `n` is the days with at least 60 moving seconds; it needs `n >= 3`. `You were on the move for {m} min of our walks.`, `m` the total moving minutes on those days, rounded down; the chip is the counted form (`{n} days recorded of the last {of} · since {day}`). It shares the real-dog slot: it speaks only when neither `real-walk` nor `real-meal` does, so the list never exceeds five. It is not in the sample week (the sample already has a real walk, which would hide it).
+
 ## Accepted limits
 
 - At 320 the not-expected greeting wraps to three lines and the dog's canvas is 17 px shorter while it shows; the stage frame does not move.
@@ -78,3 +92,4 @@ Said in the app: the "What {name} remembers" paragraph (English and Thai) names 
 - Only the "remembers" paragraph and the Forget strings are in Thai, like the rest of the app.
 - The first-guess counter counts only days inside the 14-day window, so months-old days never read as "day 3 of 3".
 - Phase 4: the question bar is up to 34 px (two lines when narrow, nothing cut) over the floor of the stage; the canvas gets shorter, the stage frame does not move. In REAL LOG the label sits on its own line above one line of three buttons at every width; the row adds that height to a panel that already scrolled at 320.
+- Phase 6: the threshold is untuned and nothing here was tried on a real phone; the permission flow on iOS is untested. A walk with the phone in a bag or held steady may read as still, and a bus ride may read as walking: it is a movement of the phone, not of the owner. While the note shows in the park it takes a row from the park scene, as every park note does.
