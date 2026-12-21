@@ -1545,6 +1545,13 @@ html {font-synthesis:none;}
 .stage-note-slot .ask-bar {display:flex;flex-wrap:wrap;align-items:center;gap:4px;height:auto;min-height:34px;}
 .stage-note-slot .ask-bar>p {flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;}
 .stage-note-slot .ask-bar .ask-btn {flex:none;width:auto;min-width:0;height:32px;min-height:32px;padding:0 10px;border:1px solid var(--border-dim);white-space:nowrap;}
+.stage-note-slot {container-type:inline-size;}
+/* Too narrow for one line: the question with its dismiss at the right end, the answers on the line below. */
+@container (max-width:359px) {
+  .stage-note-slot .ask-bar>p {order:1;flex:1 0 calc(100% - 36px);}
+  .stage-note-slot .ask-bar>button[aria-label="Not today"] {order:2;}
+  .stage-note-slot .ask-bar .ask-btn {order:3;}
+}
 .coach-realday {display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;}
 .coach-realday>.label {flex:1 0 100%;}
 .coach-realday>button {flex:none;width:84px;padding:0;}

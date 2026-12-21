@@ -63,6 +63,14 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       for (const b of await ask(page).locator('.ask-btn').all()) { const bb = await b.boundingBox(); assert(bb.height >= 31.5 && bb.height <= 33, `${w} ${tag}: an answer is ${bb.height}px tall`); }
       assert.equal(await ask(page).locator('p').evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), true, `${w} ${tag}: the question is cut`);
       assert.equal(await ask(page).evaluate((e) => { const r = e.getBoundingClientRect(); return [...e.children].every((c) => { const b = c.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }); }), true, `${w} ${tag}: the row overflows its bar`);
+      if (w === 320) {                                                                 // too narrow for one line: dismiss ends the question's line, answers sit below, nothing alone
+        const g = await ask(page).evaluate((e) => { const q = e.querySelector('p').getBoundingClientRect(), x = e.querySelector('[aria-label="Not today"]').getBoundingClientRect(), a = [...e.querySelectorAll('.ask-btn')].map((b) => b.getBoundingClientRect()); return { qt: q.top, qb: q.bottom, xt: x.top, xb: x.bottom, at: Math.min(...a.map((r) => r.top)) }; });
+        assert((g.xt + g.xb) / 2 >= g.qt && (g.xt + g.xb) / 2 <= g.qb && g.xt < g.qb && g.at >= g.xb - 1, `${tag}: the dismiss is not on the question's line ${JSON.stringify(g)}`);
+        assert(g.at >= g.qb - 1, `${tag}: the answers are not below the question line`);
+      } else {
+        const g = await ask(page).evaluate((e) => { const a = [...e.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return (r.top + r.bottom) / 2; }); return Math.max(...a) - Math.min(...a); });
+        assert(g < 4, `${w} ${tag}: the bar should be one line`);
+      }
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert(wide <= 0, `${w}: the page scrolls sideways by ${wide}`);
       const fr = await rect(page, '.stage-frame');
       for (let i = 0; i < 4; i++) assert(Math.abs(fr[i] - base[i]) <= 1, `${w} ${tag}: the stage frame moved [${i}] ${base[i]} -> ${fr[i]}`);
