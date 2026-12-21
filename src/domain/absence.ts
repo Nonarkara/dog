@@ -13,13 +13,13 @@ export function describeAbsence(before:PetState,after:PetState):string|null{
 }
 /** The moment he sees you again. Words only: it never changes a meter, and a dog who ran away is not here to greet you. */
 export const MISSED_AFTER_MS=6*3_600_000;
-/** A need this low is an unmet one: it, a long absence or sleep keep the plain greeting, and a rhythm greeting steps aside. */
-export const UNMET_NEED=25;
+/** A need this low is an unmet one: it, sleep, a runaway dog or an absence over 36 hours keep their own message, and a rhythm greeting steps aside. It replaces "missed you" only inside that window. */
+export const UNMET_NEED=25,FORGOTTEN_AFTER_MS=36*3_600_000;
 export function welcomeBack(before:PetState,after:PetState,name:string,rhythm?:RhythmGreeting|null):string|null{
  const elapsed=after.updatedAt-before.updatedAt;
  if(!Number.isFinite(elapsed)||elapsed<30*60_000||after.away)return null;
  if(after.sleep?.asleep)return `${name} is asleep. Welcome back.`;
+ if(rhythm&&elapsed<FORGOTTEN_AFTER_MS&&!Object.values(after.needs).some(v=>v<UNMET_NEED))return rhythm.text;
  if(elapsed>=MISSED_AFTER_MS)return `${name} missed you.`;
- if(rhythm&&!Object.values(after.needs).some(v=>v<UNMET_NEED))return rhythm.text;
  return `${name} is glad you are back.`;
 }

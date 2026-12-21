@@ -591,17 +591,16 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
   // FOLLOW MY HOURS: when a visit starts, once an owner-day, the dog takes the hours the owner keeps. Never mid-visit.
   visitStart.current=()=>{
-    const now=Date.now(),day=ownerDay(now);
+    const now=Date.now();
     if(memoryState()!=='ok')return;
     const r=readRhythm(),g=gameState(petState,activeDogId);
-    if(r.lastSaid?.follow===day)return;
-    updateRhythm(x=>markSaid(x,'follow',day));
+    // No once-a-day guard: the days it reads are finished days, so the learned hours cannot change inside an owner-day, and a visit that finds the dog already on them says nothing.
     const fh=followHours(r,now);
-    if(!fh||!followOn(r,atDefaultHours(g,activeDogId)))return;
-    if(r.follow===undefined)updateRhythm(x=>setFollow(x,true));
+    if(!fh||!followOn(r,activeDogId,atDefaultHours(g,activeDogId)))return;
+    if(r.follow?.[activeDogId]===undefined)updateRhythm(x=>setFollow(x,activeDogId,true));
     if(fh.wake===g.wakeMinute&&fh.bed===g.bedMinute)return;
     const hm=(m:number)=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-    void commitPet(base=>({...base,game:{...gameState(base,currentDog.id),wakeMinute:fh.wake,bedMinute:fh.bed}})).then(saved=>{if(saved)say(`${currentDog.name} now keeps your hours: awake ${hm(fh.wake)}, asleep ${hm(fh.bed)}.`);});
+    void commitPet(base=>({...base,game:{...gameState(base,currentDog.id),wakeMinute:fh.wake,bedMinute:fh.bed}})).then(saved=>{if(saved)say(`Your hours: up ${hm(fh.wake)}, bed ${hm(fh.bed)}.`);});
   };
 
   const showReturn=useCallback((before:PetState,current:PetState,id:string,name:string)=>{
@@ -872,7 +871,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();return !!next;}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <RegionError label="Coach"><Suspense fallback={<RegionLoading label="Coach" />}>

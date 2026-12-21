@@ -15,7 +15,7 @@ const seed = (count, extra = {}, last = 1440) => {
   for (let i = 1; i <= count; i++) { const sec = Array(24).fill(0); sec[9] = 100; sec[21] = 600; sec[22] = 600; days[keyOf(i)] = { sec, first: 540, last, opens: 2 }; }
   return { v: 1, since: new Date(2026, 9, 1).getTime(), days, ...extra };
 };
-const NOTE = 'Expo now keeps your hours: awake 08:30, asleep 00:30.';
+const NOTE = 'Your hours: up 08:30, bed 00:30.', OFF = { 'expo-2021': false };
 
 (async () => {
   const browser = await chromium.launch(process.env.DOG_BUNDLED_CHROMIUM ? {} : { channel: 'chrome' });
@@ -42,39 +42,43 @@ const NOTE = 'Expo now keeps your hours: awake 08:30, asleep 00:30.';
     const { ctx, page } = await open(seed(14));
     await page.getByText(NOTE, { exact: true }).waitFor();
     const g = await game(page); assert.equal(g.wakeMinute, 510); assert.equal(g.bedMinute, 1470);
-    const m = await mem(page); assert.equal(m.follow, true, 'following was not stored'); assert.equal(m.lastSaid.follow, '2026-11-04');
+    const m = await mem(page); assert.equal(m.follow['expo-2021'], true, 'following was not stored for this dog');
     await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await settle(page);
     assert.equal(await page.getByText(NOTE, { exact: true }).count(), 0, 'the note came again on the same owner-day');
     const panel = await bedPanel(page);
     const box = panel.getByRole('checkbox', { name: /Follow my hours/ });
     assert.equal(await box.isChecked(), true); assert.equal(await box.isDisabled(), false);
-    await panel.getByText('Awake 08:30, asleep 00:30 · 14 of 14 days', { exact: true }).waitFor();
+    await panel.getByText(/^Awake 08:30, asleep 00:30 · 14\s+of\s+14\s+days$/).waitFor();
     assert.equal(await panel.locator('select[aria-label="Bedtime"]').inputValue(), '1470');
 
     // A hand-set bedtime turns following off, and it stays off after a reload.
     await panel.locator('select[aria-label="Bedtime"]').selectOption('1380');
-    await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).follow === false, [KEY]);
+    await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).follow['expo-2021'] === false, [KEY]);
     assert.equal(await box.isChecked(), false);
     assert.equal((await game(page)).bedMinute, 1380);
     await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await settle(page);
     const again = await bedPanel(page);
     assert.equal(await again.getByRole('checkbox', { name: /Follow my hours/ }).isChecked(), false, 'following came back after a reload');
-    assert.equal((await game(page)).bedMinute, 1380); assert.equal((await mem(page)).follow, false);
+    assert.equal((await game(page)).bedMinute, 1380); assert.equal((await mem(page)).follow['expo-2021'], false);
     assert.equal(await again.getByText(/^Awake \d\d:\d\d, asleep/).count(), 0, 'the hours line shows while following is off');
 
     // Ticking it applies at once and says the same note; unticking leaves the hours where they are.
     await again.getByRole('checkbox', { name: /Follow my hours/ }).check();
     await page.getByText(NOTE, { exact: true }).waitFor();
-    assert.equal((await game(page)).bedMinute, 1470); assert.equal((await mem(page)).follow, true);
-    // Once an owner-day: the hours are not re-applied by a second visit the same day, even if they differ again.
-    await page.evaluate((s) => { const x = JSON.parse(localStorage.getItem(s)); x.pets['expo-2021'].game.bedMinute = 1380; localStorage.setItem(s, JSON.stringify(x)); }, SAVE);
+    assert.equal((await game(page)).bedMinute, 1470); assert.equal((await mem(page)).follow['expo-2021'], true);
+    // A second visit the same day finds the dog already on its hours and says nothing.
     await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await settle(page);
-    assert.equal((await game(page)).bedMinute, 1380, 'a second visit the same owner-day applied the hours again');
-    assert.equal(await page.getByText(NOTE, { exact: true }).count(), 0);
+    assert.equal((await game(page)).bedMinute, 1470);
+    assert.equal(await page.getByText(NOTE, { exact: true }).count(), 0, 'the note came again with nothing to change');
     const last = await bedPanel(page);
     await last.getByRole('checkbox', { name: /Follow my hours/ }).uncheck();
-    await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).follow === false, [KEY]);
-    assert.equal((await game(page)).bedMinute, 1380);
+    await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).follow['expo-2021'] === false, [KEY]);
+    assert.equal((await game(page)).bedMinute, 1470);
+    // The ticked box shows a tick, and its line keeps "14 of 14 days" together.
+    await last.getByRole('checkbox', { name: /Follow my hours/ }).check();
+    await last.getByText(/^Awake 08:30, asleep 00:30/).waitFor();
+    assert.equal(await last.locator('.follow-hours>input:checked+.follow-box').evaluate((e) => getComputedStyle(e, '::after').content !== 'none'), true, 'a ticked box draws no tick');
+    assert.match(await last.locator('.follow-hours-line').innerText(), /14\u00a0of\u00a014\u00a0days$/);
     await ctx.close();
   }
 
@@ -104,6 +108,55 @@ const NOTE = 'Expo now keeps your hours: awake 08:30, asleep 00:30.';
     await ctx.close();
   }
 
+  // THE NOTE FITS ON A PHONE: whole sentence, both times, no ellipsis.
+  for (const w of [320, 390]) {
+    const { ctx, page } = await open(seed(14), { width: w });
+    const p = page.locator('.bar--note[role=status] p', { hasText: 'Your hours' });
+    await p.waitFor();
+    assert.equal(await p.innerText(), NOTE);
+    const fit = await p.evaluate((e) => [e.scrollWidth, e.clientWidth]);
+    assert(fit[0] <= fit[1], `${w}: the note is cut off (${fit[0]} > ${fit[1]})`);
+    await ctx.close();
+  }
+
+  // TWO DOGS: one flag per dog. Dog A at default hours follows; dog B's own hours are untouched and its box is unticked; ticking B leaves A alone.
+  {
+    const { ctx, page } = await open(seed(14));
+    await page.getByText(NOTE, { exact: true }).waitFor();                      // Expo (A) followed
+    await page.locator('[aria-controls="dog-switcher"]').click();
+    await page.locator('.dog-chooser').getByRole('option', { name: /Mali/ }).first().click();
+    await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).pets['mali-2022'], SAVE);
+    await page.evaluate((s) => { const x = JSON.parse(localStorage.getItem(s)); x.pets['mali-2022'].game = { ...(x.pets['mali-2022'].game || {}), bedMinute: 1260, wakeMinute: 420 }; localStorage.setItem(s, JSON.stringify(x)); }, SAVE);
+    await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await settle(page);   // the next visit, Mali active
+    const both = () => page.evaluate((s) => { const p = JSON.parse(localStorage.getItem(s)).pets; return [p['expo-2021'].game, p['mali-2022'].game]; }, SAVE);
+    let [a, b] = await both();
+    assert.equal(a.bedMinute, 1470); assert.equal(b.bedMinute, 1260, 'dog B\u2019s own bedtime was rewritten'); assert.equal(b.wakeMinute, 420);
+    assert.equal(await page.getByText(NOTE, { exact: true }).count(), 0);
+    const f = (await mem(page)).follow; assert.equal(f['expo-2021'], true); assert.equal(f['mali-2022'], undefined);
+    const panel = await bedPanel(page), box = panel.getByRole('checkbox', { name: 'Follow my hours' });
+    assert.equal(await box.isChecked(), false, 'dog B shows a box ticked for dog A');
+    await box.check(); await page.getByText(NOTE, { exact: true }).waitFor();
+    [a, b] = await both();
+    assert.equal(b.bedMinute, 1470); assert.equal(a.bedMinute, 1470); assert.equal((await mem(page)).follow['mali-2022'], true);
+    await ctx.close();
+  }
+
+  // A SAVE THAT FAILS says nothing: no note, hours unchanged. The save error covers the note bar while it shows, so one good save is made
+  // afterwards (a hand-set bedtime) to clear it; a note spoken over the error would surface then.
+  {
+    const { ctx, page } = await open(seed(14, { follow: OFF })); await settle(page);
+    const panel = await bedPanel(page), box = panel.getByRole('checkbox', { name: 'Follow my hours' });
+    await page.evaluate((s) => { const set = Storage.prototype.setItem; let failed = false; Storage.prototype.setItem = function (k, v) { if (k === s && !failed) { failed = true; throw new Error('quota'); } return set.call(this, k, v); }; }, SAVE);
+    const before = (await game(page)).bedMinute;
+    await box.check(); await page.waitForTimeout(1000);
+    assert.equal((await game(page)).bedMinute, before, 'hours changed although the save failed');
+    await panel.locator('select[aria-label="Bedtime"]').selectOption('1350');
+    await page.waitForFunction((s) => JSON.parse(localStorage.getItem(s)).pets['expo-2021'].game.bedMinute === 1350, SAVE);
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText(NOTE, { exact: true }).count(), 0, 'a note claimed hours that were not saved');
+    await ctx.close();
+  }
+
   // UNREADABLE: no control, nothing changes, the memory is never written over.
   {
     const junk = '{"v":2,"future":true}';
@@ -118,23 +171,27 @@ const NOTE = 'Expo now keeps your hours: awake 08:30, asleep 00:30.';
 
   // GREETING: after a short absence, once; the same day again says the plain words. (Following is off so no note competes.)
   {
-    const m = seed(14, { follow: false });
+    const m = seed(14, { follow: OFF });
     const { ctx, page } = await open(m);
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k) || 'null')?.pets?.['expo-2021'], SAVE);
-    const away = () => page.evaluate(([s, t]) => { const x = JSON.parse(localStorage.getItem(s)); x.pets['expo-2021'].updatedAt = t; localStorage.setItem(s, JSON.stringify(x)); }, [SAVE, NOW.getTime() - 2 * 3_600_000]);
+    // The owner left at 00:00 and comes back at noon on a fresh page; today has no visit in the memory yet. `keep`: today's earlier visit stays.
+    const away = (keep = false) => page.evaluate(([s, k, t, keep]) => { const x = JSON.parse(localStorage.getItem(s)); x.pets['expo-2021'].updatedAt = t; localStorage.setItem(s, JSON.stringify(x)); if (!keep) { const m = JSON.parse(localStorage.getItem(k)); delete m.days['2026-11-04']; localStorage.setItem(k, JSON.stringify(m)); } }, [SAVE, KEY, NOW.getTime() - 12 * 3_600_000, keep]);
     await away(); await page.reload();
     const hello = page.locator('.return-greeting');
     await hello.waitFor();
     assert.match(await hello.innerText(), /^Expo did not expect you at 12:00\. You are usually here around 09:00\./);
     assert.equal((await mem(page)).lastSaid['not-expected'], '2026-11-04');
     await away(); await page.reload(); await hello.waitFor();
-    assert.match(await hello.innerText(), /^Expo is glad you are back\./, 'the greeting came twice on one owner-day');
+    assert.match(await hello.innerText(), /^Expo missed you\./, 'the greeting came twice on one owner-day');
+    // A return later the same day (today already has a visit) gets the plain words, never a rhythm greeting.
+    await away(true); await page.reload(); await hello.waitFor();
+    assert.match(await hello.innerText(), /^Expo missed you\./, 'a second visit of the day got a rhythm greeting');
     await ctx.close();
   }
 
   // THE CHARACTER, in the notebook: 20 days of a night owl.
   {
-    const { ctx, page } = await open(seed(20, { follow: false }));
+    const { ctx, page } = await open(seed(20, { follow: OFF }));
     await page.getByRole('button', { name: 'History and care details' }).click();
     const line = page.locator('.noticed li[data-chrono]');
     await line.waitFor();
@@ -159,7 +216,7 @@ const NOTE = 'Expo now keeps your hours: awake 08:30, asleep 00:30.';
     await page.evaluate(([k, v]) => {
       localStorage.setItem(k, JSON.stringify(v));
       for (const [key, raw] of Object.entries(localStorage)) { try { const x = JSON.parse(raw); if (x && x.pets) { for (const id of Object.keys(x.pets)) x.pets[id].character = { name: 'Playful', at: 1 }; localStorage.setItem(key, JSON.stringify(x)); } } catch { /* not a save */ } }
-    }, ['tdc_rhythm_v1_owned_v1', seed(20, { follow: false })]);
+    }, ['tdc_rhythm_v1_owned_v1', seed(20, { follow: OFF })]);
     await page.reload();
     await page.getByRole('button', { name: 'History and care details' }).click();
     const diary = page.locator('.owned-diary p').first();

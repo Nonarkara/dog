@@ -10,7 +10,7 @@ export interface RhythmDay {
   real?: { walk?: number[]; meal?: number[]; train?: number[] };
   moved?: number;
 }
-export interface Rhythm { v: 1; since: number; days: Record<string, RhythmDay>; follow?: boolean; asks?: boolean; motion?: boolean; lastSaid?: Record<string,string> }
+export interface Rhythm { v: 1; since: number; days: Record<string, RhythmDay>; follow?: Record<string, boolean>; asks?: boolean; motion?: boolean; lastSaid?: Record<string,string> }
 
 export const WINDOW_DAYS = 56;
 const DAY_START_H = 4, MIN_FIRST = 240, MAX_LAST = 1679;
@@ -60,7 +60,11 @@ export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
   !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = Math.min(MOVED_CAP, (d.moved ?? 0) + seconds); });
 
 /** Follow-my-hours on or off. Same value, same memory object. */
-export const setFollow = (r: Rhythm, on: boolean): Rhythm => r.follow === on ? r : { ...r, follow: on };
+export const setFollow = (r: Rhythm, dogId: string, on: boolean): Rhythm => {
+  if (!DOG_KEY.test(dogId) || r.follow?.[dogId] === on) return r;
+  const { [dogId]: _old, ...rest } = r.follow ?? {}, next = { ...rest, [dogId]: on }, keys = Object.keys(next);
+  return { ...r, follow: Object.fromEntries(keys.slice(Math.max(0, keys.length - 16)).map(k => [k, next[k]])) };
+};
 /** Note that `id` was said on this owner-day. Ids are `[a-z-]{1,24}` and days real dates, else nothing changes; at most 16 are kept, the newest. */
 export const markSaid = (r: Rhythm, id: string, ownerDayKey: string): Rhythm => {
   if (!SAID_KEY.test(id) || !realDate(ownerDayKey)) return r;
@@ -82,7 +86,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
 const int = (x: unknown, lo: number, hi: number): x is number => num(x, lo, hi) && Number.isInteger(x);
 const minutes = (x: unknown): boolean => Array.isArray(x) && x.length <= 6 && x.every(m => int(m, MIN_FIRST, MAX_LAST));
-const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/, SAID_KEY = /^[a-z-]{1,24}$/;
+const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/, SAID_KEY = /^[a-z-]{1,24}$/, DOG_KEY = /^[A-Za-z0-9_.:-]{1,64}$/;
 const realDate = (k: string): boolean => {
   const m = DAY_KEY.exec(k); if (!m) return false;
   const [y, mo, d] = [+m[1], +m[2], +m[3]], t = new Date(y, mo - 1, d);
@@ -110,7 +114,8 @@ export function validRhythm(x: unknown): x is Rhythm {
   if (!isObj(x) || !only(x, ['v', 'since', 'days', 'follow', 'asks', 'motion', 'lastSaid']) || x.v !== 1 || !num(x.since, 0, 8.64e15) || !isObj(x.days)) return false;
   const keys = Object.keys(x.days);
   if (keys.length > WINDOW_DAYS || !keys.every(k => realDate(k) && validDay((x.days as Record<string, unknown>)[k]))) return false;
-  for (const f of ['follow', 'asks', 'motion'] as const) if (x[f] !== undefined && typeof x[f] !== 'boolean') return false;
+  if (x.follow !== undefined && !(isObj(x.follow) && Object.keys(x.follow).length <= 16 && Object.entries(x.follow).every(([k, v]) => DOG_KEY.test(k) && typeof v === 'boolean'))) return false;
+  for (const f of ['asks', 'motion'] as const) if (x[f] !== undefined && typeof x[f] !== 'boolean') return false;
   if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 16 && Object.keys(x.lastSaid).every(k => SAID_KEY.test(k)) && Object.values(x.lastSaid).every(v => typeof v === 'string' && realDate(v)))) return false;
   return true;
 }
@@ -227,7 +232,7 @@ export function followHours(r: Rhythm, now: number): { wake: number; bed: number
   return { wake: to30(median(used.map(k => r.days[k].first)) - 30, WAKE_RANGE), bed: to30(median(used.map(k => r.days[k].last)) + 30, BED_RANGE), n: used.length };
 }
 /** On when chosen; when never chosen, on only while the owner has not set their own hours (`atDefaults`). */
-export const followOn = (r: Rhythm, atDefaults: boolean): boolean => r.follow ?? atDefaults;
+export const followOn = (r: Rhythm, dogId: string, atDefaults: boolean): boolean => r.follow?.[dogId] ?? atDefaults;
 
 // A MATCHING CHARACTER: computed live from the last 28 finished days, never stored.
 export type ChronoId = 'weekender' | 'night-owl' | 'early-bird' | 'clockwork' | 'free-spirit';
@@ -252,17 +257,33 @@ export function chronotype(r: Rhythm, now: number): Chrono | null {
 }
 export const chronoEvidence = (c: Chrono): string => `${c.n} of ${c.of} days · since ${monthDay(c.since)}`;
 
-// GREETINGS: said at the start of a visit, from at least 7 recorded days of the last 14, each once an owner-day (late nights once in 7).
+// GREETINGS: said once, on the first visit of the owner-day, from at least 7 recorded days of the last 14, in place of the plain return line
+// when the last visit before this one was within 36 hours (after a longer absence the dog "missed you" and nothing replaces it).
 export interface RhythmGreeting { id: 'late-nights' | 'not-expected' | 'waiting'; text: string }
+export const GREETING_GAP_H = 36;
 const daysBetween = (a: string, b: string) => { const p = parseKey(a), q2 = parseKey(b); return Math.round((new Date(q2.y, q2.m - 1, q2.d, 12).getTime() - new Date(p.y, p.m - 1, p.d, 12).getTime()) / 86_400_000); };
+/** Was there a visit earlier today? The memory may or may not already hold this visit (`addOpen` runs about now): two opens, or one open that began before this minute, is an earlier visit. */
+export function visitedEarlier(r: Rhythm, now: number): boolean {
+  const d = r.days[ownerDay(now)]; if (!d) return false;
+  return d.opens >= 2 || (d.opens === 1 && d.first < minuteOf(now) - 2);
+}
+/** Hours since the last visit on an earlier owner-day, or null when there is none. */
+export function hoursSinceLastVisit(r: Rhythm, now: number): number | null {
+  const today = ownerDay(now), prev = Object.keys(r.days).filter(k => k < today).sort().pop();
+  if (!prev) return null;
+  const { y, m, d } = parseKey(prev);
+  return (now - new Date(y, m - 1, d, 0, r.days[prev].last).getTime()) / 3_600_000;
+}
 export function rhythmGreeting(r: Rhythm, now: number, name: string): RhythmGreeting | null {
   const used = finished(r, 14, now).filter(k => r.days[k]);
-  if (used.length < FOLLOW_MIN) return null;
+  if (used.length < FOLLOW_MIN || visitedEarlier(r, now)) return null;
+  const gap = hoursSinceLastVisit(r, now);
+  if (gap === null || gap > GREETING_GAP_H) return null;
   const today = ownerDay(now), said = r.lastSaid ?? {}, mins = minuteOf(now), hour = new Date(now).getHours(), arrive = median(used.map(k => r.days[k].first));
   const lateK = finished(r, 7, now).filter(k => r.days[k] && r.days[k].last >= 1500).length;
   const lastLate = said['late-nights'];
   if (lateK >= 3 && !(lastLate && daysBetween(lastLate, today) < 7)) return { id: 'late-nights', text: `${lateK} late nights this week. ${name} stayed up with you.` };
-  if (said['not-expected'] !== today && used.every(k => r.days[k].sec[hour] <= 0)) return { id: 'not-expected', text: `${name} did not expect you at ${clockText(mins)}. You are usually here around ${clockText(arrive)}.` };
   if (said['waiting'] !== today && Math.abs(mins - arrive) <= 30) return { id: 'waiting', text: `${name} was waiting. You usually come about now.` };
+  if (said['not-expected'] !== today && Math.abs(mins - arrive) > 120 && used.every(k => r.days[k].sec[hour] <= 0)) return { id: 'not-expected', text: `${name} did not expect you at ${clockText(mins)}. You are usually here around ${clockText(arrive)}.` };
   return null;
 }

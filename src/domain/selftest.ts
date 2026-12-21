@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,chronotype,chronoEvidence,rhythmGreeting,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1156,7 +1156,9 @@ console.log('\nRHYTHM');
     ['17 things said',mk(x=>{x.lastSaid=Object.fromEntries(Array.from({length:17},(_,i)=>['a'+'-'.repeat(i+1),'2026-11-04']));})],
     ['a said-key with a capital',mk(x=>{x.lastSaid={Late:'2026-11-04'};})],['a said-key of 25 letters',mk(x=>{x.lastSaid={['a'.repeat(25)]:'2026-11-04'};})],
     ['a said-day that is not a date',mk(x=>{x.lastSaid={waiting:'yesterday'};})],['a said-day that is not real',mk(x=>{x.lastSaid={waiting:'2026-02-31'};})],
-    ['a follow that is not a boolean',mk(x=>{x.follow='yes';})],
+    ['a follow that is one boolean for every dog',mk(x=>{x.follow=true;})],['a follow with a non-boolean value',mk(x=>{x.follow={'expo-2021':'yes'};})],
+    ['a follow for a dog id with spaces',mk(x=>{x.follow={'a b':true};})],['a follow with a 65-character dog id',mk(x=>{x.follow={['d'.repeat(65)]:true};})],
+    ['17 dogs followed',mk(x=>{x.follow=Object.fromEntries(Array.from({length:17},(_,i)=>['dog-'+i,true]));})],
     ['57 days',mk(x=>{for(let i=0;i<57;i++)x.days[ownerDay(new Date(2026,0,1+i,12).getTime())]=x.days['2026-11-04'];})],
   ];
   // A clock-change night: 04:30 EDT on 8 Mar 2026 is still 8 Mar, minute 270 (pinned with TZ for this case only).
@@ -1170,7 +1172,7 @@ console.log('\nRHYTHM');
    let q=emptyRhythm(at(1,12)),allValid=true,steps=0;
    for(let i=0;i<4000;i++){
      const day=Math.floor(rnd()*70),hr=rnd()<.3?3+Math.floor(rnd()*2):Math.floor(rnd()*24),t=new Date(2026,8,1+day,hr,Math.floor(rnd()*60)).getTime(),c=Math.floor(rnd()*10);
-     q=c===0?addActive(q,rnd()<.2?5000:15,t):c===1?addOpen(q,t):c===2?addCare(q,kinds[Math.floor(rnd()*8)],t):c===3?answerAsk(q,(['sleep','out','mood'] as const)[Math.floor(rnd()*3)],Math.floor(rnd()*4),t):c===4?logReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],t):c===5?addMoved(q,rnd()<.2?99_999:30,t):c===6?setFollow(q,rnd()<.5):c===7?markSaid(q,['late-nights','not-expected','waiting','follow','Bad_Id','a'.repeat(25),'k'+'-'.repeat(Math.floor(rnd()*5))][Math.floor(rnd()*7)],rnd()<.1?'2026-02-31':ownerDay(t)):c===8?markSaid(q,'x'+'-'.repeat(Math.floor(rnd()*9)),ownerDay(t)):addActive(q,15,t);
+     q=c===0?addActive(q,rnd()<.2?5000:15,t):c===1?addOpen(q,t):c===2?addCare(q,kinds[Math.floor(rnd()*8)],t):c===3?answerAsk(q,(['sleep','out','mood'] as const)[Math.floor(rnd()*3)],Math.floor(rnd()*4),t):c===4?logReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],t):c===5?addMoved(q,rnd()<.2?99_999:30,t):c===6?setFollow(q,['expo-2021','dog-'+Math.floor(rnd()*30),'bad id','x'.repeat(65)][Math.floor(rnd()*4)],rnd()<.5):c===7?markSaid(q,['late-nights','not-expected','waiting','follow','Bad_Id','a'.repeat(25),'k'+'-'.repeat(Math.floor(rnd()*5))][Math.floor(rnd()*7)],rnd()<.1?'2026-02-31':ownerDay(t)):c===8?markSaid(q,'x'+'-'.repeat(Math.floor(rnd()*9)),ownerDay(t)):addActive(q,15,t);
      steps++;if(!validRhythm(q)){allValid=false;break;}
    }
    let hot=emptyRhythm(at(4,12));for(let i=0;i<500;i++)hot=addActive(addOpen(addMoved(hot,9999,at(4,7,i%60)),at(4,7)),15,at(4,7));
@@ -1264,7 +1266,9 @@ console.log('\nFOLLOW AND GREET');
   ok('each rounds to the nearest 30, halves up',fh(495,1214)?.wake===480&&fh(494,1214)?.wake===450&&fh(480,1214)?.bed===1230&&fh(480,1215)?.bed===1260);
   ok('wake stays between 04:00 and 10:00, bed between 20:00 and 01:00',fh(250,1100)?.wake===240&&fh(250,1100)?.bed===1200&&fh(700,1520)?.wake===600&&fh(700,1520)?.bed===1500);
   ok('it follows the median, not the mean',followHours(mem({...range(13,18,()=>day(480,1200)),[nov(19)]:day(900,1400)}),NOW)?.wake===450);
-  ok('on when chosen; never chosen is on only at default hours',followOn(mem({},{follow:true}),false)&&!followOn(mem({},{follow:false}),true)&&followOn(mem({}),true)&&!followOn(mem({}),false));
+  ok('on when chosen; never chosen is on only at default hours',followOn(mem({},{follow:{a:true}}),'a',false)&&!followOn(mem({},{follow:{a:false}}),'a',true)&&followOn(mem({}),'a',true)&&!followOn(mem({}),'a',false));
+  ok('following is per dog: one dog following says nothing of another',(()=>{const m=setFollow(mem({}),'a',true);return followOn(m,'a',false)&&!followOn(m,'b',false)&&followOn(m,'b',true)&&!followOn(setFollow(m,'b',false),'b',true)&&followOn(setFollow(m,'b',false),'a',false);})());
+  ok('setFollow refuses odd dog ids, keeps 16, and stays valid',(()=>{const m=mem({});let q=m;for(let i=0;i<20;i++)q=setFollow(q,'dog-'+i,true);return setFollow(m,'bad id',true)===m&&Object.keys(q.follow!).length===16&&!('dog-0' in q.follow!)&&'dog-19' in q.follow!&&validRhythm(q)&&setFollow(q,'dog-19',true)===q;})());
   // chronotype: the last 28 finished days, at least 14 recorded; first match wins.
   const ch=(a:number,mk:(d:number)=>RhythmDay)=>chronotype(mem(range(a,19,mk)),NOW);
   const wk=(d:number)=>[0,6].includes(new Date(2026,10,d).getDay());
@@ -1286,8 +1290,17 @@ console.log('\nFOLLOW AND GREET');
   ok('six recorded days greet nobody, seven can',g(mem(range(14,19,()=>day(480,1200))),at(14))===null&&g(mem(range(13,19,()=>day(480,1200))),at(14))?.id==='not-expected');
   ok('an hour with no activity on any recorded day: did not expect you',g(mem(base()),at(14,5))?.text==='Rex did not expect you at 14:05. You are usually here around 08:00.');
   ok('one active day in that hour is enough to expect you',g(mem({...base(),[nov(10)]:day(480,1200,{8:60,14:30})}),at(14,5))===null);
-  ok('within 30 minutes of the usual arrival: waiting; 31 is not',g(mem(base()),at(8,30))?.text==='Rex was waiting. You usually come about now.'&&g(mem(base()),at(8,31))===null&&g(mem(base()),at(7,30))?.id==='waiting'&&g(mem(base()),at(7,29))?.id!=='waiting');
+  ok('within 30 minutes of the usual arrival: waiting; 31 is not',g(mem(base()),at(8,30))?.text==='Rex was waiting. You usually come about now.'&&g(mem(base()),at(8,31))===null&&g(mem(base()),at(7,30))?.id==='waiting'&&g(mem(base()),at(7,29))===null);
+  ok('25 minutes after the usual time is waiting, never not-expected, even in an hour with no activity',(()=>{const m=mem(range(6,19,()=>day(480,1200,{13:60})));return g(m,at(8,25))?.id==='waiting'&&m.days[nov(10)].sec[8]===0;})());
+  ok('not-expected needs more than 120 minutes from the usual arrival',g(mem(base()),at(10,0))===null&&g(mem(base()),at(10,1))?.id==='not-expected'&&g(mem(base()),at(6,1))===null&&g(mem(base()),at(5,59))?.id==='not-expected');
   ok('today is not part of the arrival it is compared with',g(mem({...base(),[nov(20)]:day(1000,1000,{8:5})}),at(8,31))===null);
+  // Only the first visit of the owner-day: the memory may or may not hold this visit yet.
+  const withToday=(d:RhythmDay)=>mem({...base(),[nov(20)]:d});
+  ok('a visit at 07:00 and a return at 07:45 get no rhythm greeting, whether or not this visit is counted yet',g(withToday({...day(420,420),opens:2}),at(7,45))===null&&g(withToday({...day(420,420),opens:1}),at(7,45))===null&&visitedEarlier(withToday({...day(420,420),opens:1}),at(7,45)));
+  ok('this visit alone, counted or not, is still the first',g(withToday({...day(465,465),opens:1}),at(7,45))?.id==='waiting'&&g(mem(base()),at(7,45))?.id==='waiting'&&!visitedEarlier(withToday({...day(465,465),opens:1}),at(7,45))&&!visitedEarlier(mem(base()),at(7,45)));
+  ok('the first visit at the usual time after the night says it was waiting',g(mem(base()),at(8,0))?.text==='Rex was waiting. You usually come about now.');
+  ok('the last visit must be within 36 hours: at 36.0 yes, past it no, and none on record no',(()=>{const m=mem(range(6,18,()=>day(540,1260)));return Math.abs(hoursSinceLastVisit(m,at(9,0))!-36)<1e-9&&g(m,at(9,0))?.id==='waiting'&&g(m,at(9,1))===null&&hoursSinceLastVisit(mem({[nov(20)]:day(480,480)}),at(9))===null;})());
+  ok('after 40 hours away there is no rhythm greeting',g(mem(range(6,18,()=>day(480,1200))),at(12,0))===null);
   const lateRun=(k:number)=>mem(range(6,19,d=>day(480,d>19-k?1530:1200)));
   ok('two late nights are not a greeting, three are',g(lateRun(2),at(8,40))===null&&g(lateRun(3),at(8,40))?.text==='3 late nights this week. Rex stayed up with you.');
   ok('late nights count only the last 7 days',g(mem(range(6,19,d=>day(480,d<=12?1530:1200))),at(8,40))===null);
@@ -1300,7 +1313,8 @@ console.log('\nFOLLOW AND GREET');
   {const st=createPetState(NOW),after=(h:number,patch:object={})=>({...st,updatedAt:NOW+h*3_600_000,...patch}) as typeof st,rg={id:'waiting' as const,text:'Rex was waiting. You usually come about now.'};
    ok('without rhythm arguments nothing changes',/glad you are back/.test(welcomeBack(st,after(2),'Rex')||'')&&/missed you/.test(welcomeBack(st,after(8),'Rex')||'')&&welcomeBack(st,after(.2),'Rex',rg)===null);
    ok('a rhythm greeting replaces the plain one after a short absence',welcomeBack(st,after(2),'Rex',rg)===rg.text);
-   ok('a long absence keeps its own message',/missed you/.test(welcomeBack(st,after(8),'Rex',rg)||'')&&welcomeBack(st,after(2,{away:true}),'Rex',rg)===null);
+   ok('a rhythm greeting replaces "missed you" up to 36 hours away; after that, "missed you" stays',welcomeBack(st,after(8),'Rex',rg)===rg.text&&welcomeBack(st,after(35.9),'Rex',rg)===rg.text&&/missed you/.test(welcomeBack(st,after(40),'Rex',rg)||'')&&/missed you/.test(welcomeBack(st,after(36),'Rex',rg)||''));
+   ok('a runaway dog gets no greeting at all',welcomeBack(st,after(2,{away:true}),'Rex',rg)===null);
    ok('sleep keeps its own message',/is asleep/.test(welcomeBack(st,after(2,{sleep:{...st.sleep,asleep:true}}),'Rex',rg)||''));
    ok('an unmet need keeps the plain greeting; one point above does not',/glad you are back/.test(welcomeBack(st,after(2,{needs:{...st.needs,hunger:UNMET_NEED-1}}),'Rex',rg)||'')&&welcomeBack(st,after(2,{needs:{...st.needs,hunger:UNMET_NEED}}),'Rex',rg)===rg.text);}
 }
