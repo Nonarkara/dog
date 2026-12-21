@@ -50,6 +50,8 @@ export interface CoachPanelProps {
   /** The practice field moves the dog on the stage. */
   onPose?: PerformPose;
   busy?:boolean;
+  /** True while a rep is under way (watching or recording its result). */
+  onRepActive?:(on:boolean)=>void;
   requestedBehaviour?:BehaviourName;
   petPulse?:number;
   /** Say a word to the dog, so the word starts to mean what follows it. */
@@ -102,13 +104,14 @@ const clock = (iso: string): string => {
 const signed = (value: number): string =>
   `${value > 0 ? '+' : value < 0 ? '-' : ''}${Math.abs(value).toFixed(2)}`;
 
-export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStateChange, onPose,busy,requestedBehaviour,petPulse,onSay }) => {
+export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStateChange, onPose,busy,onRepActive,requestedBehaviour,petPulse,onSay }) => {
   /** PRACTICE trains the dog on the stage; LOG records reps with the real one. */
   const [mode, setMode] = useState<'practice' | 'log'>('practice');
   const [behaviourName, setBehaviourName] = useState<BehaviourName>(requestedBehaviour??'sit');
   useEffect(()=>{if(requestedBehaviour)setBehaviourName(requestedBehaviour);},[requestedBehaviour]);
   const [cueText, setCueText] = useState('');
   const [phase, setPhase] = useState<RepPhase>('idle');
+  useEffect(() => { onRepActive?.(phase !== 'idle'); return () => onRepActive?.(false); }, [phase, onRepActive]);
   const [real, setReal] = useState(true);
   const [manualDelay, setManualDelay] = useState('');
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -403,7 +406,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
       </div>
 
       {mode === 'practice' ? (
-        <PracticeDeck dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} petPulse={petPulse??0} onSay={onSay}/>
+        <PracticeDeck dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} onRepActive={onRepActive} petPulse={petPulse??0} onSay={onSay}/>
       ) : (
       <div className="panel-body coach-log">
         {/* ---- all eight behaviours -----------------------------------------

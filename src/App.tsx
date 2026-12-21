@@ -888,6 +888,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
               requestedBehaviour={coachRequest}
               petPulse={petPulse}
               busy={isInteracting||isAddDogOpen}
+              onRepActive={setRepActive}
             />
           </Suspense></RegionError>
         );
@@ -919,10 +920,10 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     ? {text:petReply.reaction==='woke'?'Woke up.':'Needs space.',full:petReply.note}
     : undefined;
 
-  const [gameOn,setGameOn]=useState(false);
+  const [gameOn,setGameOn]=useState(false),[repActive,setRepActive]=useState(false);
   // A game (Cups, a walk) draws its controls into the stage dock: any child there means a mode is under way.
   useEffect(()=>{if(!gameControlsHost){setGameOn(false);return;}const f=()=>setGameOn(gameControlsHost.childElementCount>0);f();const o=new MutationObserver(f);o.observe(gameControlsHost,{childList:true});return()=>o.disconnect();},[gameControlsHost]);
-  const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion!=='care'||!!petState.sleep?.asleep||!!petState.away||askSpent||gameOn||isInteracting||isAddDogOpen||isDogMenuOpen;
+  const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion!=='care'||!!petState.sleep?.asleep||!!petState.away||askSpent||gameOn||repActive||isInteracting||isAddDogOpen||isDogMenuOpen;
   const askMinute=Math.floor(Date.now()/60000);
   const askDrawn=useMemo(()=>{if(askWaits||memoryState()!=='ok')return null;const t=Date.now(),a=askFor(readRhythm(),t);return a?{ask:a,day:ownerDay(t)}:null;},[askWaits,askTick,askMinute,activeDogId]);
   const askOn=!!askDrawn;

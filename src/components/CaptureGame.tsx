@@ -31,10 +31,13 @@ const pause=(ms:number)=>new Promise(r=>window.setTimeout(r,ms));
 interface Props {
   dogName:string; name:BehaviourName; petState:PetState; onPetStateChange:CommitPet;
   onPose:PerformPose; petPulse:number;busy?:boolean; unavailable:string|null;
+  /** True while the dog is being watched or a mark is waiting for its treat. */
+  onRepActive?:(on:boolean)=>void;
 }
 
-export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChange,onPose,petPulse,unavailable,busy})=>{
+export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChange,onPose,petPulse,unavailable,busy,onRepActive})=>{
   const [phase,setPhase]=useState<Phase>('ready');
+  useEffect(()=>{onRepActive?.(phase!=='ready');return()=>onRepActive?.(false);},[phase,onRepActive]);
   const [status,setStatus]=useState('');
   const [bubble,setBubble]=useState<string|null>(null);
   const [doing,setDoing]=useState(false);

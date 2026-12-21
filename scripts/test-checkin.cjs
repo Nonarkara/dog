@@ -116,6 +116,14 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await ctx.close();
   }
 
+  // NOT OVER A COACH REP, at every width: with the Coach beside the dog (no tabs), Sit then Watch takes the question away.
+  for (const w of [1024, 1440]) {
+    const { ctx, page } = await open(seed(5), { width: w }); await ask(page).waitFor();
+    await page.getByRole('button', { name: 'Watch', exact: true }).click({ timeout: 8000 });
+    for (const ms of [300, 1200, 2500]) { await page.waitForTimeout(ms); assert.equal(await ask(page).count(), 0, `${w}: the question showed during a Coach rep`); }
+    await ctx.close();
+  }
+
   // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
     const { ctx, page } = await open(seed(5)); await ask(page).waitFor();

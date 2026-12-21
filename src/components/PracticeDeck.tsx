@@ -47,6 +47,7 @@ interface Props {
   onPetStateChange: CommitPet;
   onPose: PerformPose;
   busy?:boolean;
+  onRepActive?:(on:boolean)=>void;
   requestedBehaviour?:BehaviourName;
   petPulse?:number;
   /** Say a word to the dog, so the word starts to mean what follows it. */
@@ -55,7 +56,7 @@ interface Props {
 
 const CHIP = 'training-word';
 
-export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange, onPose,busy,requestedBehaviour,petPulse=0,onSay }) => {
+export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange, onPose,busy,onRepActive,requestedBehaviour,petPulse=0,onSay }) => {
   const [name, setName] = useState<BehaviourName>(requestedBehaviour&&!lockedBehind(petState,requestedBehaviour)?requestedBehaviour:'sit');
   useEffect(()=>{if(requestedBehaviour&&!lockedBehind(stateRef.current,requestedBehaviour))setName(requestedBehaviour);},[requestedBehaviour]);
   const [phase, setPhase] = useState<Phase>('ready');
@@ -274,7 +275,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
         {BEHAVIOURS.some(b=>opensTomorrow(petState,b.name))&&<p className="dog-vocab-note" data-next-word>Next word tomorrow</p>}
       </div>
 
-      {!proofing?<><CaptureGame busy={busy} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Lure, signal, word, then distance, duration and distraction">Proof it →</button>}</>:<>
+      {!proofing?<><CaptureGame busy={busy} onRepActive={onRepActive} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Lure, signal, word, then distance, duration and distraction">Proof it →</button>}</>:<>
       <button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(false)}>← Catch game</button>
       <div className="shrink-0 border-hairline-t px-2 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
