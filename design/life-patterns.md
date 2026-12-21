@@ -40,6 +40,8 @@ All three read the same stored days and add nothing to the pet save. Thresholds 
 
 **Greetings.** Only on the first visit of the owner-day (no earlier visit today in the memory: two opens, or one open that began before this minute, is an earlier visit, so it holds whether or not this visit has been counted yet), from at least 7 recorded days of the last 14, and only if the last visit before this one was within 36 hours. Then it replaces `missed you` (and `glad you are back`); after a longer absence `missed you` stays. Sleep, a runaway dog and any need under 25 keep their own message. Said on a fresh page load after an absence of 30 minutes or more, through the return recap. First match wins:
 
+Ruling (coordinator): a rhythm greeting replaces "missed you" when the previous visit was within 36 hours, because an ordinary night away is not a long absence; after 36 hours "missed you" stays. Distances to the usual arrival are measured on the 24-hour clock (the smaller of d and 1440 − d), so 03:50 against 04:10 is 20 minutes.
+
 1. 3 or more of the last 7 finished days end at 01:00 or later, once in 7 days: `K late nights this week. {name} stayed up with you.`
 2. Now is within 30 min of the median first visit: `{name} was waiting. You usually come about now.`
 3. Now is more than 120 min from the median first visit and this clock hour has no active seconds on any recorded day: `{name} did not expect you at HH:MM. You are usually here around HH:MM.`
@@ -48,6 +50,7 @@ All three read the same stored days and add nothing to the pet save. Thresholds 
 
 ## Accepted limits
 
+- At 320 the not-expected greeting wraps to three lines and the dog's canvas is 17 px shorter while it shows; the stage frame does not move.
 - Following applies to the dog that is active when a visit starts; another dog picks it up the next time it is active at the start of a visit.
 - While the first-play tip bar is showing, the stage note is hidden; the hours line in the bedtime panel is then the only announcement.
 - The usual-arrival line is one median. An owner with two separate habits gets a time between them; the weekend line covers the common case.

@@ -280,10 +280,12 @@ export function rhythmGreeting(r: Rhythm, now: number, name: string): RhythmGree
   const gap = hoursSinceLastVisit(r, now);
   if (gap === null || gap > GREETING_GAP_H) return null;
   const today = ownerDay(now), said = r.lastSaid ?? {}, mins = minuteOf(now), hour = new Date(now).getHours(), arrive = median(used.map(k => r.days[k].first));
+  // Distance on the 24-hour clock: owner-day minutes do not wrap at 04:00, so 03:50 and 04:10 are 20 minutes apart, not 1420.
+  const away = Math.abs(mins - arrive), apart = Math.min(away, 1440 - away);
   const lateK = finished(r, 7, now).filter(k => r.days[k] && r.days[k].last >= 1500).length;
   const lastLate = said['late-nights'];
   if (lateK >= 3 && !(lastLate && daysBetween(lastLate, today) < 7)) return { id: 'late-nights', text: `${lateK} late nights this week. ${name} stayed up with you.` };
-  if (said['waiting'] !== today && Math.abs(mins - arrive) <= 30) return { id: 'waiting', text: `${name} was waiting. You usually come about now.` };
-  if (said['not-expected'] !== today && Math.abs(mins - arrive) > 120 && used.every(k => r.days[k].sec[hour] <= 0)) return { id: 'not-expected', text: `${name} did not expect you at ${clockText(mins)}. You are usually here around ${clockText(arrive)}.` };
+  if (said['waiting'] !== today && apart <= 30) return { id: 'waiting', text: `${name} was waiting. You usually come about now.` };
+  if (said['not-expected'] !== today && apart > 120 && used.every(k => r.days[k].sec[hour] <= 0)) return { id: 'not-expected', text: `${name} did not expect you at ${clockText(mins)}. You are usually here around ${clockText(arrive)}.` };
   return null;
 }

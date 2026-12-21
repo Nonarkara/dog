@@ -102,7 +102,8 @@ const NOTE = 'Your hours: up 08:30, bed 00:30.', OFF = { 'expo-2021': false };
   {
     const { ctx, page } = await open(seed(6)); await settle(page);
     assert.ok([undefined, 1320].includes((await game(page)).bedMinute), 'six days moved the hours');
-    const panel = await bedPanel(page), box = panel.getByRole('checkbox', { name: 'Follow my hours · needs 7 days (now 6)' });
+    const panel = await bedPanel(page), box = panel.getByRole('checkbox', { name: /^Follow my hours · needs 7\s+days \(now\s+6\)$/ });
+    assert.match(await panel.locator('.follow-hours>span').last().innerText(), /needs 7\u00a0days \(now\u00a06\)$/, 'the count can wrap away from its words');
     await box.waitFor(); assert.equal(await box.isDisabled(), true); assert.equal(await box.isChecked(), false);
     assert.equal((await mem(page)).follow, undefined);
     await ctx.close();

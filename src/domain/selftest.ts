@@ -1300,6 +1300,7 @@ console.log('\nFOLLOW AND GREET');
   ok('this visit alone, counted or not, is still the first',g(withToday({...day(465,465),opens:1}),at(7,45))?.id==='waiting'&&g(mem(base()),at(7,45))?.id==='waiting'&&!visitedEarlier(withToday({...day(465,465),opens:1}),at(7,45))&&!visitedEarlier(mem(base()),at(7,45)));
   ok('the first visit at the usual time after the night says it was waiting',g(mem(base()),at(8,0))?.text==='Rex was waiting. You usually come about now.');
   ok('the last visit must be within 36 hours: at 36.0 yes, past it no, and none on record no',(()=>{const m=mem(range(6,18,()=>day(540,1260)));return Math.abs(hoursSinceLastVisit(m,at(9,0))!-36)<1e-9&&g(m,at(9,0))?.id==='waiting'&&g(m,at(9,1))===null&&hoursSinceLastVisit(mem({[nov(20)]:day(480,480)}),at(9))===null;})());
+  ok('03:50 against a usual 04:10 is waiting; three hours across the boundary is still not-expected',(()=>{const m=mem(range(6,19,()=>day(250,1200,{4:60})));const nextDay=(h:number,mi:number)=>new Date(2026,10,21,h,mi).getTime();const far=mem(range(6,19,()=>day(1500,1200,{3:60})));return g(m,nextDay(3,50))?.id==='waiting'&&g(far,nextDay(4,30))?.id==='not-expected'&&g(far,nextDay(4,30))?.text.includes('04:30')===true;})());
   ok('after 40 hours away there is no rhythm greeting',g(mem(range(6,18,()=>day(480,1200))),at(12,0))===null);
   const lateRun=(k:number)=>mem(range(6,19,d=>day(480,d>19-k?1530:1200)));
   ok('two late nights are not a greeting, three are',g(lateRun(2),at(8,40))===null&&g(lateRun(3),at(8,40))?.text==='3 late nights this week. Rex stayed up with you.');
