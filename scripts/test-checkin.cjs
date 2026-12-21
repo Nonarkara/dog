@@ -103,6 +103,19 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await park.ctx.close();
   }
 
+  // ONLY ON THE CARE TAB: a Practice rep on the Coach tab has no question under the dog, and it is back on Care.
+  {
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
+    assert.equal(await ask(page).count(), 0, 'the question showed on the Coach tab');
+    await page.getByRole('button', { name: 'Watch', exact: true }).click({ timeout: 8000 });
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(500); assert.equal(await ask(page).count(), 0, 'the question showed during a Practice rep'); }
+    await page.getByRole('tab', { name: 'Care', exact: true }).click();
+    const tip = page.getByRole('button', { name: 'Got it, close this tip' }); if (await tip.count()) await tip.first().click();   // the Care tab's first-time tip has the bar first
+    await ask(page).waitFor({ timeout: 4000 });
+    await ctx.close();
+  }
+
   // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
     const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
