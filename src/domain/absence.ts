@@ -1,5 +1,6 @@
 import type {PetState} from './types';
 import {dailyLife} from './dailyLife';
+import type {RhythmGreeting} from './rhythm';
 /** A return recap is a comparison, never an extra decay or a new care penalty. */
 export function describeAbsence(before:PetState,after:PetState):string|null{
  const elapsed=after.updatedAt-before.updatedAt;
@@ -12,9 +13,13 @@ export function describeAbsence(before:PetState,after:PetState):string|null{
 }
 /** The moment he sees you again. Words only: it never changes a meter, and a dog who ran away is not here to greet you. */
 export const MISSED_AFTER_MS=6*3_600_000;
-export function welcomeBack(before:PetState,after:PetState,name:string):string|null{
+/** A need this low is an unmet one: it, a long absence or sleep keep the plain greeting, and a rhythm greeting steps aside. */
+export const UNMET_NEED=25;
+export function welcomeBack(before:PetState,after:PetState,name:string,rhythm?:RhythmGreeting|null):string|null{
  const elapsed=after.updatedAt-before.updatedAt;
  if(!Number.isFinite(elapsed)||elapsed<30*60_000||after.away)return null;
  if(after.sleep?.asleep)return `${name} is asleep. Welcome back.`;
- return elapsed>=MISSED_AFTER_MS?`${name} missed you.`:`${name} is glad you are back.`;
+ if(elapsed>=MISSED_AFTER_MS)return `${name} missed you.`;
+ if(rhythm&&!Object.values(after.needs).some(v=>v<UNMET_NEED))return rhythm.text;
+ return `${name} is glad you are back.`;
 }

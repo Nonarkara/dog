@@ -11,6 +11,8 @@ const finite=(x:unknown,d:number)=>typeof x==='number'&&Number.isFinite(x)?x:d;
  */
 export const DEFAULT_BEDTIME=22*60,BEDTIME_EARLIEST=20*60,BEDTIME_LATEST=25*60;
 export const WAKE_MINUTES:Record<string,number>={'expo-2021':375,'mali-2022':420,'oreo-frenchie':360,'paolo-pug':450,'shiba-chai':390};
+/** True while the owner has not chosen their own hours: bedtime and wake time are still what a new dog gets. */
+export const atDefaultHours=(g:Pick<CompanionGame,'wakeMinute'|'bedMinute'>,id:string)=>g.bedMinute===DEFAULT_BEDTIME&&g.wakeMinute===(WAKE_MINUTES[id]??390);
 export function gameState(state:Pick<PetState,'game'|'together'>,id=''):CompanionGame{
  const g=state.game,minutes=Math.floor(Math.max(0,finite(state.together?.totalSec,0))/60),paid=Math.max(0,Math.floor(finite(g?.paidMinutes,0)));
  return {coins:Math.min(200,Math.max(0,finite(g?.coins,18))+Math.max(0,minutes-paid)*3),portions:Math.max(0,Math.floor(finite(g?.portions,3))),paidMinutes:Math.max(minutes,paid),extras:Math.max(0,finite(g?.extras,0)),wakeMinute:Math.floor(Math.min(600,Math.max(240,finite(g?.wakeMinute,WAKE_MINUTES[id]??390)))),bedMinute:Math.round(Math.min(BEDTIME_LATEST,Math.max(BEDTIME_EARLIEST,finite(g?.bedMinute,DEFAULT_BEDTIME)))/30)*30,homes:Array.isArray(g?.homes)?g.homes.filter((x:unknown)=>typeof x==='string'):[],wakeBark:g?.wakeBark===true,socialVisits:Math.max(0,finite(g?.socialVisits,0)),lastGreetingAt:g?.lastGreetingAt,lastOutingAt:g?.lastOutingAt,touchDiscoveries:Array.isArray(g?.touchDiscoveries)?g.touchDiscoveries.filter(x=>typeof x==='string'):[]};

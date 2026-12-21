@@ -15,7 +15,7 @@ import {scheduleCall,clearCall,rememberEndpoint} from './utils/push';
 import {logCare,grantWish,wishFor,revealCharacter,birthday,growthLabel,CHARACTER_TEXT,WISH_TEXT,type WishKind} from './domain/life';
 import {sound} from './utils/proceduralAudio';
 import {CareExtras} from './components/CareExtras';
-import {TOUCH_PREFERENCES,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
+import {TOUCH_PREFERENCES,atDefaultHours,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
 import {recordSources} from './utils/recordProvenance';
 import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { DogProfile } from './types/dog';
@@ -46,8 +46,8 @@ import type { CareAction } from './components/CommandBar';
 import { CarePanel } from './components/CarePanel';
 import {DogChooser} from './components/DogChooser';
 import { Help } from './components/Help';
-import {addActive,addOpen} from './domain/rhythm';
-import {updateRhythm} from './utils/rhythmStore';
+import {addActive,addOpen,followHours,followOn,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
+import {memoryState,readRhythm,updateRhythm} from './utils/rhythmStore';
 import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
 import {
   interact,
@@ -477,11 +477,12 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     return () => window.clearInterval(interval);
   }, [commitPet]);
 
+  const visitStart=useRef<(()=>void)|undefined>(undefined);
   // The dog's memory of the owner's days: one visit on arrival, another after half an hour away.
   useEffect(()=>{
     // Only a moment the owner could see counts: a tab restored in the background waits until it is shown.
     let hiddenAt=0,opened=false;
-    const open=()=>{opened=true;updateRhythm(r=>addOpen(r,Date.now()));};
+    const open=()=>{opened=true;updateRhythm(r=>addOpen(r,Date.now()));visitStart.current?.();};
     if(document.visibilityState==='visible')open();else hiddenAt=Date.now();
     const seen=()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}if(!opened)open();else if(hiddenAt&&Date.now()-hiddenAt>=30*60_000)open();hiddenAt=0;};
     document.addEventListener('visibilitychange',seen);
@@ -588,9 +589,27 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     noteTimer.current = window.setTimeout(() => setNote(null), NOTE_TTL_MS);
   };
 
+  // FOLLOW MY HOURS: when a visit starts, once an owner-day, the dog takes the hours the owner keeps. Never mid-visit.
+  visitStart.current=()=>{
+    const now=Date.now(),day=ownerDay(now);
+    if(memoryState()!=='ok')return;
+    const r=readRhythm(),g=gameState(petState,activeDogId);
+    if(r.lastSaid?.follow===day)return;
+    updateRhythm(x=>markSaid(x,'follow',day));
+    const fh=followHours(r,now);
+    if(!fh||!followOn(r,atDefaultHours(g,activeDogId)))return;
+    if(r.follow===undefined)updateRhythm(x=>setFollow(x,true));
+    if(fh.wake===g.wakeMinute&&fh.bed===g.bedMinute)return;
+    const hm=(m:number)=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+    void commitPet(base=>({...base,game:{...gameState(base,currentDog.id),wakeMinute:fh.wake,bedMinute:fh.bed}})).then(saved=>{if(saved)say(`${currentDog.name} now keeps your hours: awake ${hm(fh.wake)}, asleep ${hm(fh.bed)}.`);});
+  };
+
   const showReturn=useCallback((before:PetState,current:PetState,id:string,name:string)=>{
     const summary=describeAbsence(before,current);
-    if(summary)setReturnRecap({id,summary,greeting:welcomeBack(before,current,name)??'Welcome back.'});
+    if(!summary)return;
+    const now=Date.now(),rg=memoryState()==='ok'?rhythmGreeting(readRhythm(),now,name):null,greeting=welcomeBack(before,current,name,rg);
+    if(rg&&greeting===rg.text)updateRhythm(r=>markSaid(r,rg.id,ownerDay(now)));
+    setReturnRecap({id,summary,greeting:greeting??'Welcome back.'});
   },[]);
   useEffect(()=>{
     if(toldAbsence.current.has(activeDogId))return;
@@ -853,7 +872,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <RegionError label="Coach"><Suspense fallback={<RegionLoading label="Coach" />}>

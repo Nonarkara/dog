@@ -28,6 +28,24 @@ First section of History & details. A week grid (7 owner-days, newest last, 24 c
 
 The home entry `Noticed ›` sits in the care header, because the compact `care-together` line is hidden on the home screen; it appears only when a sentence exists.
 
+## Phase 3: follow my hours, greetings, a matching character
+
+All three read the same stored days and add nothing to the pet save. Thresholds are fixed in `src/domain/rhythm.ts` and each has a selftest that fails one step off.
+
+**Follow my hours.** The last 14 finished owner-days (today is just starting when a visit begins, so it is left out); at least 7 recorded, else nothing. Wake = median first visit less 30 min, bed = median last visit plus 30 min, each rounded to the nearest 30 (halves up) and clamped to what the controls show: wake 04:00 to 10:00, bed 20:00 to 01:00. Medians, never means.
+
+- **On or off.** `follow === true` is on, `false` is off. When it has never been chosen it is on only while the dog's bedtime and wake time are still what a new dog gets (`atDefaultHours`); an owner who set their own hours is never overridden, and the box is offered, unticked. The first time it applies it stores `follow = true`.
+- **When it applies.** Once per owner-day, when a visit starts (the same moment a visit is recorded), never mid-visit, through the same preference save as the hand controls, so the dog has one bedtime. If the hours change, one stage note: `{name} now keeps your hours: awake HH:MM, asleep HH:MM.` The day is recorded under `lastSaid.follow`, so a second visit the same day does nothing.
+- **The control** sits beside Bedtime and Usual wake: `Follow my hours`, or disabled `Follow my hours · needs 7 days (now N)`; when on, `Awake HH:MM, asleep HH:MM · N of 14 days`. Not shown when the memory is unreadable or storage is off. Changing either hour by hand turns following off. Ticking applies at once and says the same note. The native checkbox is the 32 px hit area; the 16 px square is only what you see of it.
+
+**Greetings.** After a short absence, in place of the plain `glad you are back`, from at least 7 recorded days of the last 14. A long absence (6 h or more), sleep, a runaway dog, or any need under 25 keep their own message. First match wins; each is said once per owner-day, late nights once in 7 days (`lastSaid`, at most 16 keys).
+
+1. 3 or more of the last 7 finished days end at 01:00 or later: `K late nights this week. {name} stayed up with you.`
+2. The current clock hour has no active seconds on any recorded day: `{name} did not expect you at HH:MM. You are usually here around HH:MM.`
+3. Within 30 min of the median arrival: `{name} was waiting. You usually come about now.`
+
+**A matching character.** `chronotype`: the last 28 finished days, at least 14 recorded; first match wins. Weekender (60% or more of active seconds on Saturday and Sunday), Night owl (median last visit 23:30 or later), Early bird (median first visit 07:00 or earlier), Clockwork (middle half of first visits spans 30 min or less), Free spirit. Computed live, never stored. Shown as a label appended to the character line in the Own details view (`Adult · Playful · Night owl`) and as one sentence at the end of the notebook list with its `{n} of {of} days · since` chip. It is separate from the five characters the dog grows into.
+
 ## Accepted limits
 
 - The usual-arrival line is one median. An owner with two separate habits gets a time between them; the weekend line covers the common case.

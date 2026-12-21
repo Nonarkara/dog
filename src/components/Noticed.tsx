@@ -4,7 +4,7 @@
  * Everything here is read from the memory on this device (src/domain/rhythm.ts); nothing is sent anywhere.
  */
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {evidence, findings, recentRecorded, MIN_DAYS, SAMPLE_NOW, SAMPLE_RHYTHM, weekGrid} from '../domain/rhythm';
+import {chronoEvidence, chronotype, evidence, findings, recentRecorded, MIN_DAYS, SAMPLE_NOW, SAMPLE_RHYTHM, weekGrid} from '../domain/rhythm';
 import {forgetRhythm, memoryState, readRhythm} from '../utils/rhythmStore';
 
 const SCALE = ['04', '10', '16', '22'] as const;
@@ -34,6 +34,7 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
   const mem = useMemo(() => sample ? SAMPLE_RHYTHM : readRhythm(), [sample, tick]);
   const now = sample ? SAMPLE_NOW : Date.now();
   const found = useMemo(() => findings(mem, now), [mem, now]);
+  const chrono = useMemo(() => chronotype(mem, now), [mem, now]);
   const rows = useMemo(() => weekGrid(mem, now), [mem, now]);
   const recorded = useMemo(() => recentRecorded(mem, now), [mem, now]);
   // A blank chart has nothing to say: until a cell has something in it, the words alone carry the state.
@@ -64,7 +65,7 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
       <div className="noticed-scale text-[11px]" aria-hidden="true">{SCALE.map((h, i) => <span key={h} style={{gridColumn: `${2 + i * 6} / span 6`}}>{h}</span>)}</div>
     </div>}
     {showGrid && (found.length
-      ? <ul className="noticed-list">{found.map(f => <li key={f.id}><span className="text-[12px]">{f.text}</span> <span className="data text-[11px] text-faint"><span>{evidence(f)}{f.early ? ' ·' : ''}</span>{f.early && <> <span>early guess</span></>}</span></li>)}</ul>
+      ? <ul className="noticed-list">{[...found.map(f => ({ id: f.id, text: f.text, chip: evidence(f), early: f.early })), ...(chrono ? [{ id: 'chrono', text: chrono.line, chip: chronoEvidence(chrono), early: false }] : [])].map(f => <li key={f.id} data-chrono={f.id === 'chrono' ? '' : undefined}><span className="text-[12px]">{f.text}</span> <span className="data text-[11px] text-faint"><span>{f.chip}{f.early ? ' ·' : ''}</span>{f.early && <> <span>early guess</span></>}</span></li>)}</ul>
       : <p className="text-[12px]">{recorded > 0 ? `Learning your days. First guess after ${MIN_DAYS} days: day ${Math.min(MIN_DAYS, recorded)} of ${MIN_DAYS}.` : `Learning your days. First guess after ${MIN_DAYS} days.`}</p>)}
     </div>
     <div className="noticed-controls text-[12px]">

@@ -22,7 +22,7 @@ import {Camera,ShoppingBag,Stethoscope} from 'lucide-react';
 import {VitalsModal} from './VitalsModal';
 import {THEME_CHOICES} from '../data/dogThemes';
 import {Noticed} from './Noticed';
-import {findings} from '../domain/rhythm';
+import {chronotype,findings} from '../domain/rhythm';
 import {readRhythm} from '../utils/rhythmStore';
 
 interface CarePanelProps {
@@ -146,6 +146,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
   // An offer belongs to one dog and one look at the details; it never carries over.
   React.useEffect(()=>{setRoomOffer(null);},[dog.id,detailsOpen]);
   // The home screen offers the notebook only once the dog has something to say.
+  const chrono=React.useMemo(()=>detailView?chronotype(readRhythm(),Date.now()):null,[detailView]);
   const hasNoticed=React.useMemo(()=>!detailView&&findings(readRhythm(),Date.now()).length>0,[detailView,detailsOpen,petState.together?.todaySec]);
   const isSick = petState.sick ?? false;
   const poops = (petState.poopCount ?? 0)+dailyLife(petState).peeCount;
@@ -271,7 +272,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           {detailView&&<PushOffer name={dog.name} answered={petState.careLog?.answered??0} detail/>}
         </div>
 
-        {detailView&&playMode()==='own'&&<div className="owned-diary"><p>{growthLabel(petState)} · your {dog.name}</p><p>{petState.character?`${dog.name} grew up ${CHARACTER_TEXT[petState.character.name]}`:'One minute of active attention on a new day helps your puppy grow. How you raise your puppy decides who your dog becomes.'}</p><button type="button" className="btn-quiet" onClick={()=>{try{downloadOwnedBackup(dog.name);setBackupNote('Backup downloaded. Restore it from the mode screen.');}catch{setBackupNote('Could not create a complete backup yet. Please try again.');}}}>Export your dog ↗</button>{backupNote&&<p role="status">{backupNote}</p>}</div>}
+        {detailView&&playMode()==='own'&&<div className="owned-diary"><p>{growthLabel(petState)}{petState.character&&chrono?` · ${chrono.label}`:''} · your {dog.name}</p><p>{petState.character?`${dog.name} grew up ${CHARACTER_TEXT[petState.character.name]}`:'One minute of active attention on a new day helps your puppy grow. How you raise your puppy decides who your dog becomes.'}</p><button type="button" className="btn-quiet" onClick={()=>{try{downloadOwnedBackup(dog.name);setBackupNote('Backup downloaded. Restore it from the mode screen.');}catch{setBackupNote('Could not create a complete backup yet. Please try again.');}}}>Export your dog ↗</button>{backupNote&&<p role="status">{backupNote}</p>}</div>}
         {detailView&&onHome&&<div className="home-pick"><label>Home <select aria-label="Home" value={roomOffer??(isHome(petState.home)?petState.home:'house')} onChange={e=>{const id=e.target.value as HomeId;if(ownsHome(petState,id)){setRoomOffer(null);onHome(id);}else setRoomOffer(id);}}>{HOMES.map(h=><option key={h.id} value={h.id}>{ownsHome(petState,h.id)?h.label:`${h.label} · ${HOME_PRICES[h.id]} coins`}</option>)}</select></label>
           {roomOffer&&(()=>{const price=HOME_PRICES[roomOffer],coins=Math.floor(gameState(petState).coins),short=price-coins;return <><button type="button" className="btn-accent" data-buy-room disabled={busy||short>0} onClick={()=>{onHome(roomOffer);setRoomOffer(null);}}>{short>0?`Need ${short} more coins`:`Buy · ${price} coins`}</button><button type="button" className="btn-quiet" onClick={()=>setRoomOffer(null)}>Cancel</button></>;})()}
           <p className="home-coins" role="status">{Math.floor(gameState(petState).coins)} paw coins{roomOffer?'':'. Rooms you buy are kept.'}</p></div>}

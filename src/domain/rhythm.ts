@@ -59,6 +59,15 @@ export const logReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', now: number)
 export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
   !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = Math.min(MOVED_CAP, (d.moved ?? 0) + seconds); });
 
+/** Follow-my-hours on or off. Same value, same memory object. */
+export const setFollow = (r: Rhythm, on: boolean): Rhythm => r.follow === on ? r : { ...r, follow: on };
+/** Note that `id` was said on this owner-day. Ids are `[a-z-]{1,24}` and days real dates, else nothing changes; at most 16 are kept, the newest. */
+export const markSaid = (r: Rhythm, id: string, ownerDayKey: string): Rhythm => {
+  if (!SAID_KEY.test(id) || !realDate(ownerDayKey)) return r;
+  const next = { ...r.lastSaid, [id]: ownerDayKey }, keys = Object.keys(next).sort((a, b) => next[a] < next[b] ? -1 : next[a] > next[b] ? 1 : a < b ? -1 : 1);
+  return { ...r, lastSaid: Object.fromEntries(keys.slice(Math.max(0, keys.length - 16)).map(k => [k, next[k]])) };
+};
+
 /** Care the owner just did: what grew in the care log. 'missed' is the dog's, and nothing counts from a hidden page, so neither is a moment the owner was there. */
 export function grownCare(before: Partial<Record<CareKind, number>> | undefined, after: Partial<Record<CareKind, number>> | undefined, hidden: boolean): CareKind[] {
   if (hidden) return [];
@@ -73,7 +82,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 const num = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
 const int = (x: unknown, lo: number, hi: number): x is number => num(x, lo, hi) && Number.isInteger(x);
 const minutes = (x: unknown): boolean => Array.isArray(x) && x.length <= 6 && x.every(m => int(m, MIN_FIRST, MAX_LAST));
-const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/, SAID_KEY = /^[a-z-]{1,24}$/;
 const realDate = (k: string): boolean => {
   const m = DAY_KEY.exec(k); if (!m) return false;
   const [y, mo, d] = [+m[1], +m[2], +m[3]], t = new Date(y, mo - 1, d);
@@ -102,7 +111,7 @@ export function validRhythm(x: unknown): x is Rhythm {
   const keys = Object.keys(x.days);
   if (keys.length > WINDOW_DAYS || !keys.every(k => realDate(k) && validDay((x.days as Record<string, unknown>)[k]))) return false;
   for (const f of ['follow', 'asks', 'motion'] as const) if (x[f] !== undefined && typeof x[f] !== 'boolean') return false;
-  if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 20 && Object.keys(x.lastSaid).every(k => k.length <= 40) && Object.values(x.lastSaid).every(v => typeof v === 'string' && v.length <= 40))) return false;
+  if (x.lastSaid !== undefined && !(isObj(x.lastSaid) && Object.keys(x.lastSaid).length <= 16 && Object.keys(x.lastSaid).every(k => SAID_KEY.test(k)) && Object.values(x.lastSaid).every(v => typeof v === 'string' && realDate(v)))) return false;
   return true;
 }
 
@@ -204,3 +213,56 @@ export const evidence = (f: Finding): string =>
   `${COUNTED.includes(f.id) ? `${f.n} days recorded of the last ${f.of}` : `${f.n} of ${f.of} days`} · since ${monthDay(f.since)}`;
 /** Days in the window `findings` looks at that have anything on record. */
 export function recentRecorded(r: Rhythm, now: number): number { const w = look(r, now); return w ? w.incl.filter(k => r.days[k] !== undefined).length : 0; }
+
+// FOLLOW MY HOURS: the dog's bedtime and wake time taken from the owner's own days. Finished days only (today is just starting when a visit begins).
+export const FOLLOW_DAYS = 14, FOLLOW_MIN = 7, WAKE_RANGE = [240, 600] as const, BED_RANGE = [1200, 1500] as const;
+const finished = (r: Rhythm, count: number, now: number) => { const t = ownerDay(now), have = Object.keys(r.days).sort(); return have.length ? recentDays(now, count + 1).filter(k => k !== t && k >= have[0]) : []; };
+const to30 = (m: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, Math.round(m / 30) * 30));
+/** Recorded days among the last 14 finished owner-days. */
+export const followCount = (r: Rhythm, now: number): number => finished(r, FOLLOW_DAYS, now).filter(k => r.days[k]).length;
+/** Wake half an hour before the median first visit, bed half an hour after the median last, each to the nearest 30 and inside what the controls can show. Null under 7 recorded days. */
+export function followHours(r: Rhythm, now: number): { wake: number; bed: number; n: number } | null {
+  const used = finished(r, FOLLOW_DAYS, now).filter(k => r.days[k]);
+  if (used.length < FOLLOW_MIN) return null;
+  return { wake: to30(median(used.map(k => r.days[k].first)) - 30, WAKE_RANGE), bed: to30(median(used.map(k => r.days[k].last)) + 30, BED_RANGE), n: used.length };
+}
+/** On when chosen; when never chosen, on only while the owner has not set their own hours (`atDefaults`). */
+export const followOn = (r: Rhythm, atDefaults: boolean): boolean => r.follow ?? atDefaults;
+
+// A MATCHING CHARACTER: computed live from the last 28 finished days, never stored.
+export type ChronoId = 'weekender' | 'night-owl' | 'early-bird' | 'clockwork' | 'free-spirit';
+export interface Chrono { id: ChronoId; label: string; line: string; n: number; of: number; since: string }
+const CHRONO: Record<ChronoId, [string, string]> = {
+  'weekender': ['Weekender', 'Weekender: saves the best of the week for the weekend.'],
+  'night-owl': ['Night owl', 'Night owl: wide awake when the house is quiet.'],
+  'early-bird': ['Early bird', 'Early bird: up before the kettle.'],
+  'clockwork': ['Clockwork', 'Clockwork: could set a watch by you.'],
+  'free-spirit': ['Free spirit', 'Free spirit: never the same day twice.'],
+};
+export function chronotype(r: Rhythm, now: number): Chrono | null {
+  const win = finished(r, 28, now), used = win.filter(k => r.days[k]);
+  if (used.length < 14) return null;
+  const sum = (ks: string[]) => ks.reduce((a, k) => a + r.days[k].sec.reduce((x, y) => x + y, 0), 0), total = sum(used), firsts = used.map(k => r.days[k].first).sort((a, b) => a - b);
+  const q = (p: number) => firsts[Math.round((firsts.length - 1) * p)];
+  const id: ChronoId = total > 0 && sum(used.filter(isWeekend)) / total >= 0.6 ? 'weekender'
+    : median(used.map(k => r.days[k].last)) >= 1410 ? 'night-owl'
+    : median(firsts) <= 420 ? 'early-bird'
+    : q(0.75) - q(0.25) <= 30 ? 'clockwork' : 'free-spirit';
+  return { id, label: CHRONO[id][0], line: CHRONO[id][1], n: used.length, of: win.length, since: win[0] };
+}
+export const chronoEvidence = (c: Chrono): string => `${c.n} of ${c.of} days · since ${monthDay(c.since)}`;
+
+// GREETINGS: said at the start of a visit, from at least 7 recorded days of the last 14, each once an owner-day (late nights once in 7).
+export interface RhythmGreeting { id: 'late-nights' | 'not-expected' | 'waiting'; text: string }
+const daysBetween = (a: string, b: string) => { const p = parseKey(a), q2 = parseKey(b); return Math.round((new Date(q2.y, q2.m - 1, q2.d, 12).getTime() - new Date(p.y, p.m - 1, p.d, 12).getTime()) / 86_400_000); };
+export function rhythmGreeting(r: Rhythm, now: number, name: string): RhythmGreeting | null {
+  const used = finished(r, 14, now).filter(k => r.days[k]);
+  if (used.length < FOLLOW_MIN) return null;
+  const today = ownerDay(now), said = r.lastSaid ?? {}, mins = minuteOf(now), hour = new Date(now).getHours(), arrive = median(used.map(k => r.days[k].first));
+  const lateK = finished(r, 7, now).filter(k => r.days[k] && r.days[k].last >= 1500).length;
+  const lastLate = said['late-nights'];
+  if (lateK >= 3 && !(lastLate && daysBetween(lastLate, today) < 7)) return { id: 'late-nights', text: `${lateK} late nights this week. ${name} stayed up with you.` };
+  if (said['not-expected'] !== today && used.every(k => r.days[k].sec[hour] <= 0)) return { id: 'not-expected', text: `${name} did not expect you at ${clockText(mins)}. You are usually here around ${clockText(arrive)}.` };
+  if (said['waiting'] !== today && Math.abs(mins - arrive) <= 30) return { id: 'waiting', text: `${name} was waiting. You usually come about now.` };
+  return null;
+}
