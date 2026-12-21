@@ -186,7 +186,7 @@ Phase 3 review round 1, REVISE, fixed:
 
 ### December 21 · one question a day, and the real dog's day (life patterns, phase 4)
 
-Plan: `design/life-patterns-plan-2026-12-21.md` section 6; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer to follow, given the contract only.
+Plan: `design/life-patterns-plan-2026-12-21.md` section 6; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer Opus 5.5, given the contract only.
 
 - `askFor` gives one question by the owner-day clock, only after 3 recorded days, once an owner-day, off with a switch in the Noticed controls. It shows in the stage bar (revised after review; see life-patterns.md) and waits for a free bar. The dog replies once in the stage note; nothing is paid for answering.
 - The Coach's REAL LOG gains `Real {name} today: Walk Meal Training` with a 10-second Undo and a daily count capped at 6 a kind; a real performed rep logs `train` once in 30 minutes.
@@ -195,3 +195,6 @@ Plan: `design/life-patterns-plan-2026-12-21.md` section 6; rules in `design/life
 - Checks: selftest 594 checks; each rule mutated and caught (list in the report); closure fuzz now drives setAsks, unlogReal, logRealRep and bad question names. `scripts/test-checkin.cjs` is in release smoke. A `coach-real-day` surface was tried and not kept: REAL LOG exposes 40 existing hard-law hits (22 px fields, clipped trait labels) that are not this phase's; only `checkin-question` is recorded.
 - Not checked: Safari, a real phone, a screen reader, Thai.
 - Review round 1 (REVISE) and fix: the question moved out of the Now row (it hid Quiet and Reward; a double tap fired a care action) into the stage bar with a 60-second life, `Not today`, owner-day-turn guard, double-tap guard and focus to the reply; the Real row got 32 px equal-width buttons, a stable height, a 500 ms double-click guard and `Six is the most I log in a day.`; `asked-out` and `real-meal` texts reworded; chip `since` is the first day asked or logged, not the window start.
+- Review rounds 2 to 4, REVISE: `Training · 1` wrapped and its button grew to 43 px; the row took two lines where one fits; the question stayed up during the Cups game, then during a Practice rep on a phone, then during a rep on wide layouts where there are no tabs. Fixed: buttons 92 by 32 px and never wrapping, one line at 768 and 1440, and the question waits for the Care tab, for any game or outing, and for a Coach rep at every width. The unproven double-tap guard was deleted; a double tap still stores one answer and changes nothing in the pet state.
+- Review round 5, PASS. Open, should-fix: on wide layouts the rep's result card still counts as a rep in progress, so the question stays away until Next rep is pressed; the proofing path's rep phase is not reported, so the question could show during a proofing rep (read in the code, not run).
+- Not checked: a real turn of the owner-day and a clock-change night in the browser, WebKit, long dog names in the question bar, a tip or recap arriving while the question shows, the park and the Record and Park tabs on a phone, the wide-layout checks at 768, two tabs at once, a real phone, a screen reader.
