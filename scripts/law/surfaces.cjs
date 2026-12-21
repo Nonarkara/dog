@@ -75,6 +75,7 @@ module.exports = [
   { id: 'noticed', route: '/?mode=play', steps: [rhythm(13), click('History and care details')] },
   { id: 'noticed-empty', route: '/?mode=play', steps: [click('History and care details')] },
   { id: 'noticed-sample', route: '/?mode=play', steps: [click('History and care details'), click('See an example week')] },
+  { id: 'checkin-question', route: '/?mode=play', steps: [rhythm(5), seed((now) => { const d = new Date(now), p = (x) => String(x).padStart(2, '0'); return { wish: { day: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, kind: 'cups', done: true } }; })] },
   { id: 'bedtime', route: '/?mode=play', steps: [click(/^Bedtime and wake options/)] },
   { id: 'photo-no-camera', route: '/?mode=play', steps: [click(/^Take a photo with/, { wait: 1500 })], dialog: true },
   { id: 'quiet', route: '/?mode=play', steps: [click('Quiet companion view')] },

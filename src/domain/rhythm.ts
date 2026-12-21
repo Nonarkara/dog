@@ -53,9 +53,24 @@ export const addOpen = (r: Rhythm, now: number): Rhythm => touch(r, now, d => { 
 export const addCare = (r: Rhythm, kind: CareKind, now: number): Rhythm =>
   touch(r, now, d => { d.care = { ...d.care, [kind]: Math.min(COUNT_CAP, (d.care?.[kind] ?? 0) + 1) }; });
 export const answerAsk = (r: Rhythm, q: 'sleep' | 'out' | 'mood', value: number, now: number): Rhythm =>
-  !int(value, 0, q === 'out' ? 1 : 2) ? r : touch(r, now, d => { d.ask = { ...d.ask, [q]: value } as RhythmDay['ask']; });
+  !(q === 'sleep' || q === 'out' || q === 'mood') || !int(value, 0, q === 'out' ? 1 : 2) ? r : touch(r, now, d => { d.ask = { ...d.ask, [q]: value } as RhythmDay['ask']; });
+/** At most 6 a kind a day: a seventh is refused, so the count the owner sees is the count stored. */
+export const REAL_CAP = 6, TRAIN_GAP_MIN = 30;
 export const logReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', now: number): Rhythm =>
-  touch(r, now, d => { d.real = { ...d.real, [kind]: [...(d.real?.[kind] ?? []), minuteOf(now)].slice(-6) }; });
+  (r.days[ownerDay(now)]?.real?.[kind]?.length ?? 0) >= REAL_CAP ? r : touch(r, now, d => { d.real = { ...d.real, [kind]: [...(d.real?.[kind] ?? []), minuteOf(now)] }; });
+/** Take back the entry logged at `at`: the newest entry of that minute on that owner-day. Nothing else changes. */
+export const unlogReal = (r: Rhythm, kind: 'walk' | 'meal' | 'train', at: number): Rhythm => {
+  const key = ownerDay(at), d = r.days[key], list = d?.real?.[kind], i = list ? list.lastIndexOf(minuteOf(at)) : -1;
+  if (!d || !list || i < 0) return r;
+  const next = list.filter((_, j) => j !== i), real = { ...d.real }; if (next.length) real[kind] = next; else delete real[kind];
+  const { real: _old, ...rest } = d, day: RhythmDay = Object.keys(real).length ? { ...rest, real } : rest;
+  return { ...r, days: { ...r.days, [key]: day } };
+};
+/** A real, performed rep counts as a training session, but not twice inside 30 minutes. */
+export const logRealRep = (r: Rhythm, now: number): Rhythm => {
+  const last = r.days[ownerDay(now)]?.real?.train, m = minuteOf(now);
+  return last?.length && m - Math.max(...last) < TRAIN_GAP_MIN ? r : logReal(r, 'train', now);
+};
 export const addMoved = (r: Rhythm, seconds: number, now: number): Rhythm =>
   !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { d.moved = Math.min(MOVED_CAP, (d.moved ?? 0) + seconds); });
 
@@ -65,6 +80,8 @@ export const setFollow = (r: Rhythm, dogId: string, on: boolean): Rhythm => {
   const { [dogId]: _old, ...rest } = r.follow ?? {}, next = { ...rest, [dogId]: on }, keys = Object.keys(next);
   return { ...r, follow: Object.fromEntries(keys.slice(Math.max(0, keys.length - 16)).map(k => [k, next[k]])) };
 };
+/** The one-question-a-day switch. Same value, same memory object. Never set means on. */
+export const setAsks = (r: Rhythm, on: boolean): Rhythm => r.asks === on ? r : { ...r, asks: on };
 /** Note that `id` was said on this owner-day. Ids are `[a-z-]{1,24}` and days real dates, else nothing changes; at most 16 are kept, the newest. */
 export const markSaid = (r: Rhythm, id: string, ownerDayKey: string): Rhythm => {
   if (!SAID_KEY.test(id) || !realDate(ownerDayKey)) return r;
@@ -120,13 +137,34 @@ export function validRhythm(x: unknown): x is Rhythm {
   return true;
 }
 
+
+// ONE QUESTION A DAY: asked only after the dog has listened for 3 recorded days, only until one is answered, by the owner-day clock
+// (00:00 to 03:59 still belongs to the day before, so it asks how the day is, not whether you slept).
+export type AskId = 'sleep' | 'out' | 'mood';
+export interface Ask { id: AskId; text: string; answers: [string, number][] }
+export const ASK_MIN_DAYS = 3;
+export function askFor(r: Rhythm, now: number): Ask | null {
+  if (r.asks === false || Object.keys(r.days).length < ASK_MIN_DAYS) return null;
+  const d = r.days[ownerDay(now)];
+  if (d?.ask && (d.ask.sleep !== undefined || d.ask.out !== undefined || d.ask.mood !== undefined)) return null;
+  const m = minuteOf(now);
+  return m < 720 ? { id: 'sleep', text: 'Slept well?', answers: [['Yes', 2], ['So-so', 1], ['No', 0]] }
+    : m < 900 ? { id: 'out', text: 'Been outside today?', answers: [['Yes', 1], ['Not yet', 0]] }
+    : { id: 'mood', text: 'How is the day?', answers: [['Good', 2], ['Okay', 1], ['Hard', 0]] };
+}
+/** The dog's answer, in the stage note. The top value of each question wags; the middle leans; the bottom stays close. No reward goes with it. */
+export const askReply = (id: AskId, value: number, name: string): string =>
+  value === (id === 'out' ? 1 : 2) ? `${name} wags.` : value === 0 && id !== 'out' ? `${name} stays close.` : `${name} leans on you.`;
+
 // WHAT THE DOG NOTICED: plain rules over the stored days. Medians, never means; no sentence rests on fewer than 3 days.
-export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' | 'run';
+export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' | 'run' | 'asked-sleep' | 'asked-out' | 'real-walk' | 'real-meal';
 /** `n` days the sentence is computed from, `of` days looked at, `since` the first of them (YYYY-MM-DD), `early` when n < 7. */
 export interface Finding { id: FindingId; text: string; n: number; of: number; since: string; early: boolean }
 export const MIN_DAYS = 3, EARLY_BELOW = 7, MAX_SHOWN = 5;
 /** Median findings are counted in days used; count findings already carry their count in the sentence, so their chip says what was counted over. */
 const COUNTED: FindingId[] = ['late', 'gaps', 'run'];
+/** Findings from the owner's own words and logs: counted in days asked or logged, never an early guess. */
+const ASKED: FindingId[] = ['asked-sleep', 'asked-out'], REAL: FindingId[] = ['real-walk', 'real-meal'];
 
 const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return { y, m, d }; };
 /** The `count` owner-days ending on the owner-day of `now`, oldest first. Local wall-clock arithmetic, so a clock change never skips or repeats a day. */
@@ -179,7 +217,17 @@ export function findings(r: Rhythm, now: number): Finding[] {
   if (missed >= 2 && done.length >= 7) add('gaps', `${missed} days without a visit in the last ${done.length}.`, usedDone.length, done);
   let run = 0, best = 0; for (const k of incl) { run = has(k) ? run + 1 : 0; best = Math.max(best, run); }
   if (best >= 4) add('run', `Longest run: ${best} days in a row.`, usedIncl.length, incl);
-  return out.slice(0, MAX_SHOWN);
+  // Room is kept for what the owner told the dog: at most one answers finding and one real-dog finding take their slots first; visit findings fill the rest, in order.
+  const extra: Finding[] = [], own = (id: FindingId, text: string, n: number) => { if (n >= MIN_DAYS && incl.length) extra.push({ id, text, n, of: incl.length, since: incl[0], early: false }); };
+  const asked = (q: AskId) => usedIncl.filter(k => r.days[k].ask?.[q] !== undefined);
+  const sl = asked('sleep'), ou = asked('out');
+  if (sl.length >= MIN_DAYS && sl.length >= ou.length) own('asked-sleep', `You slept well on ${sl.filter(k => r.days[k].ask!.sleep === 2).length} of ${sl.length} days I asked.`, sl.length);
+  else if (ou.length >= MIN_DAYS) own('asked-out', `You were outside on ${ou.filter(k => r.days[k].ask!.out === 1).length} of ${ou.length} days I asked.`, ou.length);
+  const firsts = (kind: 'walk' | 'meal') => usedIncl.filter(k => r.days[k].real?.[kind]?.length).map(k => Math.min(...r.days[k].real![kind]!));
+  const rw = firsts('walk'), rm = firsts('meal');
+  if (rw.length >= MIN_DAYS) own('real-walk', `The first real walk of the day is usually around ${clockText(median(rw))}.`, rw.length);
+  else if (rm.length >= MIN_DAYS) own('real-meal', `The first meal of the day is usually around ${clockText(median(rm))}.`, rm.length);
+  return [...out.slice(0, MAX_SHOWN - extra.length), ...extra];
 }
 
 /** Flat steps for the week grid: 0 none, 1 under a minute, 2 under five, 3 five or more. */
@@ -208,13 +256,20 @@ function buildSample(): Rhythm {
     sec[wkend ? 9 : 7] = 180; sec[wkend ? 10 : 8] = 120; sec[13] = 120;
     if (!today) { sec[19] = 300; sec[20] = 900; sec[21] = 1200; sec[22] = 420; }
     if (late) { sec[23] = 600; sec[0] = 420; sec[1] = 120; }
-    days[key] = { sec, first: (wkend ? 540 : 450) + (i * 7) % 15, last: today ? 750 : late ? 1505 + i : 1350 + (i * 5) % 20, opens: 2 };
+    const first = (wkend ? 540 : 450) + (i * 7) % 15;
+    days[key] = { sec, first, last: today ? 750 : late ? 1505 + i : 1350 + (i * 5) % 20, opens: 2 };
+    // What the owner told the dog: sleep asked on 7 days (4 slept well), outside asked on 4, a real walk logged on 6 and a meal on 5.
+    if ([0, 1, 5, 6, 8, 9, 12].includes(i)) days[key].ask = { sleep: [0, 1, 5, 9].includes(i) ? 2 : 1 };
+    else if ([4, 10, 11, 13].includes(i)) days[key].ask = { out: i === 10 || i === 13 ? 1 : 0 };
+    if ([0, 1, 4, 6, 8, 12].includes(i)) days[key].real = { walk: [first + 40 + (i * 3) % 12] };
+    if ([0, 4, 5, 8, 9].includes(i)) days[key].real = { ...days[key].real, meal: [first + 20] };
   }
   return { v: 1, since: new Date(2026, 11, 1, 7).getTime(), days };
 }
 export const SAMPLE_RHYTHM: Rhythm = buildSample();
 
 export const evidence = (f: Finding): string =>
+  ASKED.includes(f.id) ? `${f.n} days asked · since ${monthDay(f.since)}` : REAL.includes(f.id) ? `${f.n} days logged · since ${monthDay(f.since)}` :
   `${COUNTED.includes(f.id) ? `${f.n} days recorded of the last ${f.of}` : `${f.n} of ${f.of} days`} · since ${monthDay(f.since)}`;
 /** Days in the window `findings` looks at that have anything on record. */
 export function recentRecorded(r: Rhythm, now: number): number { const w = look(r, now); return w ? w.incl.filter(k => r.days[k] !== undefined).length : 0; }

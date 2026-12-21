@@ -39,6 +39,8 @@ import {
 } from '../domain/training';
 import { PracticeDeck } from './PracticeDeck';
 import {Help} from './Help';
+import {logReal,logRealRep,ownerDay,REAL_CAP,unlogReal} from '../domain/rhythm';
+import {memoryState,readRhythm,updateRhythm} from '../utils/rhythmStore';
 import type {PerformPose} from './trainingMotion';
 
 export interface CoachPanelProps {
@@ -113,6 +115,23 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
   const [outcome, setOutcome] = useState<RepOutcome | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [obsTag, setObsTag] = useState<ObservationTag>(OBSERVATION_TAGS[0]);
+  // THE REAL DOG'S DAY: one tap logs the minute; the button reads Undo for 10 seconds, then the kind with today's count.
+  const [dayTick, setDayTick] = useState(0);
+  const [undo, setUndo] = useState<{ kind: 'walk' | 'meal' | 'train'; at: number } | null>(null);
+  const undoTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (undoTimer.current !== null) window.clearTimeout(undoTimer.current); }, []);
+  const realDay = React.useMemo(() => memoryState() === 'ok' || memoryState() === 'empty' ? readRhythm().days[ownerDay(Date.now())]?.real ?? {} : null, [dayTick, mode]);
+  const tapReal = (kind: 'walk' | 'meal' | 'train'): void => {
+    if (undo?.kind === kind) {
+      updateRhythm(r => unlogReal(r, kind, undo.at)); setUndo(null);
+      if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+    } else {
+      const at = Date.now(); updateRhythm(r => logReal(r, kind, at));
+      if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+      setUndo({ kind, at }); undoTimer.current = window.setTimeout(() => { setUndo(null); setDayTick(n => n + 1); }, 10_000);
+    }
+    setDayTick(n => n + 1);
+  };
 
   /** When the timer was armed, in the same clock the panel measures with. */
   const armedAtRef = useRef<number | null>(null);
@@ -240,6 +259,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
     if(!saved){setPhase('idle');showNote('Rep was not saved. Please try again.');return;}
     if(selectedBehaviour.current!==behaviourName)return;
     stateRef.current=saved;
+    if (real && input.performed) { const at = Date.now(); updateRhythm(r => logRealRep(r, at)); setDayTick(n => n + 1); }
     setOutcome({
       strength: result.outcome.behaviour.strength,
       delta: result.outcome.delta,
@@ -706,6 +726,17 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
             </div>
           )}
         </div>
+
+        {/* ---- the real dog's day ---------------------------------------------- */}
+        {realDay && (
+          <div className="coach-realday flex shrink-0 flex-wrap items-center gap-1.5 border-hairline-t px-2 py-1.5">
+            <span className="label">{`Today with the real ${dog.name}:`}</span>
+            {([['walk', 'Walk'], ['meal', 'Meal'], ['train', 'Training']] as const).map(([kind, label]) => {
+              const n = realDay[kind]?.length ?? 0, undoing = undo?.kind === kind;
+              return <button key={kind} type="button" onClick={() => tapReal(kind)} disabled={!undoing && n >= REAL_CAP} aria-label={undoing ? `Undo ${label.toLowerCase()}` : undefined} className={`btn btn-quiet border-hairline ${TINY_BTN}`}>{undoing ? 'Undo' : n > 0 ? `${label} · ${n}` : label}</button>;
+            })}
+          </div>
+        )}
 
         {/* ---- the attempt history -------------------------------------------- */}
         <div className="flex shrink-0 items-baseline justify-between gap-2 border-hairline-t px-2 py-1">

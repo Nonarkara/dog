@@ -4,8 +4,8 @@
  * Everything here is read from the memory on this device (src/domain/rhythm.ts); nothing is sent anywhere.
  */
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {chronoEvidence, chronotype, evidence, findings, recentRecorded, MIN_DAYS, SAMPLE_NOW, SAMPLE_RHYTHM, weekGrid} from '../domain/rhythm';
-import {forgetRhythm, memoryState, readRhythm} from '../utils/rhythmStore';
+import {chronoEvidence, chronotype, evidence, findings, recentRecorded, MIN_DAYS, SAMPLE_NOW, SAMPLE_RHYTHM, setAsks, weekGrid} from '../domain/rhythm';
+import {forgetRhythm, memoryState, readRhythm, updateRhythm} from '../utils/rhythmStore';
 
 const SCALE = ['04', '10', '16', '22'] as const;
 
@@ -69,6 +69,7 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
       : <p className="text-[12px]">{recorded > 0 ? `Learning your days. First guess after ${MIN_DAYS} days: day ${Math.min(MIN_DAYS, recorded)} of ${MIN_DAYS}.` : `Learning your days. First guess after ${MIN_DAYS} days.`}</p>)}
     </div>
     <div className="noticed-controls text-[12px]">
+      {!sample && (state === 'ok' || state === 'empty') && <label className="follow-hours noticed-asks"><input type="checkbox" checked={mem.asks !== false} onClick={() => { updateRhythm(r => setAsks(r, r.asks === false)); setTick(n => n + 1); }} onChange={() => {}} /><span className="follow-box" aria-hidden="true" /><span>Ask me one question a day</span></label>}
       {state !== 'unreadable' || sample ? <button type="button" className="btn-quiet" aria-pressed={sample} onClick={() => setSample(s => !s)}>{sample ? 'Back to my days' : 'See an example week'}</button> : null}
       <button type="button" className="btn-quiet" aria-expanded={open} aria-controls="noticed-remembers" onClick={() => setOpen(o => !o)}>{`What ${name} remembers`} {open ? '▾' : '›'}</button>
     </div>

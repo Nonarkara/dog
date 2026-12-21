@@ -1124,7 +1124,7 @@ html {font-synthesis:none;}
    fit the console's 102px budget. At 1.35 two lines were 35.1px and a long
    dog name pushed the console half a pixel over the budget it has always
    had. The sentence keeps both lines and the whole instruction. */
-.care-console:not(.care-detail-view)>.care-body .care-cue>p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
+.care-console:not(.care-detail-view)>.care-body .care-cue>p,.care-console:not(.care-detail-view)>.care-body .care-ask>p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
 .region-coach>.panel-head button:not(.help-dot) {min-height:24px;padding:0 6px;font-size:11px;}
@@ -1514,6 +1514,8 @@ html {font-synthesis:none;}
 .care-cue-dialog p{line-height:1.5;overflow-wrap:anywhere;padding-bottom:3px;}
 .care-cue-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .care-cue-actions>button{min-height:44px;}
+.care-ask>p{block-size:calc(2lh + 1px);align-content:center;overflow:hidden;overflow-wrap:anywhere;}
+.care-ask-btn{padding:0 10px;}
 .care-step-btn:active{transform:scale(.97);}
 .care-step-btn:disabled{opacity:.45;cursor:default;}
 .care-step[data-why=idle]>.care-step-btn,.care-step[data-why=wish]>.care-step-btn{background:transparent;color:var(--accent);}

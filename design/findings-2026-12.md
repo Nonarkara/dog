@@ -183,3 +183,15 @@ Phase 3 review round 1, REVISE, fixed:
 - Review round 3, PASS: three dogs over three days left hand-set hours alone; without the once-a-day guard the hours were never applied or announced twice; boundary arrivals around 04:00 and midnight gave the right greeting.
 - Kept on purpose: the note does not name the dog; at 320 the three-line "did not expect you" greeting makes the dog's canvas 17 px shorter while it shows (the stage frame does not move); following applies to the dog active when a visit starts.
 - Not checked: a real tab returning after 30 minutes, two tabs at once, deleting and re-adding a dog, an imported dog id outside the allowed form, Safari, a real phone, a screen reader. One selftest case uses a day whose first visit is after its last, which cannot happen; its assertion still holds.
+
+### December 21 · one question a day, and the real dog's day (life patterns, phase 4)
+
+Plan: `design/life-patterns-plan-2026-12-21.md` section 6; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer to follow, given the contract only.
+
+- `askFor` gives one question by the owner-day clock, only after 3 recorded days, once an owner-day, off with a switch in the Noticed controls. It shows in the idle slot of the home care panel and yields at once to a need, call or wish. The dog replies once in the stage note; nothing is paid for answering.
+- The Coach's REAL LOG gains `Today with the real {name}: Walk Meal Training` with a 10-second Undo and a daily count capped at 6 a kind; a real performed rep logs `train` once in 30 minutes.
+- `findings` keeps its five and reserves a slot for one answers finding and one real-dog finding; the sample week shows both.
+- Decisions: the quiet-time offer counts as idle (it is typed `need` only because it has a button); 00:00 to 03:59 asks how the day is (owner-day clock); 15:00 itself belongs to the afternoon-and-after question. `logReal` now refuses a seventh entry instead of dropping the oldest, so the count shown is the count kept.
+- Checks: selftest 594 checks; each rule mutated and caught (list in the report); closure fuzz now drives setAsks, unlogReal, logRealRep and bad question names. `scripts/test-checkin.cjs` is in release smoke. A `coach-real-day` surface was tried and not kept: REAL LOG exposes 40 existing hard-law hits (22 px fields, clipped trait labels) that are not this phase's; only `checkin-question` is recorded.
+- Not checked: Safari, a real phone, a screen reader, focus after an answer (the row unmounts and focus falls to the page), Thai.
+

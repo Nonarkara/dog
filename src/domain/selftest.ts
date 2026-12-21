@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1171,12 +1171,12 @@ console.log('\nRHYTHM');
    const kinds=['feed','play','pet','walk','train','cups','answered','missed'] as const;
    let q=emptyRhythm(at(1,12)),allValid=true,steps=0;
    for(let i=0;i<4000;i++){
-     const day=Math.floor(rnd()*70),hr=rnd()<.3?3+Math.floor(rnd()*2):Math.floor(rnd()*24),t=new Date(2026,8,1+day,hr,Math.floor(rnd()*60)).getTime(),c=Math.floor(rnd()*10);
-     q=c===0?addActive(q,rnd()<.2?5000:15,t):c===1?addOpen(q,t):c===2?addCare(q,kinds[Math.floor(rnd()*8)],t):c===3?answerAsk(q,(['sleep','out','mood'] as const)[Math.floor(rnd()*3)],Math.floor(rnd()*4),t):c===4?logReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],t):c===5?addMoved(q,rnd()<.2?99_999:30,t):c===6?setFollow(q,['expo-2021','dog-'+Math.floor(rnd()*30),'bad id','x'.repeat(65)][Math.floor(rnd()*4)],rnd()<.5):c===7?markSaid(q,['late-nights','not-expected','waiting','follow','Bad_Id','a'.repeat(25),'k'+'-'.repeat(Math.floor(rnd()*5))][Math.floor(rnd()*7)],rnd()<.1?'2026-02-31':ownerDay(t)):c===8?markSaid(q,'x'+'-'.repeat(Math.floor(rnd()*9)),ownerDay(t)):addActive(q,15,t);
+     const day=Math.floor(rnd()*70),hr=rnd()<.3?3+Math.floor(rnd()*2):Math.floor(rnd()*24),t=new Date(2026,8,1+day,hr,Math.floor(rnd()*60)).getTime(),c=Math.floor(rnd()*14);
+     q=c===0?addActive(q,rnd()<.2?5000:15,t):c===1?addOpen(q,t):c===2?addCare(q,kinds[Math.floor(rnd()*8)],t):c===3?answerAsk(q,(['sleep','out','mood'] as const)[Math.floor(rnd()*3)],Math.floor(rnd()*4),t):c===4?logReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],t):c===5?addMoved(q,rnd()<.2?99_999:30,t):c===6?setFollow(q,['expo-2021','dog-'+Math.floor(rnd()*30),'bad id','x'.repeat(65)][Math.floor(rnd()*4)],rnd()<.5):c===7?markSaid(q,['late-nights','not-expected','waiting','follow','Bad_Id','a'.repeat(25),'k'+'-'.repeat(Math.floor(rnd()*5))][Math.floor(rnd()*7)],rnd()<.1?'2026-02-31':ownerDay(t)):c===8?markSaid(q,'x'+'-'.repeat(Math.floor(rnd()*9)),ownerDay(t)):c===10?setAsks(q,rnd()<.5):c===11?unlogReal(q,(['walk','meal','train'] as const)[Math.floor(rnd()*3)],rnd()<.7?t:t+60_000*Math.floor(rnd()*90)):c===12?logRealRep(q,t):c===13?answerAsk(q,(['sleep','out','mood','bogus','__proto__'] as const)[Math.floor(rnd()*5)] as 'sleep',Math.floor(rnd()*4),t):addActive(q,15,t);
      steps++;if(!validRhythm(q)){allValid=false;break;}
    }
    let hot=emptyRhythm(at(4,12));for(let i=0;i<500;i++)hot=addActive(addOpen(addMoved(hot,9999,at(4,7,i%60)),at(4,7)),15,at(4,7));
-   ok('4000 random reducer calls over 70 days always leave a valid memory',allValid&&steps===4000&&validRhythm(hot));}
+   ok('4000 random reducer calls (answers, logs, undo, the switch among them) over 70 days always leave a valid memory',allValid&&steps===4000&&validRhythm(hot));}
   for(const [name,x] of bad)ok('a memory with '+name+' is refused',!validRhythm(x));
   ok('care that grew is recorded once per tap',JSON.stringify(grownCare({feed:1},{feed:3,pet:1},false))===JSON.stringify(['feed','feed','pet']));
   ok('a missed call is the dog\'s, never recorded',grownCare({},{missed:2,feed:1},false).join()==='feed');
@@ -1222,7 +1222,7 @@ console.log('\nRHYTHM');
     const big=mem({...range(1,19,d=>day(450+d%7*5,d%4===0?1530:1250,{7:200,8:100,20:300+d,21:400,23:d%4===0?500:0,0:d%4===0?300:0})),...range(20,20,flat)});
     for(const[name,r,at]of[['a busy memory',big,NOW],['the sample',SAMPLE_RHYTHM,SAMPLE_NOW]]as const){
       const f=findings(r,at);
-      ok(`${name}: every finding carries n, of and since, n is at least 3 and within of`,f.length>0&&f.every(x=>Number.isInteger(x.n)&&x.n>=3&&x.n<=x.of&&x.of<=15&&/^\d{4}-\d\d-\d\d$/.test(x.since)&&x.early===(x.n<7)&&x.text.length>0));
+      ok(`${name}: every finding carries n, of and since, n is at least 3 and within of`,f.length>0&&f.every(x=>Number.isInteger(x.n)&&x.n>=3&&x.n<=x.of&&x.of<=15&&/^\d{4}-\d\d-\d\d$/.test(x.since)&&x.early===(x.n<7&&!/^(asked|real)-/.test(x.id))&&x.text.length>0));
       ok(`${name}: at most five are shown`,f.length<=5);
     }
     ok('a finding with n of 2 or fewer never appears, whatever the memory',(()=>{for(let n=0;n<=5;n++){const f=findings(mem(range(21-n,20,flat)),NOW);if(f.some(x=>x.n<3))return false;}return true;})());
@@ -1230,7 +1230,7 @@ console.log('\nRHYTHM');
     ok('the sample is a valid memory of 14 days with 12 visited',validRhythm(SAMPLE_RHYTHM)&&Object.keys(SAMPLE_RHYTHM.days).length===12);
     ok('the sample gives the same findings on every run',(()=>{const a=JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW));for(let i=0;i<5;i++)if(JSON.stringify(findings(SAMPLE_RHYTHM,SAMPLE_NOW))!==a)return false;return true;})());
     {const f=findings(SAMPLE_RHYTHM,SAMPLE_NOW);
-     ok('the sample says what it was built to say',JSON.stringify(f.map(x=>x.id))==='["first","last","late","weekend","part"]'&&/^You usually arrive around \d\d:\d\d\.$/.test(f[0].text)&&/^Your last visit is usually around \d\d:\d\d\.$/.test(f[1].text)&&f[2].text==='2 nights this week you were here after 01:00.'&&/^Weekends start \d+ min later than weekdays\.$/.test(f[3].text)&&f[4].text==='Most of our time is in the evening.');}
+     ok('the sample says what it was built to say',JSON.stringify(f.map(x=>x.id))==='["first","last","late","asked-sleep","real-walk"]'&&/^You usually arrive around \d\d:\d\d\.$/.test(f[0].text)&&/^Your last visit is usually around \d\d:\d\d\.$/.test(f[1].text)&&f[2].text==='2 nights this week you were here after 01:00.'&&f[3].text==='You slept well on 4 of 7 days I asked.'&&/^The first real walk of the day is usually around \d\d:\d\d\.$/.test(f[4].text)&&evidence(f[3])==='7 days asked · since 1 Dec'&&evidence(f[4])==='6 days logged · since 1 Dec');}
     {const before=JSON.stringify(big);findings(big,NOW);weekGrid(big,NOW);recentRecorded(big,NOW);ok('reading the memory never changes it',JSON.stringify(big)===before);}
     // The grid: 7 owner-days, newest last, 24 cells, flat steps, and the words say what the colours say.
     {const g=weekGrid(mem({[nov(19)]:day(420,1380,{7:30,8:120,21:400,22:60}),[nov(20)]:day(480,480,{9:20})}),NOW);
@@ -1318,6 +1318,62 @@ console.log('\nFOLLOW AND GREET');
    ok('a runaway dog gets no greeting at all',welcomeBack(st,after(2,{away:true}),'Rex',rg)===null);
    ok('sleep keeps its own message',/is asleep/.test(welcomeBack(st,after(2,{sleep:{...st.sleep,asleep:true}}),'Rex',rg)||''));
    ok('an unmet need keeps the plain greeting; one point above does not',/glad you are back/.test(welcomeBack(st,after(2,{needs:{...st.needs,hunger:UNMET_NEED-1}}),'Rex',rg)||'')&&welcomeBack(st,after(2,{needs:{...st.needs,hunger:UNMET_NEED}}),'Rex',rg)===rg.text);}
+
+  // ONE QUESTION A DAY: by the owner-day clock, once, never before 3 recorded days, and off when switched off.
+  {
+    const three=mem(range(18,20,()=>day(480,1200))),next=(d:number,h:number,mi=0)=>new Date(2026,10,d,h,mi).getTime();
+    ok('11:59 asks about sleep, 12:00 about the outdoors, 14:59 still, 15:00 how the day is',askFor(three,at(11,59))?.id==='sleep'&&askFor(three,at(12,0))?.id==='out'&&askFor(three,at(14,59))?.id==='out'&&askFor(three,at(15,0))?.id==='mood'&&askFor(three,at(23,0))?.id==='mood'&&askFor(three,at(4,0))?.id==='sleep');
+    ok('the words and the answers are exact',(()=>{const a=askFor(three,at(9)),b=askFor(three,at(13)),c=askFor(three,at(18));return JSON.stringify(a)===JSON.stringify({id:'sleep',text:'Slept well?',answers:[['Yes',2],['So-so',1],['No',0]]})&&JSON.stringify(b)===JSON.stringify({id:'out',text:'Been outside today?',answers:[['Yes',1],['Not yet',0]]})&&JSON.stringify(c)===JSON.stringify({id:'mood',text:'How is the day?',answers:[['Good',2],['Okay',1],['Hard',0]]});})());
+    ok('the dog listens first: two recorded days ask nothing, three can',askFor(mem(range(19,20,()=>day(480,1200))),at(9))===null&&askFor(mem(range(10,12,()=>day(480,1200))),at(9))!==null&&askFor(emptyRhythm(NOW),at(9))===null);
+    ok('one question an owner-day: any of the three answered silences the rest of that day, not the next',(()=>{for(const[q,v]of[['sleep',2],['out',0],['mood',1]]as const){const m=answerAsk(three,q,v,at(9));if(askFor(m,at(9,1))!==null||askFor(m,at(13))!==null||askFor(m,at(18))!==null||askFor(m,next(21,9))===null)return false;}return true;})());
+    {const m=mem(range(17,19,()=>day(480,1200))),t=next(21,0,30),a=answerAsk(m,'mood',1,t);
+     ok('00:30 asks how the day is, and the answer belongs to the owner-day before',askFor(m,t)?.id==='mood'&&a.days[nov(20)]?.ask?.mood===1&&a.days[nov(21)]===undefined&&askFor(a,next(21,3,59))===null&&askFor(a,next(21,4,0))?.id==='sleep');}
+    ok('the off switch stops the question, and on brings it back',askFor(mem(three.days,{asks:false}),at(9))===null&&askFor(setAsks(mem(three.days,{asks:false}),true),at(9))!==null&&askFor(mem(three.days,{asks:true}),at(9))!==null&&setAsks(three,true).asks===true);
+    ok('setAsks with the same value returns the same memory',(()=>{const m=mem(three.days,{asks:false});return setAsks(m,false)===m;})());
+    ok('an out-of-range answer or an unknown question changes nothing',answerAsk(three,'out',2,at(9))===three&&answerAsk(three,'sleep',3,at(9))===three&&answerAsk(three,'sleep',-1,at(9))===three&&answerAsk(three,'sleep',1.5,at(9))===three&&answerAsk(three,'bogus' as 'sleep',1,at(9))===three&&answerAsk(three,'__proto__' as 'sleep',1,at(9))===three);
+    ok('the dog answers: wags, leans, stays close, and nothing else',askReply('sleep',2,'Rex')==='Rex wags.'&&askReply('sleep',1,'Rex')==='Rex leans on you.'&&askReply('sleep',0,'Rex')==='Rex stays close.'&&askReply('out',1,'Rex')==='Rex wags.'&&askReply('out',0,'Rex')==='Rex leans on you.'&&askReply('mood',2,'Rex')==='Rex wags.'&&askReply('mood',1,'Rex')==='Rex leans on you.'&&askReply('mood',0,'Rex')==='Rex stays close.');
+  }
+  // What the owner told the dog: asked days and logged days, in their own findings, inside the five.
+  {
+    const withAsk=(q:'sleep'|'out',vals:number[],from=10)=>mem(range(from,from+Math.max(vals.length,6)-1,d=>{const i=d-from,x=day(480,1200);if(i<vals.length)x.ask={[q]:vals[i]} as RhythmDay['ask'];return x;}));
+    const idsOf=(m:Rhythm)=>findings(m,NOW).map(x=>x.id);
+    ok('slept well needs 3 asked days: 2 say nothing, 3 say k of n',!idsOf(withAsk('sleep',[2,2])).includes('asked-sleep')&&findings(withAsk('sleep',[2,1,2]),NOW).find(x=>x.id==='asked-sleep')?.text==='You slept well on 2 of 3 days I asked.');
+    ok('only a Yes counts as slept well',findings(withAsk('sleep',[1,0,1,1]),NOW).find(x=>x.id==='asked-sleep')?.text==='You slept well on 0 of 4 days I asked.');
+    ok('outside needs 3 asked days too, and only a Yes counts',!idsOf(withAsk('out',[1,1])).includes('asked-out')&&findings(withAsk('out',[1,0,0]),NOW).find(x=>x.id==='asked-out')?.text==='You were outside on 1 of 3 days I asked.');
+    {const both=(s:number,o:number)=>mem(range(8,19,d=>{const x=day(480,1200);if(d-8<s)x.ask={sleep:2};else if(d-8<s+o)x.ask={out:1};return x;}));
+     ok('both asked: the one with more days is shown, a tie goes to sleep',idsOf(both(3,4)).filter(x=>x.startsWith('asked')).join()==='asked-out'&&idsOf(both(4,3)).filter(x=>x.startsWith('asked')).join()==='asked-sleep'&&idsOf(both(3,3)).filter(x=>x.startsWith('asked')).join()==='asked-sleep'&&idsOf(both(2,3)).filter(x=>x.startsWith('asked')).join()==='asked-out'&&idsOf(both(3,2)).filter(x=>x.startsWith('asked')).join()==='asked-sleep');}
+    {const f=findings(withAsk('sleep',[2,2,1]),NOW).find(x=>x.id==='asked-sleep')!;
+     ok('an answers chip counts days asked, never an early guess',evidence(f)==='3 days asked · since 10 Nov'&&f.early===false&&f.n===3&&f.of===11);}
+    ok('answers older than the last 14 days are not counted',!idsOf(mem({...range(1,3,()=>({...day(480,1200),ask:{sleep:2}})),...range(14,19,()=>day(480,1200))})).includes('asked-sleep'));
+    const withReal=(kind:'walk'|'meal',logs:number[][],from=10)=>mem(range(from,from+Math.max(logs.length,6)-1,d=>{const i=d-from,x=day(480,1200);if(i<logs.length)x.real={[kind]:logs[i]};return x;}));
+    ok('a real walk needs 3 logged days: 2 say nothing',!idsOf(withReal('walk',[[500],[520]])).includes('real-walk')&&findings(withReal('walk',[[500],[520],[540]]),NOW).find(x=>x.id==='real-walk')?.text==='The first real walk of the day is usually around 08:40.');
+    ok('the time is the median of each day\'s first log, not of every log',findings(withReal('walk',[[500,1000],[520],[540,600,700]]),NOW).find(x=>x.id==='real-walk')?.text==='The first real walk of the day is usually around 08:40.');
+    ok('a meal needs 3 logged days; a walk wins over a meal',findings(withReal('meal',[[720],[740],[760]]),NOW).find(x=>x.id==='real-meal')?.text==='The first meal of the day is usually around 12:20.'&&!idsOf(withReal('meal',[[720],[740]])).includes('real-meal')&&(()=>{const w=withReal('walk',[[500],[520],[540]]),m=mem(Object.fromEntries(Object.entries(w.days).map(([k,x])=>[k,{...x,real:{...x.real,meal:[720]}}])));const f=idsOf(m).filter(x=>x.startsWith('real'));return f.join()==='real-walk';})());
+    {const f=findings(withReal('walk',[[500],[520],[540]]),NOW).find(x=>x.id==='real-walk')!;
+     ok('a real-dog chip counts days logged, never an early guess',evidence(f)==='3 days logged · since 10 Nov'&&f.early===false&&f.n===3);}
+    ok('real logs older than the last 14 days are not counted',!idsOf(mem({...range(1,3,()=>({...day(480,1200),real:{walk:[500]}})),...range(14,19,()=>day(480,1200))})).includes('real-walk'));
+    // The slots: five visit findings and both new kinds still return five, one of each new kind, the first three visit findings unchanged.
+    const rich=(extra:(d:number,x:RhythmDay)=>void)=>mem(range(1,19,d=>{const x=day(450+d%7*5,d%3===0?1530:1250,{7:200,8:100,20:300+d,21:400,23:d%3===0?500:0,0:d%3===0?300:0});extra(d,x);return x;}));
+    const plain5=findings(rich(()=>{}),NOW),both5=findings(rich((d,x)=>{if(d>=12)x.ask={sleep:2};if(d>=12)x.real={walk:[500]};}),NOW);
+    ok('five visit findings with nothing told: five, all visit findings',plain5.length===5&&plain5.every(x=>!/^(asked|real)-/.test(x.id)));
+    ok('with an answers finding and a real-dog finding the total is still five, one of each',both5.length===5&&both5.filter(x=>x.id==='asked-sleep').length===1&&both5.filter(x=>x.id==='real-walk').length===1&&both5.slice(0,3).every((x,i)=>x.id===plain5[i].id)&&both5.slice(0,3).every(x=>!/^(asked|real)-/.test(x.id)));
+    {const one=findings(rich((d,x)=>{if(d>=12)x.ask={out:1};}),NOW);ok('one new kind alone takes one slot: four visit findings and it',one.length===5&&one.slice(0,4).every((x,i)=>x.id===plain5[i].id)&&one[4].id==='asked-out');}
+    ok('nothing told, nothing reserved: a thin memory still gets all its visit findings',findings(mem(range(18,20,()=>day(480,1200))),NOW).length===findings(mem(range(18,20,()=>day(480,1200))),NOW).filter(x=>!/^(asked|real)-/.test(x.id)).length);
+  }
+  // The real dog's day: a tap logs, six a kind a day at most, undo removes exactly that entry, a performed rep logs training once in 30 minutes.
+  {
+    const e=emptyRhythm(NOW),t=(h:number,mi=0)=>new Date(2026,10,20,h,mi).getTime();
+    const w1=logReal(e,'walk',t(8,0)),w2=logReal(w1,'walk',t(8,5));
+    ok('a tap logs the current minute of the owner-day',w1.days[nov(20)].real?.walk?.join()==='480'&&w2.days[nov(20)].real?.walk?.join()==='480,485'&&validRhythm(w2));
+    ok('six a kind a day: the seventh is refused and returns the same memory; the other kinds and the next day are open',(()=>{let m=e;for(let i=0;i<6;i++)m=logReal(m,'walk',t(8,i));return m.days[nov(20)].real!.walk!.length===6&&logReal(m,'walk',t(9))===m&&logReal(m,'meal',t(9))!==m&&logReal(m,'walk',new Date(2026,10,21,9).getTime())!==m&&validRhythm(m);})());
+    ok('undo removes exactly the entry it was shown for and nothing else',unlogReal(w2,'walk',t(8,5)).days[nov(20)].real?.walk?.join()==='480'&&unlogReal(w2,'walk',t(8,0)).days[nov(20)].real?.walk?.join()==='485');
+    ok('two taps in one minute: undo takes one of them',unlogReal(logReal(w1,'walk',t(8,0)),'walk',t(8,0)).days[nov(20)].real?.walk?.join()==='480');
+    ok('undoing the only entry leaves a valid day with no real key; undoing what is not there changes nothing',(()=>{const u=unlogReal(w1,'walk',t(8,0));return u.days[nov(20)].real===undefined&&validRhythm(u)&&unlogReal(w1,'walk',t(8,1))===w1&&unlogReal(w1,'meal',t(8,0))===w1&&unlogReal(e,'walk',t(8,0))===e;})());
+    ok('undo leaves the other kinds of the day alone',(()=>{const m=logReal(logReal(w1,'meal',t(12)),'train',t(18)),u=unlogReal(m,'walk',t(8,0));return u.days[nov(20)].real?.meal?.join()==='720'&&u.days[nov(20)].real?.train?.join()==='1080'&&u.days[nov(20)].real?.walk===undefined;})());
+    {const a=logRealRep(e,t(8,0)),b=logRealRep(a,t(8,29)),c=logRealRep(a,t(8,30));
+     ok('a performed rep logs training, not again inside 30 minutes, but at 30',a.days[nov(20)].real?.train?.join()==='480'&&b===a&&c.days[nov(20)].real?.train?.join()==='480,510');}
+    ok('a hand-logged training counts for the 30 minutes, and the cap still holds',(()=>{const hand=logReal(e,'train',t(8,0));let m=e;for(let i=0;i<6;i++)m=logReal(m,'train',t(8,i*40));return logRealRep(hand,t(8,10))===hand&&logRealRep(m,t(12))===m&&REAL_CAP===6;})());
+  }
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);

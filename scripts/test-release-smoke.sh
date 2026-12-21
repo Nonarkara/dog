@@ -62,4 +62,5 @@ DOG_URL="$preview/?mode=play" node scripts/test-load-failure.cjs
 DOG_URL="$preview" node scripts/test-rhythm-private.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-noticed.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-follow-hours.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-checkin.cjs
 DOG_URL="$dev" node scripts/test-cloud-reliability.cjs
