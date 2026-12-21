@@ -1552,9 +1552,11 @@ html {font-synthesis:none;}
   .stage-note-slot .ask-bar>button[aria-label="Not today"] {order:2;}
   .stage-note-slot .ask-bar .ask-btn {order:3;}
 }
-.coach-realday {display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;}
-.coach-realday>.label {flex:1 0 100%;}
-.coach-realday>button {flex:none;width:84px;padding:0;}
+.coach-realday {container-type:inline-size;}
+.coach-realday-in {display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;}
+.coach-realday-in>.label {flex:1 0 100%;}
+.coach-realday-in>button {flex:none;width:92px;height:32px;padding:0;white-space:nowrap;}
+@container (min-width:400px) {.coach-realday-in>.label {flex:1 1 auto;}}
 .stage-note-slot .return-recap {display:flex;align-items:center;gap:4px;height:auto;min-height:34px;}
 .stage-note-slot .return-recap :is(.return-greeting,.return-action) {width:auto;min-width:0;height:auto;min-height:30px;padding:2px 5px;}
 .stage-note-slot .return-recap .return-greeting {margin-right:auto;text-align:left;line-height:1.15;overflow-wrap:anywhere;}

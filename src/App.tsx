@@ -161,7 +161,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const toldAbsence=useRef(new Set<string>());
   const hiddenDog=useRef<{id:string;pet:PetState}|null>(null);
   // ONE QUESTION A DAY lives in the stage bar: it waits for a free bar, leaves after 60 seconds on screen, and has no other effect.
-  const [askTick,setAskTick]=useState(0),[askSpent,setAskSpent]=useState(false),askShown=useRef(0),askBusy=useRef(false),focusNote=useRef(false);
+  const [askTick,setAskTick]=useState(0),[askSpent,setAskSpent]=useState(false),askShown=useRef(0),focusNote=useRef(false);
   const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string}|null>(null);
   const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
@@ -919,24 +919,30 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     ? {text:petReply.reaction==='woke'?'Woke up.':'Needs space.',full:petReply.note}
     : undefined;
 
-  const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion==='commons'||!!petState.sleep?.asleep||!!petState.away||askSpent;
+  const [gameOn,setGameOn]=useState(false);
+  // A game (Cups, a walk) draws its controls into the stage dock: any child there means a mode is under way.
+  useEffect(()=>{if(!gameControlsHost){setGameOn(false);return;}const f=()=>setGameOn(gameControlsHost.childElementCount>0);f();const o=new MutationObserver(f);o.observe(gameControlsHost,{childList:true});return()=>o.disconnect();},[gameControlsHost]);
+  const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion==='commons'||!!petState.sleep?.asleep||!!petState.away||askSpent||gameOn||isInteracting||isAddDogOpen||isDogMenuOpen;
   const askMinute=Math.floor(Date.now()/60000);
   const askDrawn=useMemo(()=>{if(askWaits||memoryState()!=='ok')return null;const t=Date.now(),a=askFor(readRhythm(),t);return a?{ask:a,day:ownerDay(t)}:null;},[askWaits,askTick,askMinute,activeDogId]);
   const askOn=!!askDrawn;
   useEffect(()=>{if(!askOn)return;const id=window.setInterval(()=>{if(document.visibilityState!=='visible')return;askShown.current+=1;if(askShown.current>=60)setAskSpent(true);},1000);return()=>window.clearInterval(id);},[askOn]);
   useEffect(()=>{if(focusNote.current&&note){focusNote.current=false;document.querySelector<HTMLButtonElement>('.stage-note-slot .bar--note[role=status] button')?.focus();}},[note]);
   const giveAnswer=(value:number,byKey:boolean)=>{
-    const d=askDrawn;if(!d||askBusy.current)return;
+    const d=askDrawn;if(!d)return;
     const t=Date.now();
     // Drawn for one owner-day: if the day has turned since, nothing is stored and the question is drawn again.
     if(ownerDay(t)!==d.day){setAskTick(n=>n+1);return;}
-    askBusy.current=true;window.setTimeout(()=>{askBusy.current=false;},600);
-    updateRhythm(r=>answerAsk(r,d.ask.id,value,t));
+        updateRhythm(r=>answerAsk(r,d.ask.id,value,t));
     const kept=readRhythm().days[d.day]?.ask?.[d.ask.id]===value;
     setAskTick(n=>n+1);
     if(kept){if(byKey)focusNote.current=true;say(askReply(d.ask.id,value,currentDog.name));}
   };
-  const dismissAsk=()=>{if(!askDrawn)return;const day=askDrawn.day;updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
+  const dismissAsk=()=>{if(!askDrawn)return;const day=askDrawn.day;
+    // Focus would fall to the page when the bar goes: hand it to the next control after the bar in tab order.
+    const bar=document.querySelector('.ask-bar');
+    if(bar){const next=[...document.querySelectorAll<HTMLElement>('button:not([disabled]),[role=tab],a[href],input:not([disabled]),select:not([disabled])')].find(e=>!bar.contains(e)&&!!(bar.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&e.offsetParent!==null);next?.focus();}
+updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
   return (
     <div className={`cockpit ${companionView?'cockpit--companion':''}`} onClickCapture={firstGuide.capture} style={dogTheme(currentDog.id, currentDog.avatarConfig.palette)} data-dog-theme={currentDog.avatarConfig.palette||currentDog.id} data-vw={typeof window === 'undefined' ? 0 : window.innerWidth} data-wide={isWide?'true':'false'}>
       {/* ---- one band of chrome -------------------------------------------- */}

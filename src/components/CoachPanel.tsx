@@ -732,12 +732,12 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
         {/* ---- the real dog's day ---------------------------------------------- */}
         {realDay && (
           <div className="coach-realday shrink-0 border-hairline-t px-2 py-1.5">
-            <span className="label">{`Real ${dog.name} today`}</span>
+            <div className="coach-realday-in"><span className="label">{`Real ${dog.name} today`}</span>
             {([['walk', 'Walk'], ['meal', 'Meal'], ['train', 'Training']] as const).map(([kind, label]) => {
               const n = realDay[kind]?.length ?? 0, undoing = undo?.kind === kind;
-              return <button key={kind} type="button" onClick={() => tapReal(kind)} disabled={!undoing && n >= REAL_CAP} aria-label={undoing ? `Undo ${label.toLowerCase()}` : undefined} className={`btn btn-quiet border-hairline ${OUTCOME_BTN}`}>{undoing ? 'Undo' : n > 0 ? `${label} · ${n}` : label}</button>;
+              return <button key={kind} type="button" onClick={() => tapReal(kind)} disabled={!undoing && n >= REAL_CAP} aria-label={undoing ? `Undo ${label.toLowerCase()}` : n >= REAL_CAP ? `${label}, ${n} logged today, the most I log in a day` : undefined} className={`btn btn-quiet border-hairline ${OUTCOME_BTN}`}>{undoing ? 'Undo' : n > 0 ? `${label} · ${n}` : label}</button>;
             })}
-          </div>
+          </div></div>
         )}
 
         {/* ---- the attempt history -------------------------------------------- */}

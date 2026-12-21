@@ -89,6 +89,20 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await ctx.close();
   }
 
+  // NOT OVER A MODE: the Cups game and a park visit take the bar away, and no clock runs while it is away.
+  {
+    const { ctx, page } = await open(seed(5), { wish: false }); await ask(page).waitFor();
+    await page.locator('.care-step-btn:visible').filter({ hasText: /^Cups$/ }).first().click();
+    await page.waitForTimeout(600);
+    assert.equal(await ask(page).count(), 0, 'the question stayed over the Cups game');
+    assert.equal(await page.locator('.stage-game-dock').evaluate((e) => e.childElementCount > 0), true, 'the Cups game is not up');
+    await ctx.close();
+    const park = await open(seed(5)); await ask(park.page).waitFor();
+    await park.page.getByRole('button', { name: 'Open Commons park' }).click(); await park.page.waitForTimeout(1200);
+    assert.equal(await ask(park.page).count(), 0, 'the question showed in the park');
+    await park.ctx.close();
+  }
+
   // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
     const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
@@ -126,6 +140,8 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await ask(page).getByRole('button', { name: 'Not today' }).click();
     await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).lastSaid?.ask === '2026-11-04', [KEY]);
     assert.equal(await ask(page).count(), 0); assert.equal((await mem(page)).days[today].ask, undefined);
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role') === 'tab' || document.activeElement?.tagName === 'BUTTON'), true, 'focus fell to the page after Not today');
+    assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'BODY');
     await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await page.waitForTimeout(900);
     assert.equal(await ask(page).count(), 0, 'the question came back after Not today');
     assert.equal(JSON.stringify(await pet(page)), before, 'dismissing changed the pet');
@@ -244,13 +260,16 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     assert.deepEqual(await row.locator('button').allInnerTexts(), ['Walk', 'Meal', 'Training']);
     const btns = row.locator('button'), walk = btns.nth(0), meal = btns.nth(1), train = btns.nth(2);
     const geo = async () => ({ h: (await rect(page, '.coach-realday'))[3], b: await btns.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; })) });
-    const idle = await geo();
+    const fit = async (state) => { const f = await btns.evaluateAll((els) => els.map((e) => [e.scrollWidth <= e.clientWidth, Math.round(e.getBoundingClientRect().height * 10) / 10])); assert(f.every((x) => x[0]), `${w} ${state}: a button label wraps or overflows`); assert(f.every((x) => x[1] === 32), `${w} ${state}: a button is not 32 px tall ${JSON.stringify(f)}`); };
+    const lineGap = () => row.evaluate((e) => { const l = e.querySelector('.label').getBoundingClientRect(), b = e.querySelector('button').getBoundingClientRect(); return Math.abs((l.top + l.bottom) / 2 - (b.top + b.bottom) / 2); });
+    const idle = await geo(); await fit('idle');
+    if (w === 768 || w === 1440) assert((await lineGap()) < 4, `${w}: the label and the buttons are not on one line`);
     assert(idle.b.every((x) => x[2] >= 31.5 && x[2] <= 33), `${w}: buttons are ${idle.b.map((x) => x[2])} tall`);
     assert(idle.b.every((x) => x[1] === idle.b[0][1]), `${w}: the buttons differ in width`);
     assert(idle.b.every((x) => x[0] === idle.b[0][0]), `${w}: a button is stranded on another line`);
     await walk.dblclick();                                                              // a double tap is one log, not log then undo
     assert.equal(await walk.innerText(), 'Undo'); assert.deepEqual((await mem(page)).days[today].real.walk, [13 * 60]);
-    const undo = await geo(); assert.equal(undo.h, idle.h, `${w}: the row changed height in the Undo state`);
+    await fit('undo'); const undo = await geo(); assert.equal(undo.h, idle.h, `${w}: the row changed height in the Undo state`);
     if (w === 390) await shot(page, 'coach-row-undo-390');
     await page.waitForTimeout(600); await walk.click();                                // Undo removes exactly that entry
     assert.equal(await walk.innerText(), 'Walk'); assert.equal((await mem(page)).days[today].real, undefined);
@@ -263,14 +282,29 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     assert.equal((await mem(page)).days[today].real.walk.length, 6, 'six walks were not stored');
     await page.getByText('Six is the most I log in a day.', { exact: true }).waitFor();
     await train.click(); await page.waitForTimeout(550);
-    const counts = await geo(); assert.equal(counts.h, idle.h, `${w}: the row changed height with counts`);
+    await fit('counts'); if (w === 768 || w === 1440) assert((await lineGap()) < 4, `${w}: counts broke the one line`); const counts = await geo(); assert.equal(counts.h, idle.h, `${w}: the row changed height with counts`);
     assert(counts.b.every((x) => x[0] === counts.b[0][0] && x[1] === idle.b[0][1]), `${w}: counts moved or widened the buttons`);
     assert.equal(await walk.isDisabled(), true); assert.equal(await walk.innerText(), 'Walk · 6');
+    assert.equal(await walk.getAttribute('aria-label'), 'Walk, 6 logged today, the most I log in a day', 'a disabled button does not say why');
     await walk.click({ force: true }).catch(() => {});
     assert.equal((await mem(page)).days[today].real.walk.length, 6, 'a seventh walk was stored');
     if (w === 390) await shot(page, 'coach-row-counts-390');
     await btns.nth(1).focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
     assert.notEqual(await btns.nth(1).evaluate((e) => getComputedStyle(e).outlineStyle), 'none', 'no focus ring on the row');
+    await ctx.close();
+  }
+  // ALL THREE KINDS COUNTED (the widest labels the row can show): no label wraps, every button is 32 px, the row keeps its height.
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    const m = seed(5); m.days[today] = { sec: Array(24).fill(0), first: 540, last: 600, opens: 1, real: { walk: [500, 520, 540, 560, 580, 600], meal: [480, 720], train: [800] } };
+    const { ctx, page } = await open(m, { width: w }); await toCoach(page);
+    const row = page.locator('.coach-realday'); await row.getByText('Real Expo today').waitFor();
+    const f = await row.locator('button').evaluateAll((els) => els.map((e) => [e.innerText, e.scrollWidth <= e.clientWidth, Math.round(e.getBoundingClientRect().height * 10) / 10, Math.round(e.getBoundingClientRect().width)]));
+    assert.deepEqual(f.map((x) => x[0]), ['Walk · 6', 'Meal · 2', 'Training · 1']);
+    assert(f.every((x) => x[1] && x[2] === 32 && x[3] === f[0][3]), `${w}: counted buttons wrap, differ in height or width ${JSON.stringify(f)}`);
+    await shot(page, `coach-full-${w}`);
+    await row.locator('button').nth(1).click(); await page.waitForTimeout(100);
+    const g = await row.locator('button').evaluateAll((els) => els.map((e) => [e.innerText, e.scrollWidth <= e.clientWidth, Math.round(e.getBoundingClientRect().height * 10) / 10]));
+    assert(g.every((x) => x[1] && x[2] === 32), `${w}: Undo state ${JSON.stringify(g)}`);
     await ctx.close();
   }
   // After 10 seconds the Undo reads the kind again, with today's count.
