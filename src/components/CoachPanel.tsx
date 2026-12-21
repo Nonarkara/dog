@@ -117,18 +117,20 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
   const [obsTag, setObsTag] = useState<ObservationTag>(OBSERVATION_TAGS[0]);
   // THE REAL DOG'S DAY: one tap logs the minute; the button reads Undo for 10 seconds, then the kind with today's count.
   const [dayTick, setDayTick] = useState(0);
-  const [undo, setUndo] = useState<{ kind: 'walk' | 'meal' | 'train'; at: number } | null>(null);
+  const [undo, setUndo] = useState<{ kind: 'walk' | 'meal' | 'train'; at: number; tapped: number } | null>(null);
   const undoTimer = useRef<number | null>(null);
   useEffect(() => () => { if (undoTimer.current !== null) window.clearTimeout(undoTimer.current); }, []);
   const realDay = React.useMemo(() => memoryState() === 'ok' || memoryState() === 'empty' ? readRhythm().days[ownerDay(Date.now())]?.real ?? {} : null, [dayTick, mode]);
   const tapReal = (kind: 'walk' | 'meal' | 'train'): void => {
+    // A double tap is one tap: a second click within half a second of a log is not an undo.
+    if (undo?.kind === kind && performance.now() - undo.tapped < 500) return;
     if (undo?.kind === kind) {
       updateRhythm(r => unlogReal(r, kind, undo.at)); setUndo(null);
       if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
     } else {
       const at = Date.now(); updateRhythm(r => logReal(r, kind, at));
       if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
-      setUndo({ kind, at }); undoTimer.current = window.setTimeout(() => { setUndo(null); setDayTick(n => n + 1); }, 10_000);
+      setUndo({ kind, at, tapped: performance.now() }); if ((readRhythm().days[ownerDay(at)]?.real?.[kind]?.length ?? 0) >= REAL_CAP) showNote('Six is the most I log in a day.'); undoTimer.current = window.setTimeout(() => { setUndo(null); setDayTick(n => n + 1); }, 10_000);
     }
     setDayTick(n => n + 1);
   };
@@ -729,11 +731,11 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
 
         {/* ---- the real dog's day ---------------------------------------------- */}
         {realDay && (
-          <div className="coach-realday flex shrink-0 flex-wrap items-center gap-1.5 border-hairline-t px-2 py-1.5">
-            <span className="label">{`Today with the real ${dog.name}:`}</span>
+          <div className="coach-realday shrink-0 border-hairline-t px-2 py-1.5">
+            <span className="label">{`Real ${dog.name} today`}</span>
             {([['walk', 'Walk'], ['meal', 'Meal'], ['train', 'Training']] as const).map(([kind, label]) => {
               const n = realDay[kind]?.length ?? 0, undoing = undo?.kind === kind;
-              return <button key={kind} type="button" onClick={() => tapReal(kind)} disabled={!undoing && n >= REAL_CAP} aria-label={undoing ? `Undo ${label.toLowerCase()}` : undefined} className={`btn btn-quiet border-hairline ${TINY_BTN}`}>{undoing ? 'Undo' : n > 0 ? `${label} · ${n}` : label}</button>;
+              return <button key={kind} type="button" onClick={() => tapReal(kind)} disabled={!undoing && n >= REAL_CAP} aria-label={undoing ? `Undo ${label.toLowerCase()}` : undefined} className={`btn btn-quiet border-hairline ${OUTCOME_BTN}`}>{undoing ? 'Undo' : n > 0 ? `${label} · ${n}` : label}</button>;
             })}
           </div>
         )}

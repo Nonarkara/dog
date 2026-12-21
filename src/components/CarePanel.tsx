@@ -22,8 +22,8 @@ import {Camera,ShoppingBag,Stethoscope} from 'lucide-react';
 import {VitalsModal} from './VitalsModal';
 import {THEME_CHOICES} from '../data/dogThemes';
 import {Noticed} from './Noticed';
-import {answerAsk,askFor,askReply,chronotype,findings,ownerDay} from '../domain/rhythm';
-import {memoryState,readRhythm,updateRhythm} from '../utils/rhythmStore';
+import {chronotype,findings} from '../domain/rhythm';
+import {readRhythm} from '../utils/rhythmStore';
 
 interface CarePanelProps {
   dog: DogProfile;
@@ -177,16 +177,6 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
   /** One sentence, one control (domain/nextStep.ts). */
   const step=nextStep(petState,dog.name,Date.now(),!!illustrationFor(dog));
   const stepTone=step.why==='call'||isSick?'text-accent':'text-zinc-200';
-  // ONE QUESTION A DAY: only in the idle slot of the home panel (the quiet-time offer is the idle advice, tagged a need only for its button), only with the dog awake; a need, call or wish takes the slot back at once. Ignoring it is the skip.
-  const [askTick,setAskTick]=useState(0),minuteNow=Math.floor(Date.now()/60000);
-  const ask=React.useMemo(()=>detailView||!(step.why==='idle'||step.act==='settle')||petState.sleep?.asleep||memoryState()!=='ok'?null:askFor(readRhythm(),Date.now()),[detailView,step.why,step.act,petState.sleep?.asleep,askTick,minuteNow]);
-  const answer=(value:number)=>{
-    if(!ask)return;
-    const at=Date.now();updateRhythm(r=>answerAsk(r,ask.id,value,at));
-    setAskTick(n=>n+1);
-    // The dog speaks only if the answer was kept.
-    if(readRhythm().days[ownerDay(at)]?.ask?.[ask.id]===value)onNotice?.(askReply(ask.id,value,dog.name));
-  };
 
   // Only the main console participates in the workspace grid and its measurements.
   return (
@@ -262,13 +252,11 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
         {/* The sentence: advice, health, discipline and time together */}
         <div className="care-now border-hairline-t">
           <p className="label">Now</p>
-          <div className={ask?'care-step care-ask':'care-step'} data-why={ask?'idle':step.why} role={ask?'group':undefined} aria-label={ask?'One question':undefined} aria-live={ask?undefined:'polite'} aria-busy={busy||undefined}>
-            {ask
-              ? <><p className="care-ask-q text-zinc-200">{ask.text}</p>{ask.answers.map(([label,value])=><button key={label} type="button" className="care-step-btn care-ask-btn" onClick={()=>answer(value)}>{label}</button>)}</>
-              : detailView
+          <div className="care-step" data-why={step.why} aria-live="polite" aria-busy={busy||undefined}>
+            {detailView
               ? <p className={`text-[12px] leading-snug ${stepTone}`}>{step.text}</p>
               : <CompactCareCue text={step.text} tone={stepTone} action={step.act} onAction={onAct} busy={busy}/>}
-            {!ask&&step.act&&onAct&&<button type="button" className="care-step-btn" disabled={busy} aria-busy={busy||undefined} onClick={()=>onAct(step.act!)} aria-label={`${STEP_LABEL[step.act]} ${dog.name} now`}>{STEP_LABEL[step.act]}</button>}
+            {step.act&&onAct&&<button type="button" className="care-step-btn" disabled={busy} aria-busy={busy||undefined} onClick={()=>onAct(step.act!)} aria-label={`${STEP_LABEL[step.act]} ${dog.name} now`}>{STEP_LABEL[step.act]}</button>}
           </div>
           <p className="care-summary text-[11px] text-faint mt-1">
             <span className="data">Ready {Math.round(ready * 100)}%</span>

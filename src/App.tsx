@@ -46,7 +46,7 @@ import type { CareAction } from './components/CommandBar';
 import { CarePanel } from './components/CarePanel';
 import {DogChooser} from './components/DogChooser';
 import { Help } from './components/Help';
-import {addActive,addOpen,followHours,followOn,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
+import {addActive,addOpen,answerAsk,askFor,askReply,followHours,followOn,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
 import {memoryState,readRhythm,updateRhythm} from './utils/rhythmStore';
 import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
 import {
@@ -160,6 +160,8 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const [openingPets]=useState(()=>loadStoredPetStates());
   const toldAbsence=useRef(new Set<string>());
   const hiddenDog=useRef<{id:string;pet:PetState}|null>(null);
+  // ONE QUESTION A DAY lives in the stage bar: it waits for a free bar, leaves after 60 seconds on screen, and has no other effect.
+  const [askTick,setAskTick]=useState(0),[askSpent,setAskSpent]=useState(false),askShown=useRef(0),askBusy=useRef(false),focusNote=useRef(false);
   const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string}|null>(null);
   const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
@@ -591,6 +593,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
   // FOLLOW MY HOURS: when a visit starts, once an owner-day, the dog takes the hours the owner keeps. Never mid-visit.
   visitStart.current=()=>{
+    setAskSpent(false);askShown.current=0;
     const now=Date.now();
     if(memoryState()!=='ok')return;
     const r=readRhythm(),g=gameState(petState,activeDogId);
@@ -916,6 +919,24 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     ? {text:petReply.reaction==='woke'?'Woke up.':'Needs space.',full:petReply.note}
     : undefined;
 
+  const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion==='commons'||!!petState.sleep?.asleep||!!petState.away||askSpent;
+  const askMinute=Math.floor(Date.now()/60000);
+  const askDrawn=useMemo(()=>{if(askWaits||memoryState()!=='ok')return null;const t=Date.now(),a=askFor(readRhythm(),t);return a?{ask:a,day:ownerDay(t)}:null;},[askWaits,askTick,askMinute,activeDogId]);
+  const askOn=!!askDrawn;
+  useEffect(()=>{if(!askOn)return;const id=window.setInterval(()=>{if(document.visibilityState!=='visible')return;askShown.current+=1;if(askShown.current>=60)setAskSpent(true);},1000);return()=>window.clearInterval(id);},[askOn]);
+  useEffect(()=>{if(focusNote.current&&note){focusNote.current=false;document.querySelector<HTMLButtonElement>('.stage-note-slot .bar--note[role=status] button')?.focus();}},[note]);
+  const giveAnswer=(value:number,byKey:boolean)=>{
+    const d=askDrawn;if(!d||askBusy.current)return;
+    const t=Date.now();
+    // Drawn for one owner-day: if the day has turned since, nothing is stored and the question is drawn again.
+    if(ownerDay(t)!==d.day){setAskTick(n=>n+1);return;}
+    askBusy.current=true;window.setTimeout(()=>{askBusy.current=false;},600);
+    updateRhythm(r=>answerAsk(r,d.ask.id,value,t));
+    const kept=readRhythm().days[d.day]?.ask?.[d.ask.id]===value;
+    setAskTick(n=>n+1);
+    if(kept){if(byKey)focusNote.current=true;say(askReply(d.ask.id,value,currentDog.name));}
+  };
+  const dismissAsk=()=>{if(!askDrawn)return;const day=askDrawn.day;updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
   return (
     <div className={`cockpit ${companionView?'cockpit--companion':''}`} onClickCapture={firstGuide.capture} style={dogTheme(currentDog.id, currentDog.avatarConfig.palette)} data-dog-theme={currentDog.avatarConfig.palette||currentDog.id} data-vw={typeof window === 'undefined' ? 0 : window.innerWidth} data-wide={isWide?'true':'false'}>
       {/* ---- one band of chrome -------------------------------------------- */}
@@ -1000,7 +1021,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
             if(target){event.preventDefault();target.focus();}
           }}>Go to care controls</a>}
           <div className="panel-body">
-            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip||!!recap}>
+            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip||!!recap||askOn}>
 
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
               <div className="stage-canvas">
@@ -1062,8 +1083,13 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
             </div>
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
-            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap}>
+            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap||askOn?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap||askOn}>
             {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip key={firstGuide.tip} tip={firstGuide.tip} onClose={firstGuide.close} response={petGuideReply} stage/>}
+            {askDrawn&&<div className="bar bar--note ask-bar" role="group" aria-label="One question">
+              <p>{askDrawn.ask.text}</p>
+              {askDrawn.ask.answers.map(([label,value])=><button key={label} type="button" className="btn-quiet ask-btn" onClick={e=>giveAnswer(value,e.detail===0)}>{label}</button>)}
+              <button type="button" className="btn-quiet" aria-label="Not today" onClick={dismissAsk}><X size={13} aria-hidden="true"/></button>
+            </div>}
             {recap&&returnStep&&<div className="bar bar--note return-recap">
               <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
               {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}

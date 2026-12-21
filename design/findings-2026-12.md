@@ -188,10 +188,10 @@ Phase 3 review round 1, REVISE, fixed:
 
 Plan: `design/life-patterns-plan-2026-12-21.md` section 6; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer to follow, given the contract only.
 
-- `askFor` gives one question by the owner-day clock, only after 3 recorded days, once an owner-day, off with a switch in the Noticed controls. It shows in the idle slot of the home care panel and yields at once to a need, call or wish. The dog replies once in the stage note; nothing is paid for answering.
-- The Coach's REAL LOG gains `Today with the real {name}: Walk Meal Training` with a 10-second Undo and a daily count capped at 6 a kind; a real performed rep logs `train` once in 30 minutes.
+- `askFor` gives one question by the owner-day clock, only after 3 recorded days, once an owner-day, off with a switch in the Noticed controls. It shows in the stage bar (revised after review; see life-patterns.md) and waits for a free bar. The dog replies once in the stage note; nothing is paid for answering.
+- The Coach's REAL LOG gains `Real {name} today: Walk Meal Training` with a 10-second Undo and a daily count capped at 6 a kind; a real performed rep logs `train` once in 30 minutes.
 - `findings` keeps its five and reserves a slot for one answers finding and one real-dog finding; the sample week shows both.
 - Decisions: the quiet-time offer counts as idle (it is typed `need` only because it has a button); 00:00 to 03:59 asks how the day is (owner-day clock); 15:00 itself belongs to the afternoon-and-after question. `logReal` now refuses a seventh entry instead of dropping the oldest, so the count shown is the count kept.
 - Checks: selftest 594 checks; each rule mutated and caught (list in the report); closure fuzz now drives setAsks, unlogReal, logRealRep and bad question names. `scripts/test-checkin.cjs` is in release smoke. A `coach-real-day` surface was tried and not kept: REAL LOG exposes 40 existing hard-law hits (22 px fields, clipped trait labels) that are not this phase's; only `checkin-question` is recorded.
-- Not checked: Safari, a real phone, a screen reader, focus after an answer (the row unmounts and focus falls to the page), Thai.
-
+- Not checked: Safari, a real phone, a screen reader, Thai.
+- Review round 1 (REVISE) and fix: the question moved out of the Now row (it hid Quiet and Reward; a double tap fired a care action) into the stage bar with a 60-second life, `Not today`, owner-day-turn guard, double-tap guard and focus to the reply; the Real row got 32 px equal-width buttons, a stable height, a 500 ms double-click guard and `Six is the most I log in a day.`; `asked-out` and `real-meal` texts reworded; chip `since` is the first day asked or logged, not the window start.

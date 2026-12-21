@@ -1124,7 +1124,7 @@ html {font-synthesis:none;}
    fit the console's 102px budget. At 1.35 two lines were 35.1px and a long
    dog name pushed the console half a pixel over the budget it has always
    had. The sentence keeps both lines and the whole instruction. */
-.care-console:not(.care-detail-view)>.care-body .care-cue>p,.care-console:not(.care-detail-view)>.care-body .care-ask>p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
+.care-console:not(.care-detail-view)>.care-body .care-cue>p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
 .region-coach>.panel-head button:not(.help-dot) {min-height:24px;padding:0 6px;font-size:11px;}
@@ -1156,7 +1156,7 @@ html {font-synthesis:none;}
 .training-tip {padding:1px 6px;font-size:13px;}
 .training-tip>button {min-width:32px;min-height:32px;padding:2px;}
 /* The first-time tip is one or two lines under the dog, not a third panel. */
-.stage-note-slot .first-play-tip {font-size:13px;line-height:1.35;padding:2px 6px;}
+.stage-note-slot .first-play-tip,.stage-note-slot .ask-bar>p,.stage-note-slot .ask-bar .ask-btn {font-size:13px;line-height:1.35;padding:2px 6px;}
 .stage-note-slot .first-play-tip .label {display:none;}
 .stage-note-slot .first-play-tip button {min-width:28px;min-height:28px;}
 [data-practice-behaviour] {overflow-y:auto!important;}
@@ -1514,8 +1514,6 @@ html {font-synthesis:none;}
 .care-cue-dialog p{line-height:1.5;overflow-wrap:anywhere;padding-bottom:3px;}
 .care-cue-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .care-cue-actions>button{min-height:44px;}
-.care-ask>p{block-size:calc(2lh + 1px);align-content:center;overflow:hidden;overflow-wrap:anywhere;}
-.care-ask-btn{padding:0 10px;}
 .care-step-btn:active{transform:scale(.97);}
 .care-step-btn:disabled{opacity:.45;cursor:default;}
 .care-step[data-why=idle]>.care-step-btn,.care-step[data-why=wish]>.care-step-btn{background:transparent;color:var(--accent);}
@@ -1544,6 +1542,12 @@ html {font-synthesis:none;}
   .stage-frame:has(.stage-note-slot--return) {padding-bottom:0;}
   .region-stage>.panel-body:has(>.growth-caption) .stage-note-slot--return {margin-right:46px;}
 }
+.stage-note-slot .ask-bar {display:flex;flex-wrap:wrap;align-items:center;gap:4px;height:auto;min-height:34px;}
+.stage-note-slot .ask-bar>p {flex:1 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;}
+.stage-note-slot .ask-bar .ask-btn {flex:none;width:auto;min-width:0;height:32px;min-height:32px;padding:0 10px;border:1px solid var(--border-dim);white-space:nowrap;}
+.coach-realday {display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;}
+.coach-realday>.label {flex:1 0 100%;}
+.coach-realday>button {flex:none;width:84px;padding:0;}
 .stage-note-slot .return-recap {display:flex;align-items:center;gap:4px;height:auto;min-height:34px;}
 .stage-note-slot .return-recap :is(.return-greeting,.return-action) {width:auto;min-width:0;height:auto;min-height:30px;padding:2px 5px;}
 .stage-note-slot .return-recap .return-greeting {margin-right:auto;text-align:left;line-height:1.15;overflow-wrap:anywhere;}

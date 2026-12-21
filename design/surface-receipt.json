@@ -73,35 +73,35 @@
     },
     "checkin-question@1024": {
       "sizes": 6,
-      "dense": 13,
+      "dense": 14,
       "prose": 24,
       "height": 1,
       "gap": 0
     },
     "checkin-question@1440": {
       "sizes": 7,
-      "dense": 14,
+      "dense": 15,
       "prose": 34,
       "height": 1,
       "gap": 0
     },
     "checkin-question@320": {
       "sizes": 4,
-      "dense": 3,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "checkin-question@390": {
       "sizes": 4,
-      "dense": 3,
+      "dense": 4,
       "prose": 0,
       "height": 1,
       "gap": 0
     },
     "checkin-question@768": {
       "sizes": 6,
-      "dense": 4,
+      "dense": 5,
       "prose": 0,
       "height": 1,
       "gap": 0

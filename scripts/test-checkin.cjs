@@ -22,7 +22,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch(process.env.DOG_BUNDLED_CHROMIUM ? {} : { channel: 'chrome' });
   const errors = [], seen = [];
   // `wish: true` marks today's wish done, so the care panel is idle; `patch` edits the pet before the page starts.
-  const open = async (memory, { width = 390, height = 844, time = D(13), wish = true, patch } = {}) => {
+  const open = async (memory, { width = 390, height = 844, time = D(13), wish = false, patch } = {}) => {
     const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' });
     if (memory !== undefined) await ctx.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null && !sessionStorage.getItem('__seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('__seeded', '1'); } }, [KEY, typeof memory === 'string' ? memory : JSON.stringify(memory)]);
     const page = await ctx.newPage();
@@ -45,84 +45,143 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
   };
   const mem = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   const pet = (page) => page.evaluate(([s, id]) => JSON.parse(localStorage.getItem(s)).pets[id], [SAVE, PET]);
-  const ask = (page) => page.locator('.care-ask');
+  const ask = (page) => page.locator('.ask-bar');
   const shot = (page, name) => shots ? page.screenshot({ path: `${shots}/${name}.png` }) : null;
   const today = '2026-11-04';
+  const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10); });
+  const toCoach = async (page) => { const t = page.getByRole('tab', { name: 'Coach', exact: true }); if (await t.count() && await t.first().isVisible()) await t.first().click(); await page.getByRole('button', { name: 'REAL LOG', exact: true }).click(); };
 
-  // THE THREE QUESTIONS, by the clock, at the five widths; answers are 32 px buttons in the Now row.
+  // THE THREE QUESTIONS, in the stage bar, at five widths: 32 px answers, nothing cut, the bar inside the screen, the stage frame where it was.
   for (const w of [320, 390, 768, 1024, 1440]) {
+    const off = await open(seed(5, { asks: false }), { width: w }); const base = await rect(off.page, '.stage-frame'); await off.ctx.close();
     for (const [time, text, labels, tag] of [[D(9), 'Slept well?', ['Yes', 'So-so', 'No'], 'sleep'], [D(13), 'Been outside today?', ['Yes', 'Not yet'], 'out'], [D(18), 'How is the day?', ['Good', 'Okay', 'Hard'], 'mood']]) {
-      if (w !== 390 && tag !== 'mood' && !(w === 320 && tag === 'out')) continue;
       const { ctx, page } = await open(seed(5), { width: w, time });
       await ask(page).waitFor();
       assert.equal(await ask(page).locator('p').innerText(), text, `${w} ${tag}`);
-      assert.deepEqual(await ask(page).locator('button').allInnerTexts(), labels);
-      for (const b of await ask(page).locator('button').all()) { const bb = await b.boundingBox(); assert(bb.height >= 31.5 && bb.height <= 34, `${w} ${tag}: a button is ${bb.height}px tall`); }
+      assert.deepEqual(await ask(page).locator('.ask-btn').allInnerTexts(), labels);
+      for (const b of await ask(page).locator('button').all()) { const bb = await b.boundingBox(); assert(bb.height >= 27.5, `${w} ${tag}: a button is ${bb.height}px tall`); }
+      for (const b of await ask(page).locator('.ask-btn').all()) { const bb = await b.boundingBox(); assert(bb.height >= 31.5 && bb.height <= 33, `${w} ${tag}: an answer is ${bb.height}px tall`); }
+      assert.equal(await ask(page).locator('p').evaluate((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), true, `${w} ${tag}: the question is cut`);
+      assert.equal(await ask(page).evaluate((e) => { const r = e.getBoundingClientRect(); return [...e.children].every((c) => { const b = c.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }); }), true, `${w} ${tag}: the row overflows its bar`);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert(wide <= 0, `${w}: the page scrolls sideways by ${wide}`);
-      const fit = await ask(page).evaluate((e) => { const r = e.getBoundingClientRect(); return [...e.children].every((c) => { const b = c.getBoundingClientRect(); return b.left >= r.left - 0.5 && b.right <= r.right + 0.5; }); });
-      assert(fit, `${w} ${tag}: the row overflows its panel`);
+      const fr = await rect(page, '.stage-frame');
+      for (let i = 0; i < 4; i++) assert(Math.abs(fr[i] - base[i]) <= 1, `${w} ${tag}: the stage frame moved [${i}] ${base[i]} -> ${fr[i]}`);
       await shot(page, `question-${tag}-${w}`);
       await ctx.close();
     }
   }
 
-  // NEVER OVER A WISH, A NEED, A CALL OR SLEEP.
-  {
-    const pending = await open(seed(5), { wish: false });
-    assert.equal(await ask(pending.page).count(), 0, 'the question showed while a wish was pending'); await pending.ctx.close();
-    const hungry = await open(seed(5), { patch: { needs: { hunger: 10, energy: 80, hygiene: 80, happiness: 80 } } });
-    const hp = await pet(hungry.page); assert(hp.needs.hunger < 40, 'the dog is not hungry in this test');
-    assert.equal(await ask(hungry.page).count(), 0, 'the question showed over a hunger need'); await hungry.ctx.close();
-    const call = await open(seed(5), { patch: { call: { reason: 'lonely', since: D(13).getTime() - 1000 } } });
-    assert.equal(await ask(call.page).count(), 0, 'the question showed over a call'); await call.ctx.close();
-    const asleep = await open(seed(5), { patch: { sleep: { asleep: true, fellAsleepAt: D(13).getTime() - 60_000 } } });
-    assert.equal(await ask(asleep.page).count(), 0, 'the question showed while the dog slept'); await asleep.ctx.close();
-    // A need that appears while the question is up takes the slot back at once.
-    const { ctx, page } = await open(seed(5));
+  // THE CARE STEP IS NEVER HIDDEN: with the question up, the step's own button is there and works (Quiet, Reward, Pet, To park, Play, Cups).
+  for (const [label, patch, wish, changes] of [['Quiet', undefined, true, true], ['Reward', { calmSince: D(13).getTime() - 60_000 }, true, true], ['Pet', { trust: 20 }, true, true], ['To park', { arousal: 90 }, true, false], ['Play', { arousal: 10 }, true, true], ['Cups', undefined, false, false]]) {
+    const { ctx, page } = await open(seed(5), { patch, wish });
     await ask(page).waitFor();
-    await page.evaluate(([s]) => { const x = JSON.parse(localStorage.getItem(s)); x.pets['expo-2021'].call = { reason: 'lonely', since: Date.now() }; localStorage.setItem(s, JSON.stringify(x)); }, [SAVE]);
-    await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await page.waitForTimeout(600);
-    assert.equal(await ask(page).count(), 0); await ctx.close();
+    const btn = page.locator('.care-step-btn:visible').filter({ hasText: new RegExp(`^${label}$`) }).first();
+    await btn.waitFor(); assert.equal(await btn.isEnabled(), true, `${label} is disabled under the question`);
+    if (changes) { const before = JSON.stringify(await pet(page)); await btn.click(); await page.waitForTimeout(1500); assert.notEqual(JSON.stringify(await pet(page)), before, `${label} did nothing`); }
+    await ctx.close();
   }
 
-  // THE DOG LISTENS FIRST: a memory with 2 recorded days (one finished, plus today) asks nothing; 3 days ask.
+  // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    await page.getByRole('button', { name: /^Pet / }).first().click();                   // the first-play tip takes the bar
+    await page.locator('.first-play-tip').first().waitFor(); assert.equal(await ask(page).count(), 0, 'the question showed over a tip');
+    await ctx.close();
+    const rec = await open(seed(5), { patch: { updatedAt: D(13).getTime() - 8 * 3_600_000 } });
+    await rec.page.locator('.return-recap').waitFor().catch(() => {});
+    if (await rec.page.locator('.return-recap').count()) {
+      assert.equal(await ask(rec.page).count(), 0, 'the question showed over the return recap');
+      await rec.page.getByRole('button', { name: 'Dismiss return greeting' }).click(); await ask(rec.page).waitFor();
+    }
+    await rec.ctx.close();
+    const asleep = await open(seed(5), { patch: { sleep: { asleep: true, fellAsleepAt: D(13).getTime() - 60_000 } } }); assert.equal(await ask(asleep.page).count(), 0, 'the question showed while the dog slept'); await asleep.ctx.close();
     const few = await open(seed(1)); assert.equal(await ask(few.page).count(), 0, 'asked with fewer than 3 recorded days'); await few.ctx.close();
     const enough = await open(seed(2)); await ask(enough.page).waitFor(); await enough.ctx.close();
+    const junk = await open('{"v":2,"future":true}'); assert.equal(await ask(junk.page).count(), 0); await junk.ctx.close();
   }
 
-  // ONE TAP: stored, the dog answers once, nothing is paid, and it does not come back that day.
+  // 60 SECONDS ON SCREEN, THEN IT LEAVES; BACK AT THE NEXT VISIT.
   {
-    const { ctx, page } = await open(seed(5));
-    const before = await pet(page), note = page.locator('.bar--note[role=status] p', { hasText: 'Expo wags.' });
-    await ask(page).getByRole('button', { name: 'Yes', exact: true }).click();
-    await note.waitFor();
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    await page.waitForTimeout(58_000); assert.equal(await ask(page).count(), 1, 'the question left before 60 seconds');
+    await ask(page).waitFor({ state: 'detached', timeout: 8000 });
+    await page.waitForTimeout(2500); assert.equal(await ask(page).count(), 0, 'the question came back in the same visit');
+    assert.equal((await mem(page)).days[today].ask, undefined); assert.equal((await mem(page)).lastSaid?.ask, undefined, 'leaving by itself counted as a dismissal');
+    await page.reload(); await ask(page).waitFor();                                     // a later visit that day
+    await ctx.close();
+  }
+
+  // NOT TODAY: dismiss stops it for the owner-day, after a reload too; nothing else changes.
+  {
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    const before = JSON.stringify(await pet(page));
+    await ask(page).getByRole('button', { name: 'Not today' }).click();
+    await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).lastSaid?.ask === '2026-11-04', [KEY]);
+    assert.equal(await ask(page).count(), 0); assert.equal((await mem(page)).days[today].ask, undefined);
+    await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await page.waitForTimeout(900);
+    assert.equal(await ask(page).count(), 0, 'the question came back after Not today');
+    assert.equal(JSON.stringify(await pet(page)), before, 'dismissing changed the pet');
+    await ctx.close();
+  }
+
+  // ONE TAP, AND A DOUBLE TAP: one answer, the dog replies once, nothing about the pet changes, it does not return that day.
+  for (const w of [320, 390]) for (const [time, label, value, key, reply] of [[D(9), 'Yes', 2, 'sleep', 'Expo wags.'], [D(9), 'So-so', 1, 'sleep', 'Expo leans on you.'], [D(9), 'No', 0, 'sleep', 'Expo stays close.'], [D(13), 'Yes', 1, 'out', 'Expo wags.'], [D(13), 'Not yet', 0, 'out', 'Expo leans on you.'], [D(18), 'Good', 2, 'mood', 'Expo wags.'], [D(18), 'Okay', 1, 'mood', 'Expo leans on you.'], [D(18), 'Hard', 0, 'mood', 'Expo stays close.']]) {
+    const { ctx, page } = await open(seed(5), { width: w, time });
+    await ask(page).waitFor();
+    const before = JSON.stringify(await pet(page));
+    // The second tap of a double tap may land on the reply bar that replaced the question (even on its Dismiss): count the replies that ever appeared.
+    await page.evaluate((r) => { window.__replies = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.('.bar--note[role=status]') && n.innerText.trim() === r) window.__replies++; }).observe(document.body, { childList: true, subtree: true }); }, reply);
+    await ask(page).getByRole('button', { name: label, exact: true }).dblclick();
+    await page.waitForFunction(() => window.__replies > 0);
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__replies), 1, `${w} ${label}: the reply showed more than once`);
+    assert.deepEqual((await mem(page)).days[today].ask, { [key]: value });
+    assert.equal(JSON.stringify(await pet(page)), before, `${w} ${label}: an answer changed the saved pet`);
     assert.equal(await ask(page).count(), 0, 'the question stayed after an answer');
-    const m = await mem(page); assert.deepEqual(m.days[today].ask, { out: 1 });
-    const after = await pet(page);
-    assert.equal(after.trust, before.trust, 'an answer paid trust'); assert.equal(after.game?.coins, before.game?.coins, 'an answer paid coins');
-    assert.equal(JSON.stringify(after.careLog), JSON.stringify(before.careLog), 'an answer changed the care log');
-    await shot(page, 'reply-wags-390');
+    if (w === 390 && label === 'Yes' && key === 'out') await shot(page, 'reply-390');
     await page.reload(); await page.getByRole('button', { name: 'History and care details' }).waitFor(); await page.waitForTimeout(900);
     assert.equal(await ask(page).count(), 0, 'the question came back after a reload the same day');
-    assert.equal(await page.getByText('Expo wags.', { exact: true }).count(), 0, 'the reply came again');
     await ctx.close();
   }
-  // The three replies.
-  for (const [time, label, value, key, reply] of [[D(9), 'So-so', 1, 'sleep', 'Expo leans on you.'], [D(9), 'No', 0, 'sleep', 'Expo stays close.'], [D(13), 'Not yet', 0, 'out', 'Expo leans on you.'], [D(18), 'Good', 2, 'mood', 'Expo wags.'], [D(18), 'Okay', 1, 'mood', 'Expo leans on you.'], [D(18), 'Hard', 0, 'mood', 'Expo stays close.']]) {
-    const { ctx, page } = await open(seed(5), { time });
-    await ask(page).getByRole('button', { name: label, exact: true }).click();
-    await page.getByText(reply, { exact: true }).first().waitFor();
-    assert.equal((await mem(page)).days[today].ask[key], value);
+  // By keyboard: focus moves to the reply.
+  {
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    await ask(page).getByRole('button', { name: 'Yes', exact: true }).focus(); await page.keyboard.press('Enter');
+    await page.getByText('Expo wags.', { exact: true }).first().waitFor(); await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.bar--note[role=status]')), true, 'focus did not move to the reply');
     await ctx.close();
   }
-  // 00:30 asks how the day is, and the answer lands on the owner-day before.
+  // THE DAY TURNS between drawing and tapping (03:59, then 04:00): nothing is stored, the question is drawn again.
+  {
+    const { ctx, page } = await open(seed(5), { time: D(3, 59) }); await ask(page).waitFor();
+    assert.equal(await ask(page).locator('p').innerText(), 'How is the day?');
+    await page.clock.setFixedTime(D(4, 0));
+    await ask(page).getByRole('button', { name: 'Good', exact: true }).click(); await page.waitForTimeout(700);
+    const m = await mem(page); assert(Object.values(m.days).every((d) => d.ask === undefined), 'an answer was stored across the turn of the day');
+    assert.equal(await page.getByText('Expo wags.', { exact: true }).count(), 0);
+    await ask(page).waitFor(); assert.equal(await ask(page).locator('p').innerText(), 'Slept well?');
+    await ctx.close();
+  }
+  // 00:30 asks how the day is, and the answer belongs to the owner-day before.
   {
     const { ctx, page } = await open(seed(5), { time: new Date(2026, 10, 5, 0, 30) });
     await ask(page).waitFor(); assert.equal(await ask(page).locator('p').innerText(), 'How is the day?');
     await ask(page).getByRole('button', { name: 'Okay', exact: true }).click();
     await page.getByText('Expo leans on you.', { exact: true }).first().waitFor();
     const m = await mem(page); assert.deepEqual(m.days[today].ask, { mood: 1 }); assert.equal(m.days['2026-11-05'], undefined);
+    await ctx.close();
+  }
+  // KEYBOARD: Tab reaches every answer and Not today, each with a ring.
+  {
+    const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
+    const reached = new Set();
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    for (let i = 0; i < 80 && reached.size < 3; i++) {
+      await page.keyboard.press('Tab');
+      const r = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('.ask-bar') && a.tagName === 'BUTTON' ? [a.getAttribute('aria-label') || a.textContent, getComputedStyle(a).outlineStyle] : null; });
+      if (r) { reached.add(r[0]); assert.notEqual(r[1], 'none', `no focus ring on ${r[0]}`); }
+    }
+    assert.deepEqual([...reached].sort(), ['Not today', 'Not yet', 'Yes']);
     await ctx.close();
   }
 
@@ -162,56 +221,62 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await page.getByRole('button', { name: 'History and care details' }).click();
     assert.equal(await page.locator('.noticed').getByRole('checkbox').count(), 0, 'a switch with no memory behind it');
     await page.keyboard.press('Escape');
-    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
-    await page.getByRole('button', { name: 'REAL LOG', exact: true }).click();
-    assert.equal(await page.getByText(/^Today with the real/).count(), 0, 'the real-dog row shows with no memory behind it');
+    await toCoach(page);
+    assert.equal(await page.getByText(/^Real Expo today/).count(), 0, 'the real-dog row shows with no memory behind it');
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), junk, 'an unreadable memory was written over');
     await ctx.close();
   }
 
-  // THE REAL DOG'S DAY, in the Coach's REAL LOG.
-  {
-    const { ctx, page } = await open(seed(5));
-    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
-    assert.equal(await page.getByText(/^Today with the real/).count(), 0, 'the row shows outside REAL LOG');
-    await page.getByRole('button', { name: 'REAL LOG', exact: true }).click();
+  // THE REAL DOG'S DAY, in the Coach's REAL LOG: 32 px buttons of one width, a row that never changes height, no double-tap undo.
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    const { ctx, page } = await open(seed(5), { width: w });
+    await toCoach(page);
     const row = page.locator('.coach-realday');
-    await row.getByText('Today with the real Expo:').waitFor();
+    await row.getByText('Real Expo today').waitFor();
     assert.deepEqual(await row.locator('button').allInnerTexts(), ['Walk', 'Meal', 'Training']);
-    await shot(page, 'coach-row-idle-390');
-    const walk = row.locator('button').nth(0), meal = row.locator('button').nth(1), train = row.locator('button').nth(2);
-    await walk.click();
-    assert.equal(await walk.innerText(), 'Undo');
-    assert.deepEqual((await mem(page)).days[today].real.walk, [13 * 60]);
-    await shot(page, 'coach-row-undo-390');
-    await walk.click();                                                                    // Undo removes exactly that entry
+    const btns = row.locator('button'), walk = btns.nth(0), meal = btns.nth(1), train = btns.nth(2);
+    const geo = async () => ({ h: (await rect(page, '.coach-realday'))[3], b: await btns.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; })) });
+    const idle = await geo();
+    assert(idle.b.every((x) => x[2] >= 31.5 && x[2] <= 33), `${w}: buttons are ${idle.b.map((x) => x[2])} tall`);
+    assert(idle.b.every((x) => x[1] === idle.b[0][1]), `${w}: the buttons differ in width`);
+    assert(idle.b.every((x) => x[0] === idle.b[0][0]), `${w}: a button is stranded on another line`);
+    await walk.dblclick();                                                              // a double tap is one log, not log then undo
+    assert.equal(await walk.innerText(), 'Undo'); assert.deepEqual((await mem(page)).days[today].real.walk, [13 * 60]);
+    const undo = await geo(); assert.equal(undo.h, idle.h, `${w}: the row changed height in the Undo state`);
+    if (w === 390) await shot(page, 'coach-row-undo-390');
+    await page.waitForTimeout(600); await walk.click();                                // Undo removes exactly that entry
     assert.equal(await walk.innerText(), 'Walk'); assert.equal((await mem(page)).days[today].real, undefined);
-    await walk.click(); await meal.click();                                                // a second kind: the first one stops being Undo
+    await walk.click(); await page.waitForTimeout(600); await meal.click(); await page.waitForTimeout(600);
     assert.equal(await walk.innerText(), 'Walk · 1'); assert.equal(await meal.innerText(), 'Undo');
-    await meal.click();                                                                    // Undo meal
-    assert.deepEqual(Object.keys((await mem(page)).days[today].real), ['walk']);
-    await walk.waitFor();
-    // After 10 seconds the Undo reads the kind again, with today's count.
-    await meal.click(); assert.equal(await meal.innerText(), 'Undo');
-    await page.waitForTimeout(10_400);
-    assert.equal(await meal.innerText(), 'Meal · 1'); assert.equal((await mem(page)).days[today].real.meal.length, 1);
-    await shot(page, 'coach-row-counts-390');
-    // Six a kind a day: the button stops there and nothing past six is stored.
-    for (let i = 0; i < 5; i++) { await walk.click(); await train.click(); await train.click(); }
-    const six = (await mem(page)).days[today].real.walk; assert.equal(six.length, 6, `walk entries: ${six.length}`);
+    await meal.click(); assert.deepEqual(Object.keys((await mem(page)).days[today].real), ['walk']);
+    await meal.click(); await page.waitForTimeout(600); await train.click(); await page.waitForTimeout(600);
+    for (let i = 0; i < 4; i++) { await walk.click(); await page.waitForTimeout(550); await train.click(); await page.waitForTimeout(550); await train.click(); await page.waitForTimeout(550); }
+    await walk.click(); await page.waitForTimeout(550);
+    assert.equal((await mem(page)).days[today].real.walk.length, 6, 'six walks were not stored');
+    await page.getByText('Six is the most I log in a day.', { exact: true }).waitFor();
+    await train.click(); await page.waitForTimeout(550);
+    const counts = await geo(); assert.equal(counts.h, idle.h, `${w}: the row changed height with counts`);
+    assert(counts.b.every((x) => x[0] === counts.b[0][0] && x[1] === idle.b[0][1]), `${w}: counts moved or widened the buttons`);
     assert.equal(await walk.isDisabled(), true); assert.equal(await walk.innerText(), 'Walk · 6');
     await walk.click({ force: true }).catch(() => {});
     assert.equal((await mem(page)).days[today].real.walk.length, 6, 'a seventh walk was stored');
-    // Keyboard: Tab reaches each control and shows a ring.
-    await meal.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); assert.notEqual(await meal.evaluate((e) => getComputedStyle(e).outlineStyle), 'none', 'no focus ring on the row');
-    await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    if (w === 390) await shot(page, 'coach-row-counts-390');
+    await btns.nth(1).focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
+    assert.notEqual(await btns.nth(1).evaluate((e) => getComputedStyle(e).outlineStyle), 'none', 'no focus ring on the row');
+    await ctx.close();
+  }
+  // After 10 seconds the Undo reads the kind again, with today's count.
+  {
+    const { ctx, page } = await open(seed(5)); await toCoach(page);
+    const meal = page.locator('.coach-realday button').nth(1);
+    await meal.click(); assert.equal(await meal.innerText(), 'Undo');
+    await page.waitForTimeout(10_400); assert.equal(await meal.innerText(), 'Meal · 1'); assert.equal((await mem(page)).days[today].real.meal.length, 1);
     await ctx.close();
   }
   // A real, performed training rep logs `train` once in 30 minutes; a rehearsal does not.
   {
     const { ctx, page } = await open(seed(5));
-    await page.getByRole('tab', { name: 'Coach', exact: true }).click();
-    await page.getByRole('button', { name: 'REAL LOG', exact: true }).click();
+    await toCoach(page);
     const input = page.locator('#coach-manual-delay'), log = page.getByRole('button', { name: 'Log', exact: true });
     await page.getByRole('button', { name: 'REHEARSAL', exact: true }).click();
     await input.fill('500'); await log.click(); await page.waitForTimeout(400);
@@ -234,8 +299,8 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     const n = page.locator('.noticed');
     const text = await n.locator('.noticed-list li').evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
     assert.equal(text.length, 5, `five sentences: ${text}`);
-    assert(text.some((t) => /^You slept well on \d of 4 days I asked\. 4 days asked · since 22 Oct$/.test(t)), text.join(' | '));
-    assert(text.some((t) => /^The first real walk of the day is usually around 08:\d\d\. 3 days logged · since 22 Oct$/.test(t)), text.join(' | '));
+    assert(text.some((t) => /^You slept well on \d of 4 days I asked\. 4 days asked · since 23 Oct$/.test(t)), text.join(' | '));
+    assert(text.some((t) => /^The first real walk of the day is usually around 08:\d\d\. 3 days logged · since 23 Oct$/.test(t)), text.join(' | '));
     assert(text.every((t) => !/early guess/.test(t) || !/days (asked|logged)/.test(t)));
     await shot(page, 'noticed-findings-390');
     await n.getByRole('button', { name: 'See an example week' }).click();
@@ -244,33 +309,6 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     assert(s.some((t) => /^The first real walk of the day is usually around \d\d:\d\d\. 6 days logged · since 1 Dec$/.test(t)), s.join(' | '));
     assert.equal(s.length, 5);
     await shot(page, 'noticed-sample-390');
-    await ctx.close();
-  }
-
-  // NOTHING MOVES: the stage rectangle and the care panel are the same with the question, with it switched off, and after answering.
-  for (const w of [320, 390]) {
-    const rects = async (page) => page.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }; return { stage: r('.region-stage'), care: r('.care-console.region-care') }; });
-    const on = await open(seed(5), { width: w }); await ask(on.page).waitFor(); const a = await rects(on.page);
-    await ask(on.page).getByRole('button', { name: 'Yes', exact: true }).click(); await on.page.getByText('Expo wags.', { exact: true }).first().waitFor(); await on.page.waitForTimeout(300);
-    const c = await rects(on.page); await on.ctx.close();
-    const off = await open(seed(5, { asks: false }), { width: w }); assert.equal(await ask(off.page).count(), 0); const b = await rects(off.page); await off.ctx.close();
-    for (const k of ['stage', 'care']) for (let i = 0; i < 4; i++) { assert(Math.abs(a[k][i] - b[k][i]) <= 1, `${w}: ${k}[${i}] moved with the question: ${a[k][i]} vs ${b[k][i]}`); assert(Math.abs(c[k][i] - b[k][i]) <= 1, `${w}: ${k}[${i}] moved after the answer: ${c[k][i]} vs ${b[k][i]}`); }
-  }
-
-  // KEYBOARD: Tab reaches the answers, and the focused one shows a ring.
-  {
-    const { ctx, page } = await open(seed(5));
-    await ask(page).waitFor();
-    let reached = 0;
-    await page.locator('body').click({ position: { x: 1, y: 1 } });
-    for (let i = 0; i < 60 && reached < 2; i++) {
-      await page.keyboard.press('Tab');
-      const r = await page.evaluate(() => { const a = document.activeElement; return a && a.closest('.care-ask') ? [a.textContent, getComputedStyle(a).outlineStyle, getComputedStyle(a).outlineWidth] : null; });
-      if (r) { reached++; assert.notEqual(r[1], 'none', `no focus ring on ${r[0]}`); }
-    }
-    assert.equal(reached, 2, 'Tab did not reach both answers');
-    await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
-    await page.getByText(/^Expo (wags|leans on you)\.$/).first().waitFor();
     await ctx.close();
   }
 

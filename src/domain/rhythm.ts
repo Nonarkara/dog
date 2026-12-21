@@ -139,12 +139,12 @@ export function validRhythm(x: unknown): x is Rhythm {
 
 
 // ONE QUESTION A DAY: asked only after the dog has listened for 3 recorded days, only until one is answered, by the owner-day clock
-// (00:00 to 03:59 still belongs to the day before, so it asks how the day is, not whether you slept).
+// and not again once dismissed for the owner-day (`lastSaid.ask`). (00:00 to 03:59 still belongs to the day before, so it asks how the day is, not whether you slept).
 export type AskId = 'sleep' | 'out' | 'mood';
 export interface Ask { id: AskId; text: string; answers: [string, number][] }
 export const ASK_MIN_DAYS = 3;
 export function askFor(r: Rhythm, now: number): Ask | null {
-  if (r.asks === false || Object.keys(r.days).length < ASK_MIN_DAYS) return null;
+  if (r.asks === false || r.lastSaid?.ask === ownerDay(now) || Object.keys(r.days).length < ASK_MIN_DAYS) return null;
   const d = r.days[ownerDay(now)];
   if (d?.ask && (d.ask.sleep !== undefined || d.ask.out !== undefined || d.ask.mood !== undefined)) return null;
   const m = minuteOf(now);
@@ -218,15 +218,16 @@ export function findings(r: Rhythm, now: number): Finding[] {
   let run = 0, best = 0; for (const k of incl) { run = has(k) ? run + 1 : 0; best = Math.max(best, run); }
   if (best >= 4) add('run', `Longest run: ${best} days in a row.`, usedIncl.length, incl);
   // Room is kept for what the owner told the dog: at most one answers finding and one real-dog finding take their slots first; visit findings fill the rest, in order.
-  const extra: Finding[] = [], own = (id: FindingId, text: string, n: number) => { if (n >= MIN_DAYS && incl.length) extra.push({ id, text, n, of: incl.length, since: incl[0], early: false }); };
+  const extra: Finding[] = [], own = (id: FindingId, text: string, days: string[]) => { if (days.length >= MIN_DAYS && incl.length) extra.push({ id, text, n: days.length, of: incl.length, since: days[0], early: false }); };
   const asked = (q: AskId) => usedIncl.filter(k => r.days[k].ask?.[q] !== undefined);
   const sl = asked('sleep'), ou = asked('out');
-  if (sl.length >= MIN_DAYS && sl.length >= ou.length) own('asked-sleep', `You slept well on ${sl.filter(k => r.days[k].ask!.sleep === 2).length} of ${sl.length} days I asked.`, sl.length);
-  else if (ou.length >= MIN_DAYS) own('asked-out', `You were outside on ${ou.filter(k => r.days[k].ask!.out === 1).length} of ${ou.length} days I asked.`, ou.length);
-  const firsts = (kind: 'walk' | 'meal') => usedIncl.filter(k => r.days[k].real?.[kind]?.length).map(k => Math.min(...r.days[k].real![kind]!));
-  const rw = firsts('walk'), rm = firsts('meal');
-  if (rw.length >= MIN_DAYS) own('real-walk', `The first real walk of the day is usually around ${clockText(median(rw))}.`, rw.length);
-  else if (rm.length >= MIN_DAYS) own('real-meal', `The first meal of the day is usually around ${clockText(median(rm))}.`, rm.length);
+  if (sl.length >= MIN_DAYS && sl.length >= ou.length) own('asked-sleep', `You slept well on ${sl.filter(k => r.days[k].ask!.sleep === 2).length} of ${sl.length} days I asked.`, sl);
+  else if (ou.length >= MIN_DAYS) own('asked-out', `By early afternoon you had been outside on ${ou.filter(k => r.days[k].ask!.out === 1).length} of ${ou.length} days I asked.`, ou);
+  // `since` is the first day asked or logged inside the window, not the window's first day.
+  const logged = (kind: 'walk' | 'meal') => usedIncl.filter(k => r.days[k].real?.[kind]?.length), firstOf = (k: string, kind: 'walk' | 'meal') => Math.min(...r.days[k].real![kind]!);
+  const rw = logged('walk'), rm = logged('meal');
+  if (rw.length >= MIN_DAYS) own('real-walk', `The first real walk of the day is usually around ${clockText(median(rw.map(k => firstOf(k, 'walk'))))}.`, rw);
+  else if (rm.length >= MIN_DAYS) own('real-meal', `The first real meal of the day is usually around ${clockText(median(rm.map(k => firstOf(k, 'meal'))))}.`, rm);
   return [...out.slice(0, MAX_SHOWN - extra.length), ...extra];
 }
 
