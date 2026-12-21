@@ -23,7 +23,7 @@ import type {CommitPet} from '../utils/progressStore';
  * history, and only because the model keeps forty of them.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DogProfile } from '../types/dog';
 import type { BehaviourName, ObservationTag, Personality, PetState, Schedule } from '../domain/types';
 import { BEHAVIOURS, OBSERVATION_LABELS, OBSERVATION_TAGS, SCHEDULES } from '../domain/types';
@@ -111,7 +111,10 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
   useEffect(()=>{if(requestedBehaviour)setBehaviourName(requestedBehaviour);},[requestedBehaviour]);
   const [cueText, setCueText] = useState('');
   const [phase, setPhase] = useState<RepPhase>('idle');
-  useEffect(() => { onRepActive?.(phase === 'armed' || phase === 'saving'); return () => onRepActive?.(false); }, [phase, onRepActive]);
+  const deckRef = useRef(false), ownRef = useRef(false);   // the deck's report and this panel's own, ORed in one call so neither clears the other
+  const reportRep = useCallback(() => onRepActive?.(deckRef.current || ownRef.current), [onRepActive]);
+  const setDeckOn = useCallback((on: boolean) => { deckRef.current = on; reportRep(); }, [reportRep]);
+  useEffect(() => { ownRef.current = phase === 'armed' || phase === 'saving'; reportRep(); return () => { ownRef.current = false; reportRep(); }; }, [phase, reportRep]);
   const [real, setReal] = useState(true);
   const [manualDelay, setManualDelay] = useState('');
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -406,7 +409,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
       </div>
 
       {mode === 'practice' ? (
-        <PracticeDeck dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} onRepActive={onRepActive} petPulse={petPulse??0} onSay={onSay}/>
+        <PracticeDeck dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} onRepActive={setDeckOn} petPulse={petPulse??0} onSay={onSay}/>
       ) : (
       <div className="panel-body coach-log">
         {/* ---- all eight behaviours -----------------------------------------

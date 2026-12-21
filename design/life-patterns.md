@@ -4,7 +4,7 @@ Plan: `life-patterns-plan-2026-12-21.md`. Code: `src/domain/rhythm.ts` (memory a
 
 ## The promise
 
-The memory of your days stays in this browser (`tdc_rhythm_v1`, Own: `tdc_rhythm_v1_owned_v1`) for 56 days. It goes into the backup file you download and nowhere else: nothing under `worker/`, no cloud save, no request. Two exceptions, both said in the app: the dog's bedtime and wake time are already a saved setting that syncs when you sign in; and if reminders are on, a reminder time moved to an hour you are usually around is the one time the server keeps so it can send it (it receives timestamps only, never the memory or the hour). `scripts/test-rhythm-private.cjs` fails if any request carries the memory.
+The memory of your days stays in this browser (`tdc_rhythm_v1`, Own: `tdc_rhythm_v1_owned_v1`) for 56 days. It goes into the backup file you download and nowhere else: nothing under `worker/`, no cloud save, no request. Two exceptions, both said in the app: the dog's bedtime and wake time are already a saved setting that syncs when you sign in; and if reminders are on, the server keeps the times of the next reminders (up to two windows, with the optional follow-up) so it can send them. Those times are moved to an hour you are usually around, so over a few weeks they cluster on it and whoever runs the server could read roughly when that is. The memory itself, and the hours it holds, are never sent. The server already sees when the app sends or clears a schedule; that is older than this change. `scripts/test-rhythm-private.cjs` fails if any request carries the memory.
 
 ## What each sentence rests on
 
@@ -65,9 +65,9 @@ Both write only to the memory on this device; nothing about an answer or the rea
 
 `preferUsualHour(at, memory, now)` in `src/domain/rhythm.ts`, pure. At least 7 recorded days among the last 14 finished owner-days, else `at` unchanged. An hour is usual when it has active seconds on 40% or more of those recorded days (integer test, `count * 100 >= days * 40`). If `at` is already inside a usual local clock hour, unchanged. Otherwise the start of the first usual clock hour after `at` and no more than 3 hours after it, else `at` unchanged. First, not busiest. Never earlier than `at`; local wall-clock fields, so a clock-change night cannot move it by more than 3 hours.
 
-Wired in `scheduleCall` (`src/utils/push.ts`) as the `adjustTime` hook of `nextCallAt`, through `reminderTime` in `src/domain/pushSchedule.ts`, and only when `memoryState()` is `ok`. `reminderTime` leaves the time alone when the usual hour is outside 07:00 to 22:00 local, so a late-night hour never pushes a reminder to the next morning. `buildPushSchedule` then applies its own daytime window and follow-up rules as before. The server receives the timestamps of the schedule and nothing else.
+Wired in `scheduleCall` (`src/utils/push.ts`) as the `adjustTime` hook of `nextCallAt`, through `reminderTime` in `src/domain/pushSchedule.ts`, and only when `memoryState()` is `ok`. `reminderTime` leaves the time alone when the moved time would start before 07:00 or after 20:00 local, so a late-night hour never pushes a reminder to the next morning and a reminder is never thinned to a short evening window (a need at 18:00 moved to 21:00 would leave one hour before 22:00 and push the follow-up to the next day). `buildPushSchedule` then applies its own daytime window and follow-up rules as before. The server receives the timestamps of the schedule and nothing else.
 
-Said in the app: the "What {name} remembers" paragraph (English and Thai) names the second exception; the reminder explanation in the care details adds `Reminders wait for an hour you are usually around.` when `hasUsualHours` is true.
+Said in the app: the "What {name} remembers" paragraph (English and Thai) names the second exception; the reminder explanation in the care details adds `Reminders wait for an hour you are usually around.` when `hasUsualHours` is true: 7 or more recorded days and at least one usual hour from 07:00 to 20:00, so there is somewhere a reminder could move to.
 
 ## Accepted limits
 

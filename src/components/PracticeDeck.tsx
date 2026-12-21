@@ -13,7 +13,7 @@ import type {CommitPet} from '../utils/progressStore';
  * moves on — so the timing being trained is the timing of one finger.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DogProfile } from '../types/dog';
 import type { BehaviourName, PetState } from '../domain/types';
 import { BEHAVIOURS } from '../domain/types';
@@ -66,7 +66,11 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
   const [proofing,setProofing]=useState(false);
   useEffect(()=>setProofing(false),[name]);
   // A proofing rep is under way from the cue to the saved result; the result card and the ready deck are not a rep in progress.
-  useEffect(()=>{onRepActive?.(proofing&&phase!=='ready'&&phase!=='result');return()=>onRepActive?.(false);},[proofing,phase,onRepActive]);
+  // One report: the OR of every rep below this deck, passed up in the same call (no extra render), so no source can clear another's.
+  const captureRef=useRef(false),proofRef=useRef(false);
+  const report=useCallback(()=>onRepActive?.(captureRef.current||proofRef.current),[onRepActive]);
+  const setCaptureOn=useCallback((on:boolean)=>{captureRef.current=on;report();},[report]);
+  useEffect(()=>{proofRef.current=proofing&&phase!=='ready'&&phase!=='result';report();return()=>{proofRef.current=false;report();};},[proofing,phase,report]);
 
   const stateRef = useRef(petState);
   const saving=useRef(false),epoch=useRef(0),mounted=useRef(true);
@@ -277,7 +281,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
         {BEHAVIOURS.some(b=>opensTomorrow(petState,b.name))&&<p className="dog-vocab-note" data-next-word>Next word tomorrow</p>}
       </div>
 
-      {!proofing?<><CaptureGame busy={busy} onRepActive={onRepActive} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Lure, signal, word, then distance, duration and distraction">Proof it →</button>}</>:<>
+      {!proofing?<><CaptureGame busy={busy} onRepActive={setCaptureOn} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Lure, signal, word, then distance, duration and distraction">Proof it →</button>}</>:<>
       <button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(false)}>← Catch game</button>
       <div className="shrink-0 border-hairline-t px-2 py-1.5">
         <div className="flex items-baseline justify-between gap-2">

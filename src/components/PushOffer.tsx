@@ -9,7 +9,7 @@ import {enablePush,disablePush,pushEnabled,pushSupported,needsInstall,followupEn
 export const PushOffer:React.FC<{name:string;answered:number;detail:boolean;onNotice?:(message:string)=>void}>=({name,answered,detail,onNotice})=>{
   const [on,setOn]=useState<boolean|null>(null),[busy,setBusy]=useState(false);
   const [followup,setFollowup]=useState(followupEnabled),[note,setNote]=useState('');
-  // Only when the memory is readable and holds 7 recorded days: then reminders may wait for an hour the owner is usually around.
+  // Only when the memory is readable and holds 7 recorded days: and a usual hour from 07:00 to 20:00, so a reminder has somewhere to move to.
   const [usual]=useState(()=>memoryState()==='ok'&&hasUsualHours(readRhythm(),Date.now()));
   useEffect(()=>{
     let live=true;void pushEnabled().then(enabled=>{if(live)setOn(enabled);});

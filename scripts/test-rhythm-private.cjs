@@ -161,10 +161,10 @@ const seed = () => {
       const pushes = [], wire = [];
       pp.on('request', r => { if (r.url().startsWith('http')) wire.push({ url: r.url(), body: r.postData() || '' }); });
       await pp.route('**/api/push', async route => { pushes.push(JSON.parse(route.request().postData() || '{}')); await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
-      await pp.clock.install({ time: new Date(2026, 10, 4, 12) });
+      await pp.clock.install({ time: new Date(2026, 10, 4, 9, 30) });
       await pp.goto(new URL('/?mode=own', base).href);
-      // Steady evenings at 21:00 only: a call that would come at 20:30 waits for the hour the owner is usually here.
-      const steady = seed(); for (const d of Object.values(steady.days)) { d.sec = Array(24).fill(0); d.sec[21] = 600; d.first = d.last = 1290; }
+      // Steady evenings at 20:00 only: a call that would come earlier waits for the hour the owner is usually here.
+      const steady = seed(); for (const d of Object.values(steady.days)) { d.sec = Array(24).fill(0); d.sec[20] = 600; d.first = d.last = 1230; }
       await pp.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, steady]);
       await pp.reload();
       await pp.getByLabel('Care controls').getByRole('button', { name: /^Pet / }).waitFor();
@@ -179,7 +179,7 @@ const seed = () => {
         assert(!LEAK.test(JSON.stringify(body)), 'the schedule carried the memory');
       }
       for (const r of wire) assert(!LEAK.test(r.url) && !LEAK.test(r.body), `memory leaked to ${r.url} while reminders were on`);
-      const first = pushes.find(b => b.at > 0); assert(first, 'no timed schedule was sent'); assert.equal(new Date(first.at).getHours() * 60 + new Date(first.at).getMinutes(), 21 * 60, 'the call did not wait for the usual hour');
+      const first = pushes.find(b => b.at > 0); assert(first, 'no timed schedule was sent'); assert.equal(new Date(first.at).getHours() * 60 + new Date(first.at).getMinutes(), 20 * 60, 'the call did not wait for the usual hour');
       await pp.close();
     }
     assert.deepEqual(errors, []);

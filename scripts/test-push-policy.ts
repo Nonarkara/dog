@@ -48,11 +48,16 @@ try{
       assert(s.followupAt>=s.at+90*60_000||s.followupAt===0,zone+': the follow-up is still 90 minutes or more after');
       if(s.followupAt){const f=new Date(s.followupAt).getHours();assert(f>=7&&f<22&&s.followupUntil>s.followupAt&&s.followupUntil<=now+48*3600_000,zone+': the follow-up window is inside the day');}
       if(t!==at)moved++;
-      if(t!==at){const th=new Date(t).getHours();assert(th>=7&&th<22,zone+': a usual hour outside the day moved a reminder');}
+      if(t!==at){const th=new Date(t).getHours();assert(th>=7&&th<=20,zone+': a reminder moved to a start outside 07:00 to 20:00');}
     }
     assert(moved>0,zone+': at least one time moved to a usual hour');
     assert.equal(reminderTime(new Date(2026,10,5,21,30).getTime(),usual([23],now),now),new Date(2026,10,5,21,30).getTime(),zone+': a usual hour at 23:00 is not used');
     assert.equal(reminderTime(new Date(2026,10,6,3,30).getTime(),usual([5],now),now),new Date(2026,10,6,3,30).getTime(),zone+': a usual hour at 05:00 is not used');
+    const T=(h:number,m=0)=>new Date(2026,10,5,h,m).getTime();
+    assert.equal(reminderTime(T(18),usual([21],now),now),T(18),zone+': a 21:00 usual hour no longer moves an 18:00 reminder');
+    assert.equal(reminderTime(T(20,30),usual([21],now),now),T(20,30),zone+': nor a 20:30 one');
+    assert.equal(reminderTime(T(17,30),usual([20],now),now),T(20),zone+': a 20:00 usual hour still moves a 17:30 reminder');
+    assert.equal(reminderTime(T(5),usual([7],now),now),T(7),zone+': a 07:00 usual hour still moves a 05:00 reminder');
   }
   process.env.TZ='Asia/Bangkok';
   console.log('PASS local07–22 cron rounding, optional follow-up, five timezones, DST and48h bound, usual-hour adjust hook');

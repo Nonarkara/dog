@@ -1394,6 +1394,11 @@ console.log('\nUSUAL HOUR');
   ok('a time that is not a number is returned as it came',Number.isNaN(preferUsualHour(NaN,evening,NOW)));
   ok('six recorded days move nothing, seven move it',preferUsualHour(at(17),usualMem({19:6},6),NOW)===at(17)&&hasUsualHours(usualMem({19:7},7),NOW)&&hm(preferUsualHour(at(17),usualMem({19:7},7),NOW))==='19:00'&&!hasUsualHours(usualMem({19:6},6),NOW));
   ok('only the last 14 finished days count: seven recorded days older than that are nothing',(()=>{const m=usualMem({19:10},10),old=recentDays(NOW,40).slice(0,10);for(const k of old)m.days[k]=m.days[Object.keys(m.days)[0]];return hm(preferUsualHour(at(17),m,NOW))==='19:00';})());
+  // hasUsualHours: true only where a reminder could actually move (a usual hour from 07:00 to 20:00).
+  ok('ten scattered days with no usual hour: nothing can move',!hasUsualHours(usualMem({7:3,9:3,11:3,13:3,15:3,17:3,19:3,22:3},10),NOW));
+  ok('only a 23:00 usual hour: nothing can move',!hasUsualHours(usualMem({23:10},10),NOW)&&!hasUsualHours(usualMem({21:10},10),NOW)&&!hasUsualHours(usualMem({5:10},10),NOW));
+  ok('a 09:00 usual hour: it can; 07:00 and 20:00 are the edges, in',hasUsualHours(usualMem({9:10},10),NOW)&&hasUsualHours(usualMem({7:10},10),NOW)&&hasUsualHours(usualMem({20:10},10),NOW));
+  ok('six recorded days: it cannot, whatever the hours',!hasUsualHours(usualMem({9:6},6),NOW));
   ok('a time before a usual hour waits for its start',hm(preferUsualHour(at(17,10),evening,NOW))==='19:00');
   ok('a time already inside a usual hour is unchanged, at its first and last minute',preferUsualHour(at(19),evening,NOW)===at(19)&&preferUsualHour(at(19,59),evening,NOW)===at(19,59));
   ok('inside a usual hour that is followed by another: still unchanged, not pushed to the next',preferUsualHour(at(19,30),usualMem({19:10,20:10},10),NOW)===at(19,30));

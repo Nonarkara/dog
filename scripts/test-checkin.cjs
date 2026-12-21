@@ -147,6 +147,27 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await ctx.close();
   }
 
+  // NO WRITER CLEARS ANOTHER'S REP: abandon a proofing trial (the dog set not to respond), go back to the catch game and start a rep;
+  // when the abandoned trial finishes in the background, the question must not show while "Stop training" is still on screen.
+  {
+    const { ctx, page } = await open(seed(5), { width: 1440, patch: { capture: { sit: { association: 0.9, pairings: 3 } } } }); await ask(page).waitFor();
+    await page.getByRole('button', { name: /^Proof it/ }).click();
+    await page.evaluate(() => { window.__rnd = Math.random; Math.random = () => 0.99; });
+    await page.getByRole('button', { name: 'Lure', exact: true }).click();
+    await page.evaluate(() => { Math.random = window.__rnd; });
+    await page.getByRole('button', { name: /Catch game/ }).click();
+    await page.getByRole('button', { name: 'Watch', exact: true }).click({ timeout: 8000 });
+    let seenStop = 0;
+    for (let i = 0; i < 60; i++) {
+      const st = await page.evaluate(() => ({ bars: document.querySelectorAll('.ask-bar').length, stop: !!document.querySelector('[aria-label="Stop training"]') }));
+      if (st.stop) seenStop++;
+      assert(!(st.bars > 0 && st.stop), 'the question showed while Stop training was on screen');
+      await page.waitForTimeout(100);
+    }
+    assert(seenStop > 20, `the catch game rep was not running long enough to prove anything (${seenStop} looks)`);
+    await ctx.close();
+  }
+
   // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
     const { ctx, page } = await open(seed(5)); await ask(page).waitFor();

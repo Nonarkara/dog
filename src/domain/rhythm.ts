@@ -293,14 +293,16 @@ export const followOn = (r: Rhythm, dogId: string, atDefaults: boolean): boolean
 // REMINDERS AT YOUR HOUR: a reminder time waits for an hour the owner is usually around. An hour is usual when it has active seconds on
 // 40% or more of the recorded days among the last 14 finished owner-days, and only with at least 7 recorded days. Pure; the time only ever moves later.
 export const USUAL_SHARE_PCT = 40, USUAL_REACH_MS = 3 * 3_600_000;
+/** A moved reminder starts between 07:00 and 20:00 local, so a reminder is never thinned to a short evening window. */
+export const MOVE_FROM_H = 7, MOVE_TO_H = 20;
 /** The 24 local clock hours, true where the hour is usual; null under 7 recorded days. Integer arithmetic: 40% is exactly 2 in 5. */
 function usualHours(r: Rhythm, now: number): boolean[] | null {
   const used = finished(r, FOLLOW_DAYS, now).filter(k => r.days[k]);
   if (used.length < FOLLOW_MIN) return null;
   return Array.from({ length: 24 }, (_, h) => used.filter(k => r.days[k].sec[h] > 0).length * 100 >= used.length * USUAL_SHARE_PCT);
 }
-/** Whether `preferUsualHour` could move anything: 7 or more recorded days among the last 14 finished. */
-export const hasUsualHours = (r: Rhythm, now: number): boolean => usualHours(r, now) !== null;
+/** Whether a reminder could ever move: 7 or more recorded days among the last 14 finished, and a usual hour from 07:00 to 20:00. */
+export const hasUsualHours = (r: Rhythm, now: number): boolean => !!usualHours(r, now)?.some((u, h) => u && h >= MOVE_FROM_H && h <= MOVE_TO_H);
 /** `at`, or the start of the first usual clock hour after it when that is within 3 hours. Never earlier than `at`. Local wall-clock fields, so a clock-change night cannot move it by more than 3 hours or backwards. */
 export function preferUsualHour(at: number, r: Rhythm, now: number): number {
   const usual = Number.isFinite(at) ? usualHours(r, now) : null;
