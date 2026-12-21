@@ -65,6 +65,8 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
   const [cueCount, setCueCount] = useState(0);
   const [proofing,setProofing]=useState(false);
   useEffect(()=>setProofing(false),[name]);
+  // A proofing rep is under way from the cue to the saved result; the result card and the ready deck are not a rep in progress.
+  useEffect(()=>{onRepActive?.(proofing&&phase!=='ready'&&phase!=='result');return()=>onRepActive?.(false);},[proofing,phase,onRepActive]);
 
   const stateRef = useRef(petState);
   const saving=useRef(false),epoch=useRef(0),mounted=useRef(true);

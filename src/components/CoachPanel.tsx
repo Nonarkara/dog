@@ -111,7 +111,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
   useEffect(()=>{if(requestedBehaviour)setBehaviourName(requestedBehaviour);},[requestedBehaviour]);
   const [cueText, setCueText] = useState('');
   const [phase, setPhase] = useState<RepPhase>('idle');
-  useEffect(() => { onRepActive?.(phase !== 'idle'); return () => onRepActive?.(false); }, [phase, onRepActive]);
+  useEffect(() => { onRepActive?.(phase === 'armed' || phase === 'saving'); return () => onRepActive?.(false); }, [phase, onRepActive]);
   const [real, setReal] = useState(true);
   const [manualDelay, setManualDelay] = useState('');
   const [elapsedMs, setElapsedMs] = useState(0);

@@ -124,6 +124,29 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await ctx.close();
   }
 
+  // A FINISHED REP IS NOT A REP IN PROGRESS: with the Coach beside the dog, the question returns while the result card still shows.
+  {
+    const { ctx, page } = await open(seed(5), { width: 1440 }); await ask(page).waitFor();
+    await page.getByRole('button', { name: 'REAL LOG', exact: true }).click();
+    await page.getByRole('button', { name: 'REAL', exact: true }).click();
+    await page.locator('#coach-manual-delay').fill('500'); await page.getByRole('button', { name: 'Log', exact: true }).click();
+    await page.getByRole('button', { name: 'Next rep' }).waitFor();
+    await ask(page).waitFor({ timeout: 6000 });
+    assert(await page.getByRole('button', { name: 'Next rep' }).isVisible(), 'the result card went away before the question came back');
+    await ctx.close();
+  }
+
+  // A PROOFING REP IS A REP: with the Coach beside the dog, no question from the cue until the result card.
+  {
+    const { ctx, page } = await open(seed(5), { width: 1440, patch: { capture: { sit: { association: 0.9, pairings: 3 } } } }); await ask(page).waitFor();
+    await page.getByRole('button', { name: /^Proof it/ }).click();
+    await page.evaluate(() => { window.__rnd = Math.random; Math.random = () => 0.01; });
+    await page.getByRole('button', { name: 'Lure', exact: true }).click();
+    await page.evaluate(() => { Math.random = window.__rnd; });
+    for (const ms of [200, 500, 500]) { await page.waitForTimeout(ms); assert.equal(await ask(page).count(), 0, 'the question showed during a proofing rep'); }   // the rep ends about 3 s after the cue
+    await ctx.close();
+  }
+
   // IT WAITS ITS TURN: never over a tip, a return recap or a note; never for a sleeping dog; back when the bar is free.
   {
     const { ctx, page } = await open(seed(5)); await ask(page).waitFor();
