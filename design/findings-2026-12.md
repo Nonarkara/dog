@@ -165,7 +165,7 @@ Plan: `design/life-patterns-plan-2026-12-21.md` section 4; rules in `design/life
 
 ### December 21 · follow my hours, greetings, a matching character (life patterns, phase 3)
 
-Plan: `design/life-patterns-plan-2026-12-21.md`; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer not yet run.
+Plan: `design/life-patterns-plan-2026-12-21.md`; rules in `design/life-patterns.md`. Builder Sonnet 5.5; reviewer Opus 5.5, given the contract only.
 
 - `followHours(memory, now)` takes bedtime and wake time from the owner's last 14 finished days (7 recorded needed), half an hour either side of the medians, rounded to 30 and clamped to the controls. Default-on only while the owner has not set their own hours; it applies once an owner-day at the start of a visit and says so in one stage note. A hand change turns it off.
 - Greetings (late nights, "did not expect you", "was waiting") replace the plain return line after a short absence; `chronotype` gives a live label (Weekender, Night owl, Early bird, Clockwork, Free spirit) in the notebook and the Own details line. None is stored; the pet save is untouched.
@@ -179,3 +179,7 @@ Phase 3 review round 1, REVISE, fixed:
 - `follow` was one flag in a memory shared by every dog, so a second dog's own hours could be rewritten. It is now `{dogId: boolean}`, bounded in the validator. The once-a-day guard is gone: it read finished days only, so the learned hours cannot change inside a day, and "apply only when they differ" already says nothing on a second visit. The browser test runs the two-dog sequence.
 - Greetings almost never fired (overnight is over 6 hours and got `missed you`) and `waiting` could be said to someone who had already come that morning. Now: first visit of the owner-day only, replaces `missed you` when the last visit was within 36 hours, `waiting` within 30 min of the usual arrival, `did not expect you` only over 120 min away in a silent hour.
 - The panel's note spoke even when the save failed; it now speaks only after a successful save. The ticked box draws a tick. `14 of 14 days` keeps together.
+- Review round 2, REVISE: the two-hour test for "did not expect you" did not wrap around 04:00, so an owner who usually arrives at 04:10 was told so at 03:50; the disabled label left "5)" alone on a line at 320. Both fixed; the distance is now measured on the 24-hour clock. The coordinator ruled that a rhythm greeting replaces "missed you" when the previous visit was within 36 hours, because an ordinary night away is not a long absence.
+- Review round 3, PASS: three dogs over three days left hand-set hours alone; without the once-a-day guard the hours were never applied or announced twice; boundary arrivals around 04:00 and midnight gave the right greeting.
+- Kept on purpose: the note does not name the dog; at 320 the three-line "did not expect you" greeting makes the dog's canvas 17 px shorter while it shows (the stage frame does not move); following applies to the dog active when a visit starts.
+- Not checked: a real tab returning after 30 minutes, two tabs at once, deleting and re-adding a dog, an imported dog id outside the allowed form, Safari, a real phone, a screen reader. One selftest case uses a day whose first visit is after its last, which cannot happen; its assertion still holds.
