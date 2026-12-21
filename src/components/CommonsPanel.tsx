@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { MessageSquare, TriangleAlert, Upload, X, ZoomIn, ZoomOut, LocateFixed, Heart, HandHeart, Users, ChevronDown, Maximize2, Utensils, Link2, Copy, LogOut, Volleyball } from 'lucide-react';
 import { useLivePark } from './useLivePark';
+import { useWalkTogether } from './useWalkTogether';
 import { newRoomName, type LiveDog } from '../domain/parkProtocol';
 import { DogProfile, MetaverseNeighborDog } from '../types/dog';
 import type {PetState} from '../domain/types';
@@ -347,6 +348,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const [liveNote,setLiveNote]=useState<string|null>(null);
   const liveNoteTimer=useRef(0);
   const sayLive=(text:string)=>{setLiveNote(text);clearTimeout(liveNoteTimer.current);liveNoteTimer.current=window.setTimeout(()=>setLiveNote(null),6000);};
+  const walk=useWalkTogether(sayLive);
   const grown=petState?growthStage(petState).progress:1;
   const me=useMemo(()=>liveDogFor(myDog,ownerName,grown),[myDog,ownerName,grown]);
   const live=useLivePark({room:liveRoom,me,scene:()=>sceneApiRef.current,
@@ -1110,7 +1112,10 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
           <div className="park-live-row"><span className="park-live-status">{live.status==='live'?(friendCount?`${friendCount} friend${friendCount===1?'':'s'} here`:'Waiting for friends'):live.status==='lost'?'Connection lost':live.status==='full'?'Park full':'Connecting…'}</span><button type="button" onClick={()=>{onLiveRoom?.(null);setDrawer(null);}}><LogOut size={16}/><span>Leave live park</span></button></div>
         </div>
         <div id="park-roster" className="park-roster" hidden={drawer!=='dogs'}>
+          <div className="park-roster-tools">
           <button type="button" className="park-view-toggle btn-quiet" onClick={()=>setLegacyScene(!legacyScene)}>{legacyScene?'Illustrated garden':'Simple 3D view'}</button>
+          {walk.show&&<label className="follow-hours park-walk-together shrink-0"><input type="checkbox" checked={walk.on} onClick={()=>void walk.toggle()} onChange={()=>{}}/><span className="follow-box" aria-hidden="true"/><span>Walk together</span></label>}
+          </div>
           <ul className="min-h-0 overflow-hidden">
             {rows.map((row) => {
               const isSelected = row.id === selectedId;

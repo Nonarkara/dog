@@ -14,7 +14,8 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,preferUsualHour,hasUsualHours,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
+import {createDetector,createOutingTally,magnitude,MOVE_SD,WALK_MIN_SEC} from '../utils/motion';
+import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,setMotion,MOVED_DAY_MIN,preferUsualHour,hasUsualHours,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
  *
@@ -1427,6 +1428,61 @@ console.log('\nUSUAL HOUR');
   ok('the same on the spring clock-change night (02:00 does not exist)',spring.early===0&&spring.worst<=3*HOUR&&spring.moved>0);
   ok('the same on the autumn clock-change night (01:00 happens twice)',fall.early===0&&fall.worst<=3*HOUR&&fall.moved>0);
   ok('reading the memory never changes it',(()=>{const m=usualMem({19:10},10),before=JSON.stringify(m);preferUsualHour(at(17),m,NOW);return JSON.stringify(m)===before;})());
+}
+
+// WALK TOGETHER: the detector, the five-minute rule, the finding. Each rule is absent just below its line and present at it.
+console.log('\nWALK TOGETHER');
+{
+  const G=9.81,TAU=2*Math.PI;
+  // Feed `secs` seconds at `hz`, starting at `t0` ms; `a(t)` is the magnitude at t seconds. Returns the seconds credited.
+  const feed=(det:ReturnType<typeof createDetector>,t0:number,secs:number,hz:number,a:(t:number)=>number)=>{let moved=0;const n=Math.round(secs*hz);for(let i=1;i<=n;i++){const t=i/hz;moved+=det.push(t0+t*1000,a(t));}return moved;};
+  const still=(t:number)=>G+0.05*Math.sin(t*37), walk=(t:number)=>G+2*Math.sin(TAU*2*t);
+  ok('a phone lying still (gravity and a little noise) is never moving',feed(createDetector(),0,30,50,still)===0);
+  ok('a 2 Hz swing of about 2 m/s² is moving, nearly the whole time',(()=>{const m=feed(createDetector(),0,10,50,walk);return m>9&&m<=10;})());
+  ok('moving seconds add up: 60 s of walking credits 59 to 60',(()=>{const m=feed(createDetector(),0,60,50,walk);return m>59&&m<=60;})());
+  ok('the threshold: alternating 0.59 or 0.595 either side of gravity is still, 0.605 or 0.61 is moving',(()=>{const alt=(d:number)=>{const det=createDetector();let t=0;feed(det,0,3,20,()=>G);let last=0;for(let i=1;i<=60;i++){t=3000+i*50;last=det.push(t,G+(i%2?d:-d));}return last;};return alt(MOVE_SD-0.01)===0&&alt(MOVE_SD+0.01)>0&&alt(MOVE_SD-0.005)===0&&alt(MOVE_SD+0.005)>0;})());
+  ok('the threshold is 0.6',MOVE_SD===0.6);
+  ok('the window is two seconds: a spike counts until 2.0 s after it, not at 2.0 s',(()=>{const det=createDetector();feed(det,0,3,50,()=>G);det.push(3000,G+10);let inside=0,at2=1;for(let t=3020;t<3000+2000;t+=20)inside=det.push(t,G);at2=det.push(5000,G);return inside>0&&at2===0;})());
+  ok('after the shaking stops it stops being credited within two seconds',(()=>{const det=createDetector();feed(det,0,5,50,walk);const after=feed(det,5000,6,50,t=>G);return after>0&&after<2.1;})());
+  ok('a sensor delivering fewer than 6 samples in two seconds credits nothing, however it shakes',feed(createDetector(),0,30,2,t=>G+(Math.round(t*2)%2?5:-5))===0);
+  ok('samples out of order or not numbers are ignored',(()=>{const det=createDetector();feed(det,0,3,50,walk);return det.push(2000,G)===0&&det.push(NaN,G)===0&&det.push(4000,NaN)===0;})());
+  // magnitude: acceleration first, gravity-including second, null when there is nothing real.
+  const v=(x:number|null,y:number|null,z:number|null)=>({x,y,z});
+  ok('magnitude uses acceleration when it holds numbers',magnitude({acceleration:v(3,4,0),accelerationIncludingGravity:v(0,0,9.8)})===5);
+  ok('magnitude falls back to gravity-including when acceleration is null or partly null',magnitude({acceleration:v(null,null,null),accelerationIncludingGravity:v(0,0,9.8)})===9.8&&magnitude({acceleration:v(1,null,2),accelerationIncludingGravity:v(0,0,9.8)})===9.8);
+  ok('magnitude is null when neither holds real numbers (a desktop browser)',magnitude({acceleration:v(null,null,null),accelerationIncludingGravity:v(null,null,null)})===null&&magnitude({})===null&&magnitude({acceleration:null,accelerationIncludingGravity:v(NaN,0,0)})===null);
+  // The five-minute rule.
+  ok('the walk line is five minutes',WALK_MIN_SEC===300);
+  ok('299 s say nothing, the second after that counts, and it counts once',(()=>{const t=createOutingTally();return !t.add(299)&&t.add(1)&&!t.add(60)&&!t.add(300)&&t.moved===660;})());
+  ok('nothing, a negative or a non-number adds no seconds',(()=>{const t=createOutingTally();return !t.add(0)&&!t.add(-5)&&!t.add(NaN)&&t.moved===0;})());
+  {
+    const outing=(r:Rhythm,mins:number,tally=createOutingTally())=>{const det=createDetector();let q=r;for(let i=1;i<=mins*60*10;i++){const sec=det.push(i*100,walk(i/10));if(sec&&tally.add(sec))q=logReal(q,'walk',at(12+Math.floor(mins/60)));}return q;};
+    const at=(h:number)=>new Date(2026,10,20,h).getTime();
+    const base=emptyRhythm(at(8)),w=(r:Rhythm)=>r.days[ownerDay(at(12))]?.real?.walk?.length??0;
+    ok('four minutes of walking is not a real walk',w(outing(base,4))===0);
+    ok('six minutes is one real walk, and ten is still one',w(outing(base,6))===1&&w(outing(base,10))===1);
+    ok('a second outing is its own: two outings, two walks',w(outing(outing(base,6),6))===2);
+    ok('a logged walk is a valid memory',validRhythm(outing(base,6)));
+  }
+  // The finding.
+  const nov=(d:number)=>`2026-11-${String(d).padStart(2,'0')}`,NOW=new Date(2026,10,20,12).getTime();
+  const day=(moved?:number):RhythmDay=>{const a=Array<number>(24).fill(0);a[8]=60;const x:RhythmDay={sec:a,first:480,last:1200,opens:1};if(moved!==undefined)x.moved=moved;return x;};
+  const mem=(d:Record<string,RhythmDay>):Rhythm=>({v:1,since:0,days:d});
+  const withMoved=(secs:number[],from=10)=>mem(Object.fromEntries(Array.from({length:Math.max(secs.length,6)},(_,i)=>[nov(from+i),day(secs[i])])));
+  const mv=(m:Rhythm)=>findings(m,NOW).find(x=>x.id==='moved');
+  ok('a day counts from 60 moving seconds: 59 does not',MOVED_DAY_MIN===60&&!mv(withMoved([59,59,59]))&&!!mv(withMoved([60,60,60])));
+  ok('it needs 3 such days: 2 say nothing',!mv(withMoved([300,300]))&&!!mv(withMoved([300,300,300])));
+  ok('the sentence counts whole minutes over those days only, rounded down',mv(withMoved([60,90,150]))?.text==='You were on the move for 5 min of our walks.'&&mv(withMoved([60,60,119,59]))?.text==='You were on the move for 3 min of our walks.');
+  ok('moving seconds older than the last 14 days are not counted',!mv(mem({...Object.fromEntries([1,2,3].map(d=>[nov(d),day(300)])),...Object.fromEntries([14,15,16].map(d=>[nov(d),day()]))})));
+  {const f=mv(withMoved([60,90,150]))!;ok('the chip is the counted form, never an early guess',evidence(f)==='3 days recorded of the last 11 · since 10 Nov'&&f.early===false&&f.n===3);}
+  ok('it shares the real-dog slot: a real walk or a real meal speaks first, and the list stays within five',(()=>{
+    const rich=(extra:(d:number,x:RhythmDay)=>void)=>mem(Object.fromEntries(Array.from({length:19},(_,i)=>{const d=i+1,x:RhythmDay={...day(120),first:450+d%7*5,last:d%3===0?1530:1250};x.sec[7]=200;x.sec[20]=300+d;x.sec[23]=d%3===0?500:0;extra(d,x);return[nov(d),x];})));
+    const only=findings(rich(()=>{}),NOW),walk2=findings(rich((d,x)=>{if(d>=12)x.real={walk:[500]};}),NOW),meal=findings(rich((d,x)=>{if(d>=12)x.real={meal:[700]};}),NOW),ask=findings(rich((d,x)=>{if(d>=12){x.real={walk:[500]};x.ask={sleep:2};}}),NOW);
+    return only.some(x=>x.id==='moved')&&only.length<=5&&!walk2.some(x=>x.id==='moved')&&walk2.some(x=>x.id==='real-walk')&&!meal.some(x=>x.id==='moved')&&meal.some(x=>x.id==='real-meal')&&ask.length<=5&&only.length===5;})());
+  // The switch and the memory.
+  ok('setMotion is the same memory when nothing changes, and never set means off',(()=>{const m=mem({});return setMotion(m,false)===m&&setMotion(m,true).motion===true&&setMotion(setMotion(m,true),false).motion===false;})());
+  ok('what the app writes stays valid: the switch, fractional and capped moving seconds, a logged walk',(()=>{let q=emptyRhythm(NOW);q=setMotion(q,true);q=addMoved(q,12.5,NOW);q=addMoved(q,99_999,NOW);q=logReal(q,'walk',NOW);return validRhythm(q)&&q.motion===true&&q.days[ownerDay(NOW)].moved===86_400&&validRhythm(JSON.parse(JSON.stringify(q)))&&validRhythm(setMotion(q,false));})());
+  ok('the moved finding never changes the memory it reads',(()=>{const m=withMoved([60,90,150]),b=JSON.stringify(m);findings(m,NOW);return JSON.stringify(m)===b;})());
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);

@@ -47,6 +47,8 @@ function touch(r: Rhythm, now: number, fn: (d: RhythmDay) => void): Rhythm {
 // CLOSURE RULE: every reducer clamps to the bounds validRhythm enforces, so nothing a reducer produces can fail validation
 // (a memory that fails validation is unreadable and is never written over). Two windows, or a repeated hour on a clocks-back night, hit the caps.
 const BIN_CAP = 3600, COUNT_CAP = 100_000, MOVED_CAP = 86_400;
+/** A day counts toward the moved finding from this many moving seconds. */
+export const MOVED_DAY_MIN = 60;
 export const addActive = (r: Rhythm, seconds: number, now: number): Rhythm =>
   !(seconds > 0) || !Number.isFinite(seconds) ? r : touch(r, now, d => { const h = new Date(now).getHours(); d.sec[h] = Math.min(BIN_CAP, d.sec[h] + seconds); });
 export const addOpen = (r: Rhythm, now: number): Rhythm => touch(r, now, d => { d.opens = Math.min(COUNT_CAP, d.opens + 1); });
@@ -82,6 +84,8 @@ export const setFollow = (r: Rhythm, dogId: string, on: boolean): Rhythm => {
 };
 /** The one-question-a-day switch. Same value, same memory object. Never set means on. */
 export const setAsks = (r: Rhythm, on: boolean): Rhythm => r.asks === on ? r : { ...r, asks: on };
+/** The Walk together switch. Never set means off. Same value, same memory object. */
+export const setMotion = (r: Rhythm, on: boolean): Rhythm => (r.motion ?? false) === on ? r : { ...r, motion: on };
 /** Note that `id` was said on this owner-day. Ids are `[a-z-]{1,24}` and days real dates, else nothing changes; at most 16 are kept, the newest. */
 export const markSaid = (r: Rhythm, id: string, ownerDayKey: string): Rhythm => {
   if (!SAID_KEY.test(id) || !realDate(ownerDayKey)) return r;
@@ -157,12 +161,12 @@ export const askReply = (id: AskId, value: number, name: string): string =>
   value === (id === 'out' ? 1 : 2) ? `${name} wags.` : value === 0 && id !== 'out' ? `${name} stays close.` : `${name} leans on you.`;
 
 // WHAT THE DOG NOTICED: plain rules over the stored days. Medians, never means; no sentence rests on fewer than 3 days.
-export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' | 'run' | 'asked-sleep' | 'asked-out' | 'real-walk' | 'real-meal';
+export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' | 'run' | 'asked-sleep' | 'asked-out' | 'real-walk' | 'real-meal' | 'moved';
 /** `n` days the sentence is computed from, `of` days looked at, `since` the first of them (YYYY-MM-DD), `early` when n < 7. */
 export interface Finding { id: FindingId; text: string; n: number; of: number; since: string; early: boolean }
 export const MIN_DAYS = 3, EARLY_BELOW = 7, MAX_SHOWN = 5;
 /** Median findings are counted in days used; count findings already carry their count in the sentence, so their chip says what was counted over. */
-const COUNTED: FindingId[] = ['late', 'gaps', 'run'];
+const COUNTED: FindingId[] = ['late', 'gaps', 'run', 'moved'];
 /** Findings from the owner's own words and logs: counted in days asked or logged, never an early guess. */
 const ASKED: FindingId[] = ['asked-sleep', 'asked-out'], REAL: FindingId[] = ['real-walk', 'real-meal'];
 
@@ -228,6 +232,8 @@ export function findings(r: Rhythm, now: number): Finding[] {
   const rw = logged('walk'), rm = logged('meal');
   if (rw.length >= MIN_DAYS) own('real-walk', `The first real walk of the day is usually around ${clockText(median(rw.map(k => firstOf(k, 'walk'))))}.`, rw);
   else if (rm.length >= MIN_DAYS) own('real-meal', `The first real meal of the day is usually around ${clockText(median(rm.map(k => firstOf(k, 'meal'))))}.`, rm);
+  // Walk together shares the real-dog slot: it speaks only when no real walk or meal does. Days with at least a minute of movement, counted in whole minutes.
+  else { const mv = usedIncl.filter(k => (r.days[k].moved ?? 0) >= MOVED_DAY_MIN); if (mv.length >= MIN_DAYS) own('moved', `You were on the move for ${Math.floor(mv.reduce((a, k) => a + r.days[k].moved!, 0) / 60)} min of our walks.`, mv); }
   return [...out.slice(0, MAX_SHOWN - extra.length), ...extra];
 }
 

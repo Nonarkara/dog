@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const base = process.env.DOG_URL || 'http://127.0.0.1:4190';
 const KEY = 'tdc_rhythm_v1_owned_v1';
-const LEAK = /tdc_rhythm|"sec":\[|"opens"/;
+const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
 
 // 14 earlier owner-days, evenings only.
 const seed = () => {
