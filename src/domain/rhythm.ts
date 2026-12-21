@@ -111,6 +111,8 @@ export type FindingId = 'first' | 'last' | 'late' | 'weekend' | 'part' | 'gaps' 
 /** `n` days the sentence is computed from, `of` days looked at, `since` the first of them (YYYY-MM-DD), `early` when n < 7. */
 export interface Finding { id: FindingId; text: string; n: number; of: number; since: string; early: boolean }
 export const MIN_DAYS = 3, EARLY_BELOW = 7, MAX_SHOWN = 5;
+/** Median findings are counted in days used; count findings already carry their count in the sentence, so their chip says what was counted over. */
+const COUNTED: FindingId[] = ['late', 'gaps', 'run'];
 
 const parseKey = (k: string) => { const [y, m, d] = k.split('-').map(Number); return { y, m, d }; };
 /** The `count` owner-days ending on the owner-day of `now`, oldest first. Local wall-clock arithmetic, so a clock change never skips or repeats a day. */
@@ -142,7 +144,7 @@ function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: numbe
 export function findings(r: Rhythm, now: number): Finding[] {
   const w = look(r, now); if (!w) return [];
   const { incl, done } = w, has = (k: string) => r.days[k] !== undefined, out: Finding[] = [];
-  const add = (id: FindingId, text: string, n: number, win: string[]) => { if (n >= MIN_DAYS && win.length) out.push({ id, text, n, of: win.length, since: win[0], early: n < EARLY_BELOW }); };
+  const add = (id: FindingId, text: string, n: number, win: string[]) => { if (n >= MIN_DAYS && win.length) out.push({ id, text, n, of: win.length, since: win[0], early: n < EARLY_BELOW && !COUNTED.includes(id) }); };
   const usedIncl = incl.filter(has), usedDone = done.filter(has), { wake, bed } = learnedHours(r, now);
   if (wake !== null) add('first', `You usually arrive around ${clockText(wake)}.`, usedIncl.length, incl);
   if (bed !== null) add('last', `Your last visit is usually around ${clockText(bed)}.`, usedDone.length, done);
@@ -162,7 +164,7 @@ export function findings(r: Rhythm, now: number): Finding[] {
   const missed = done.length - usedDone.length;
   if (missed >= 2 && done.length >= 7) add('gaps', `${missed} days without a visit in the last ${done.length}.`, usedDone.length, done);
   let run = 0, best = 0; for (const k of incl) { run = has(k) ? run + 1 : 0; best = Math.max(best, run); }
-  if (best >= 4) add('run', `Longest run: ${best} days in a row.`, best, incl);
+  if (best >= 4) add('run', `Longest run: ${best} days in a row.`, usedIncl.length, incl);
   return out.slice(0, MAX_SHOWN);
 }
 
@@ -198,8 +200,6 @@ function buildSample(): Rhythm {
 }
 export const SAMPLE_RHYTHM: Rhythm = buildSample();
 
-/** Median findings are counted in days used; count findings already carry their count in the sentence, so their chip says what was counted over. */
-const COUNTED: FindingId[] = ['late', 'gaps', 'run'];
 export const evidence = (f: Finding): string =>
   `${COUNTED.includes(f.id) ? `${f.n} days recorded of the last ${f.of}` : `${f.n} of ${f.of} days`} · since ${monthDay(f.since)}`;
 /** Days in the window `findings` looks at that have anything on record. */

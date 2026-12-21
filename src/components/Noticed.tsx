@@ -52,9 +52,10 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
 
   return <section className="noticed" aria-label={`What ${name} noticed`}>
     <h3 className="label">Noticed</h3>
-    {sample && <p className="noticed-sample label" role="status">SAMPLE OWNER · not your data</p>}
     {!sample && state === 'unreadable' && <div className="noticed-note"><p className="text-[12px]">{name}&rsquo;s memory in this browser cannot be read, so nothing new is being learned.</p>{forgetControl}</div>}
     {!sample && state === 'unavailable' && <p className="noticed-note text-[12px]">This browser is not keeping the memory, so nothing can be learned here.</p>}
+    <div className={sample ? 'noticed-sheet is-sample' : 'noticed-sheet'}>
+    {sample && <p className="noticed-sample label" role="status">SAMPLE OWNER · not your data</p>}
     {showGrid && drawn && <div className="noticed-grid" role="group" aria-label="The last seven days, hour by hour">
       {rows.map(r => <div key={r.key} className="noticed-row" role="img" aria-label={r.said}>
         <span className="noticed-day text-[11px]" aria-hidden="true">{r.short}</span>
@@ -63,8 +64,9 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
       <div className="noticed-scale text-[11px]" aria-hidden="true">{SCALE.map((h, i) => <span key={h} style={{gridColumn: `${2 + i * 6} / span 6`}}>{h}</span>)}</div>
     </div>}
     {showGrid && (found.length
-      ? <ul className="noticed-list">{found.map(f => <li key={f.id}><span className="text-[12px]">{f.text}</span> <span className="data text-[11px] text-faint"><span>{evidence(f)}</span>{f.early && <span> · early guess</span>}</span></li>)}</ul>
+      ? <ul className="noticed-list">{found.map(f => <li key={f.id}><span className="text-[12px]">{f.text}</span> <span className="data text-[11px] text-faint"><span>{evidence(f)}{f.early ? ' ·' : ''}</span>{f.early && <> <span>early guess</span></>}</span></li>)}</ul>
       : <p className="text-[12px]">{recorded > 0 ? `Learning your days. First guess after ${MIN_DAYS} days: day ${Math.min(MIN_DAYS, recorded)} of ${MIN_DAYS}.` : `Learning your days. First guess after ${MIN_DAYS} days.`}</p>)}
+    </div>
     <div className="noticed-controls text-[12px]">
       {state !== 'unreadable' || sample ? <button type="button" className="btn-quiet" aria-pressed={sample} onClick={() => setSample(s => !s)}>{sample ? 'Back to my days' : 'See an example week'}</button> : null}
       <button type="button" className="btn-quiet" aria-expanded={open} aria-controls="noticed-remembers" onClick={() => setOpen(o => !o)}>{`What ${name} remembers`} {open ? '▾' : '›'}</button>

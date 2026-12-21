@@ -101,8 +101,8 @@ const seed = () => {
     const m = seed(); for (const k of Object.keys(m.days).slice(0, 10)) delete m.days[k];
     const { ctx, page } = await open(390, m);
     const n = await details(page);
-    const first = await n.locator('.noticed-list li').first().textContent();
-    assert.match(first, /You usually arrive around/); assert.match(first, /early guess/);
+    const first = await n.locator('.noticed-list li').first().innerText();
+    assert.match(first, /^You usually arrive around \d\d:\d\d\.\s+\d+ of \d+ days · since \d+ [A-Z][a-z]{2} · early guess$/, `chip text: ${JSON.stringify(first)}`);
     await ctx.close();
   }
 
@@ -129,18 +129,41 @@ const seed = () => {
     await ctx.close();
   }
 
-  // SAMPLE LABEL STAYS: scrolled until the last sentence is in view, the label is still inside the dialog's visible box.
-  for (const [w, h] of [[320, 568], [390, 844]]) {
+  // SAMPLE LABEL: sticky inside the sample only. Sweep the dialog's whole scroll range: the label is in view whenever any sample row or
+  // sentence is, and never covers a control (every visible button is what is on top at its own centre).
+  for (const [w, h] of [[320, 568], [390, 844], [768, 1024]]) {
     const { ctx, page } = await open(w, undefined, h);
     const n = await details(page);
     await n.getByRole('button', { name: 'See an example week' }).click();
     const label = n.getByRole('status').filter({ hasText: 'SAMPLE OWNER' });
-    await n.locator('.noticed-list li').first().evaluate((e) => e.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(150);
-    const [lb, db, ib] = await Promise.all([label.boundingBox(), page.locator('dialog[open][aria-label$="care details"]').boundingBox(), n.locator('.noticed-list li').first().boundingBox()]);
-    assert(ib.y + ib.height <= db.y + db.height + 1 && ib.y >= db.y, `${w}: the first sample sentence is not in view`);
-    assert(lb.y >= db.y - 0.5 && lb.y + lb.height <= db.y + db.height + 0.5, `${w}: the sample label scrolled out of view (${lb.y} vs dialog ${db.y})`);
+    await label.waitFor();
     assert.equal(await label.evaluate((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'), true, 'the label is see-through');
+    const dlg = page.locator('dialog[open][aria-label$="care details"]');
+    const max = await dlg.evaluate((d) => d.scrollHeight - d.clientHeight);
+    let seen = 0;
+    for (let y = 0; y <= max + 8; y += 8) {
+      const r = await dlg.evaluate((d, top) => {
+        d.scrollTop = top;
+        const db = d.getBoundingClientRect(), vis = (b) => b.bottom > db.top && b.top < db.bottom && b.right > db.left && b.left < db.right, lab = d.querySelector('.noticed-sample').getBoundingClientRect();
+        const content = [...d.querySelectorAll('.noticed-row,.noticed-list li')].some((e) => vis(e.getBoundingClientRect()));
+        const labelIn = lab.top >= db.top - 0.5 && lab.bottom <= db.bottom + 0.5;
+        const covered = [...d.querySelectorAll('.noticed button')].filter((e) => { const b = e.getBoundingClientRect(); return b.top >= db.top && b.bottom <= db.bottom; }).filter((e) => { const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return t !== e && !e.contains(t); }).map((e) => e.textContent);
+        return { content, labelIn, covered, top: d.scrollTop };
+      }, y);
+      if (r.content) { seen++; assert(r.labelIn, `${w}: sample content in view but the label is not (scrollTop ${r.top})`); }
+      assert.deepEqual(r.covered, [], `${w}: the label covers ${r.covered} (scrollTop ${r.top})`);
+    }
+    assert(seen > 0, `${w}: the sweep never saw sample content`);
+    if (w === 320) {
+      // Tab through the section: no focused control sits under the label.
+      await dlg.evaluate((d) => { d.scrollTop = 0; });
+      await n.getByRole('button', { name: 'See an example week' }).focus().catch(() => {});
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Tab');
+        const under = await page.evaluate(() => { const a = document.activeElement, q = document.querySelector('.noticed-sample'); if (!a || !q || !a.closest('.noticed')) return false; const b = a.getBoundingClientRect(), l = q.getBoundingClientRect(); return b.left < l.right && b.right > l.left && b.top < l.bottom && b.bottom > l.top; });
+        assert.equal(under, false, 'a focused control is under the sample label');
+      }
+    }
     await ctx.close();
   }
 

@@ -1206,6 +1206,10 @@ console.log('\nRHYTHM');
     const gaps=(k:number)=>{const d=range(1,19,flat);for(let i=0;i<k;i++)delete d[nov(12+i*3)];return mem(d);};
     ok('one empty day is not a finding, two are',!findings(gaps(1),NOW).some(x=>x.id==='gaps')&&findings(gaps(2),NOW).find(x=>x.id==='gaps')?.text==='2 days without a visit in the last 14.');
     ok('a run of 3 is not a finding, a run of 4 is',!findings(mem(range(18,20,flat)),NOW).some(x=>x.id==='run')&&findings(mem(range(17,20,flat)),NOW).find(x=>x.id==='run')?.text==='Longest run: 4 days in a row.');
+    {const f=findings(mem(Object.fromEntries([11,12,13,14,16,18,20].map(d=>[nov(d),flat(d)]))),NOW),r=f.find(x=>x.id==='run');
+     ok('a run chip counts the days recorded in the window, not the run',r?.text==='Longest run: 4 days in a row.'&&r.n===7&&r.of===10&&evidence(r)==='7 days recorded of the last 10 · since 11 Nov');
+     ok('a counted finding is never an early guess',f.some(x=>x.id==='run')&&f.filter(x=>['late','gaps','run'].includes(x.id)).every(x=>!x.early)&&f.filter(x=>x.id==='first').every(x=>x.early===false));
+     const e=findings(mem(range(17,20,flat)),NOW).find(x=>x.id==='run');ok('a run recorded on 4 days is not early either',e?.n===4&&e.early===false);}
     ok('days older than 14 are not looked at',!findings(mem({...range(1,3,flat),...range(19,20,flat)}),NOW).some(x=>x.id==='first'));
     ok('days before the first day on record are not gaps',!findings(mem(range(18,19,flat)),NOW).some(x=>x.id==='gaps'));
     // The conservation law: every finding has counts, never fewer than 3 days, never more than it looked at.

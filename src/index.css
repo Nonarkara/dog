@@ -1563,9 +1563,11 @@ html {font-synthesis:none;}
 /* WHAT THE DOG NOTICED: the week grid is a tide table in the dog's own palette ink; flat steps, no radius, no shadow. */
 .noticed {display:grid;gap:4px;padding:0 0 6px;border-bottom:1px solid var(--border-dim);min-width:0;}
 .noticed .label {margin:0;}
-.noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;position:sticky;top:0;z-index:10;} /* stays in view for as long as any sample content is */
+.noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;position:sticky;top:0;} /* sticks only inside .noticed-sheet: in view while any sample grid row or sentence is, gone before the controls */
+.noticed-sheet {display:grid;gap:4px;min-width:0;}
+.noticed-sheet.is-sample::after {content:'';height:15px;} /* label height less the row gap: a sticky label stays inside its sheet's content box (padding does not count), so the last sentence on screen still has the label above it */
 .noticed-grid {container-type:inline-size;display:grid;gap:3px;}
-.noticed-row,.noticed-scale {display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));align-items:stretch;font-size:11px;}
+.noticed-row,.noticed-scale {display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));align-items:stretch;}
 .noticed-row {height:10px;grid-template-rows:10px;} /* the ground shows between days, so seven days read as seven rows */
 .noticed-day {display:block;height:10px;min-height:0;line-height:10px;color:var(--text-muted);white-space:nowrap;}
 .noticed-row>i {display:block;min-height:0;background:var(--bg-main);}
