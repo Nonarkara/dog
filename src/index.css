@@ -994,7 +994,7 @@ html {font-synthesis:none;}
 .region-commons>.panel-head {min-height:32px;padding:2px 8px;}
 .region-commons>.panel-head :is(button,label) {min-height:28px;}
 .park-roster-tools {display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;}
-.park-walk-together {min-height:32px;flex-wrap:nowrap;white-space:nowrap;}
+.park-walk-together {min-height:32px;flex-wrap:nowrap;white-space:nowrap;font:600 12px var(--font-body);letter-spacing:.02em;} /* the view toggle's own size, weight and face beside it */
 .park-world {min-height:0;flex:1 1 0%;}
 .park-drawers {gap:6px;padding:3px 6px;min-height:38px;}
 .park-drawers button {min-height:32px;padding:2px 4px;}

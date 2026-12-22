@@ -14,7 +14,7 @@ import {earnTrust,chargeTrust,TRUST_REST_MS,NAP_WAKE_ENERGY} from './pet';
 import {calmInteraction} from './calm';
 import {finishParkOuting} from './parkOuting';
 import {WEIGHT_CEILING_KG} from './pet';
-import {createDetector,createOutingTally,magnitude,MOVE_SD,WALK_MIN_SEC} from '../utils/motion';
+import {createDetector,createOutingTally,vector,spread,sd,MOVE_SD,WALK_MIN_SEC,type Vec} from '../utils/motion';
 import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogReal,logRealRep,setAsks,askFor,askReply,REAL_CAP,addMoved,ownerDay,validRhythm,WINDOW_DAYS,findings,weekGrid,recentDays,monthDay,clockText,evidence,recentRecorded,setFollow,markSaid,followHours,followCount,followOn,setMotion,MOVED_DAY_MIN,preferUsualHour,hasUsualHours,chronotype,chronoEvidence,rhythmGreeting,visitedEarlier,hoursSinceLastVisit,SAMPLE_RHYTHM,SAMPLE_NOW,type Rhythm,type RhythmDay,type Finding} from './rhythm';
 /**
  * THE ENGINE'S OWN PROOF.
@@ -1434,35 +1434,53 @@ console.log('\nUSUAL HOUR');
 console.log('\nWALK TOGETHER');
 {
   const G=9.81,TAU=2*Math.PI;
-  // Feed `secs` seconds at `hz`, starting at `t0` ms; `a(t)` is the magnitude at t seconds. Returns the seconds credited.
-  const feed=(det:ReturnType<typeof createDetector>,t0:number,secs:number,hz:number,a:(t:number)=>number)=>{let moved=0;const n=Math.round(secs*hz);for(let i=1;i<=n;i++){const t=i/hz;moved+=det.push(t0+t*1000,a(t));}return moved;};
-  const still=(t:number)=>G+0.05*Math.sin(t*37), walk=(t:number)=>G+2*Math.sin(TAU*2*t);
-  ok('a phone lying still (gravity and a little noise) is never moving',feed(createDetector(),0,30,50,still)===0);
-  ok('a 2 Hz swing of about 2 m/s² is moving, nearly the whole time',(()=>{const m=feed(createDetector(),0,10,50,walk);return m>9&&m<=10;})());
-  ok('moving seconds add up: 60 s of walking credits 59 to 60',(()=>{const m=feed(createDetector(),0,60,50,walk);return m>59&&m<=60;})());
-  ok('the threshold: alternating 0.59 or 0.595 either side of gravity is still, 0.605 or 0.61 is moving',(()=>{const alt=(d:number)=>{const det=createDetector();let t=0;feed(det,0,3,20,()=>G);let last=0;for(let i=1;i<=60;i++){t=3000+i*50;last=det.push(t,G+(i%2?d:-d));}return last;};return alt(MOVE_SD-0.01)===0&&alt(MOVE_SD+0.01)>0&&alt(MOVE_SD-0.005)===0&&alt(MOVE_SD+0.005)>0;})());
+  // A reading as a phone sends it: `acceleration` present (gravity removed) or null with only the gravity-including one.
+  const reading=(path:'acc'|'grav',swing:Vec,tilt:Vec=[0,0,G])=>path==='acc'
+    ?{acceleration:{x:swing[0],y:swing[1],z:swing[2]},accelerationIncludingGravity:{x:swing[0]+tilt[0],y:swing[1]+tilt[1],z:swing[2]+tilt[2]}}
+    :{acceleration:{x:null,y:null,z:null},accelerationIncludingGravity:{x:swing[0]+tilt[0],y:swing[1]+tilt[1],z:swing[2]+tilt[2]}};
+  type Det={push:(t:number,v:Vec)=>number};
+  // The detector this replaced: the spread of the vector's magnitude. Kept here only to show it failing the new cases.
+  const oldDetector=():Det=>{let w:{t:number;a:number}[]=[],last=-Infinity;return{push(t,v){w.push({t,a:Math.hypot(...v)});w=w.filter(x=>x.t>t-2000);const dt=last===-Infinity?0:t-last;last=t;return w.length>=6&&sd(w.map(x=>x.a))>MOVE_SD?dt/1000:0;}};};
+  // Seconds credited over `secs` seconds at `hz`. `swing(t)` is the acceleration on the way; `tilt(t)` the gravity vector.
+  const feed=(det:Det,path:'acc'|'grav',secs:number,hz:number,swing:(t:number)=>Vec,tilt:(t:number)=>Vec=()=>[0,0,G],t0=0)=>{let moved=0;const n=Math.round(secs*hz);for(let i=1;i<=n;i++){const t=i/hz,v=vector(reading(path,swing(t),tilt(t)))!;moved+=det.push(t0+t*1000,v);}return moved;};
+  const axis=(k:number,A:number,f=2)=>(t:number):Vec=>{const v:Vec=[0,0,0];v[k]=A*Math.sin(TAU*f*t);return v;};
+  const quiet=(t:number):Vec=>[0.02*Math.sin(t*37),0.02*Math.sin(t*41),0.02*Math.sin(t*43)];
+  const tilt90=(t:number):Vec=>{const a=Math.PI/2*Math.min(1,t/10);return[G*Math.sin(a),0,G*Math.cos(a)];};
+  const paths=['acc','grav'] as const,rates=[5,60,100];
+  ok('a phone lying still is never moving: either path, 5, 60 and 100 Hz, and noise',paths.every(p=>rates.every(hz=>feed(createDetector(),p,20,hz,quiet)===0)));
+  ok('0.5 m/s² of swing is not moving, on any axis, either path, every rate',paths.every(p=>rates.every(hz=>[0,1,2].every(k=>feed(createDetector(),p,20,hz,axis(k,0.5))===0))));
+  ok('a gentle hand-held walk (1.0 m/s², 2 Hz) counts on any axis, on both paths, at 5, 60 and 100 Hz',paths.every(p=>rates.every(hz=>[0,1,2].every(k=>{const m=feed(createDetector(),p,10,hz,axis(k,1.0));return m>8.5&&m<=10;}))));
+  ok('a brisk walk (3 m/s²) counts on both paths, and the whole minute adds up to 59 to 60',paths.every(p=>{const m=feed(createDetector(),p,60,50,axis(2,3));return m>59&&m<=60;}));
+  ok('a phone tilted slowly through 90° over 10 s is not moving, either path',paths.every(p=>rates.every(hz=>feed(createDetector(),p,10,hz,()=>[0,0,0],tilt90)===0)));
+  ok('the same swing in a different pose reads the same: gravity along z, x or tilted',[[0,0,G],[G,0,0],[G*.6,G*.8,0]].every(g=>{const m=feed(createDetector(),'grav',10,50,axis(1,1.0),()=>g as Vec);return m>8.5;}));
+  ok('a swing of amplitude A reads A/√2 on every axis (the number the threshold means)',[0,1,2].every(k=>{const w=Array.from({length:200},(_,i)=>({t:i*10,v:axis(k,1)(i/100)}));return Math.abs(spread(w)-Math.SQRT1_2)<0.02;}));
+  ok('the old magnitude detector fails: a gentle walk reads still on `acceleration` and on horizontal gravity-path swings (only a vertical one with gravity reaches it), while the new one counts every one',paths.every(p=>[0,1,2].every(k=>{const old=feed(oldDetector(),p,10,50,axis(k,1.0));return (p==='grav'&&k===2?old>8:old<1)&&feed(createDetector(),p,10,50,axis(k,1.0))>8.5;})));
+  ok('the old detector also needed about 1.9 m/s² on the `acceleration` path: 1.5 m/s² reads still to it and moving to the new one',feed(oldDetector(),'acc',10,50,axis(2,1.5))<1&&feed(createDetector(),'acc',10,50,axis(2,1.5))>8.5);
+  ok('the threshold: a swing of 0.82 reads still and 0.88 reads moving (0.6 × √2 = 0.85)',paths.every(p=>feed(createDetector(),p,10,60,axis(2,0.82))===0&&feed(createDetector(),p,10,60,axis(2,0.88))>8));
   ok('the threshold is 0.6',MOVE_SD===0.6);
-  ok('the window is two seconds: a spike counts until 2.0 s after it, not at 2.0 s',(()=>{const det=createDetector();feed(det,0,3,50,()=>G);det.push(3000,G+10);let inside=0,at2=1;for(let t=3020;t<3000+2000;t+=20)inside=det.push(t,G);at2=det.push(5000,G);return inside>0&&at2===0;})());
-  ok('after the shaking stops it stops being credited within two seconds',(()=>{const det=createDetector();feed(det,0,5,50,walk);const after=feed(det,5000,6,50,t=>G);return after>0&&after<2.1;})());
-  ok('a sensor delivering fewer than 6 samples in two seconds credits nothing, however it shakes',feed(createDetector(),0,30,2,t=>G+(Math.round(t*2)%2?5:-5))===0);
-  ok('samples out of order or not numbers are ignored',(()=>{const det=createDetector();feed(det,0,3,50,walk);return det.push(2000,G)===0&&det.push(NaN,G)===0&&det.push(4000,NaN)===0;})());
-  // magnitude: acceleration first, gravity-including second, null when there is nothing real.
+  ok('the window is two seconds: a spike counts until 2.0 s after it, not at 2.0 s',(()=>{const det=createDetector();feed(det,'grav',3,50,()=>[0,0,0]);det.push(3000,[0,0,G+10]);let inside=0,at2=1;for(let t=3020;t<5000;t+=20)inside=det.push(t,[0,0,G]);at2=det.push(5000,[0,0,G]);return inside>0&&at2===0;})());
+  ok('after the shaking stops it stops being credited within two seconds',paths.every(p=>{const det=createDetector();feed(det,p,5,50,axis(2,2));const after=feed(det,p,6,50,()=>[0,0,0],()=>[0,0,G],5000);return after>0&&after<2.1;}));
+  ok('a sensor delivering fewer than 6 samples in two seconds credits nothing, however it shakes',feed(createDetector(),'grav',30,2,t=>[0,0,Math.round(t*2)%2?5:-5])===0);
+  ok('samples out of order or not numbers are ignored',(()=>{const det=createDetector();feed(det,'grav',3,50,axis(2,2));return det.push(2000,[0,0,G])===0&&det.push(NaN,[0,0,G])===0&&det.push(4000,[NaN,0,G])===0;})());
+  // vector: acceleration first, gravity-including second, null when there is nothing real.
   const v=(x:number|null,y:number|null,z:number|null)=>({x,y,z});
-  ok('magnitude uses acceleration when it holds numbers',magnitude({acceleration:v(3,4,0),accelerationIncludingGravity:v(0,0,9.8)})===5);
-  ok('magnitude falls back to gravity-including when acceleration is null or partly null',magnitude({acceleration:v(null,null,null),accelerationIncludingGravity:v(0,0,9.8)})===9.8&&magnitude({acceleration:v(1,null,2),accelerationIncludingGravity:v(0,0,9.8)})===9.8);
-  ok('magnitude is null when neither holds real numbers (a desktop browser)',magnitude({acceleration:v(null,null,null),accelerationIncludingGravity:v(null,null,null)})===null&&magnitude({})===null&&magnitude({acceleration:null,accelerationIncludingGravity:v(NaN,0,0)})===null);
+  ok('vector uses acceleration when it holds numbers',JSON.stringify(vector({acceleration:v(3,4,0),accelerationIncludingGravity:v(0,0,9.8)}))==='[3,4,0]');
+  ok('vector falls back to gravity-including when acceleration is null or partly null',JSON.stringify(vector({acceleration:v(null,null,null),accelerationIncludingGravity:v(0,0,9.8)}))==='[0,0,9.8]'&&JSON.stringify(vector({acceleration:v(1,null,2),accelerationIncludingGravity:v(0,0,9.8)}))==='[0,0,9.8]');
+  ok('vector is null when neither holds real numbers (a desktop browser)',vector({acceleration:v(null,null,null),accelerationIncludingGravity:v(null,null,null)})===null&&vector({})===null&&vector({acceleration:null,accelerationIncludingGravity:v(NaN,0,0)})===null);
   // The five-minute rule.
   ok('the walk line is five minutes',WALK_MIN_SEC===300);
   ok('299 s say nothing, the second after that counts, and it counts once',(()=>{const t=createOutingTally();return !t.add(299)&&t.add(1)&&!t.add(60)&&!t.add(300)&&t.moved===660;})());
   ok('nothing, a negative or a non-number adds no seconds',(()=>{const t=createOutingTally();return !t.add(0)&&!t.add(-5)&&!t.add(NaN)&&t.moved===0;})());
   {
-    const outing=(r:Rhythm,mins:number,tally=createOutingTally())=>{const det=createDetector();let q=r;for(let i=1;i<=mins*60*10;i++){const sec=det.push(i*100,walk(i/10));if(sec&&tally.add(sec))q=logReal(q,'walk',at(12+Math.floor(mins/60)));}return q;};
+    const outing=(r:Rhythm,mins:number,tally=createOutingTally(),from=new Date(2026,10,20,12).getTime())=>{const det=createDetector();let q=r;for(let i=1;i<=mins*60*10;i++){const t=from+i*100,sec=det.push(t,[0,0,G+2*Math.sin(TAU*2*t/1000)]);if(sec&&tally.add(sec,t))q=logReal(q,'walk',tally.began!);}return q;};
     const at=(h:number)=>new Date(2026,10,20,h).getTime();
     const base=emptyRhythm(at(8)),w=(r:Rhythm)=>r.days[ownerDay(at(12))]?.real?.walk?.length??0;
     ok('four minutes of walking is not a real walk',w(outing(base,4))===0);
     ok('six minutes is one real walk, and ten is still one',w(outing(base,6))===1&&w(outing(base,10))===1);
     ok('a second outing is its own: two outings, two walks',w(outing(outing(base,6),6))===2);
     ok('a logged walk is a valid memory',validRhythm(outing(base,6)));
+    ok('the walk is stamped where the movement began, not where the five minutes ended',(()=>{const start=at(12)+7*60_000,r=outing(base,7,createOutingTally(),start-100),w=r.days[ownerDay(at(12))].real!.walk!;return w.length===1&&w[0]===12*60+7&&createOutingTally().began===null;})());
+    ok('the tally remembers the first moving second only',(()=>{const t=createOutingTally();t.add(1,5000);t.add(1,9000);return t.began===4000;})());
   }
   // The finding.
   const nov=(d:number)=>`2026-11-${String(d).padStart(2,'0')}`,NOW=new Date(2026,10,20,12).getTime();

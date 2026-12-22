@@ -41,17 +41,21 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
   // Turning on is a click, a render and then an effect that attaches the listener; a phone is never that quick, so the test waits for it.
   const turnOn = async (page) => { await page.locator('.park-walk-together').click(); await checked(page, true); await page.waitForTimeout(150); };
   const mem = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
-  // Move the synthetic clock and fire one reading every 200 ms for `secs` seconds. gravity-including swing of about 2 m/s² at 2 Hz, or still.
-  const drive = (page, secs, moving = true) => page.evaluate(([secs, moving]) => {
+  // Move the synthetic clock and fire one reading every 200 ms for `secs` seconds: a gentle 1.0 m/s² swing at 2 Hz, or none.
+  // `path` is how a phone sends it: 'acc' has `acceleration` (gravity removed), 'grav' only `accelerationIncludingGravity`. `axis` 0 horizontal, 2 vertical.
+  const drive = (page, secs, moving = true, path = 'acc', axis = 0) => page.evaluate(([secs, moving, path, axis]) => {
     const orig = Date.now; window.__T = window.__T ?? orig(); Date.now = () => window.__T;
     try {
       for (let i = 0; i < secs * 5; i++) {
         window.__T += 200;
-        const z = 9.81 + (moving ? 2 * Math.sin(2 * Math.PI * 2 * (window.__T / 1000)) : 0.02 * Math.sin(window.__T));
-        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: null, y: null, z: null }, accelerationIncludingGravity: { x: 0, y: 0, z }, interval: 200 }));
+        const sw = [0, 0, 0]; sw[axis] = moving ? 1.0 * Math.sin(2 * Math.PI * 2 * (window.__T / 1000)) : 0.02 * Math.sin(window.__T);
+        const init = path === 'acc'
+          ? { acceleration: { x: sw[0], y: sw[1], z: sw[2] }, accelerationIncludingGravity: { x: sw[0], y: sw[1], z: sw[2] + 9.81 } }
+          : { acceleration: { x: null, y: null, z: null }, accelerationIncludingGravity: { x: sw[0], y: sw[1], z: sw[2] + 9.81 } };
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { ...init, interval: 200 }));
       }
     } finally { Date.now = orig; }
-  }, [secs, moving]);
+  }, [secs, moving, path, axis]);
   const note = (page, text) => page.locator('.park-live-note', { hasText: text });
   const hide = (page, hidden) => page.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
 
@@ -93,7 +97,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
     // On, with a sensor: the note says what is read, once; seconds are recorded.
     await turnOn(page);
     await drive(page, 2);
-    await note(page, 'Walking together. Movement is read only while this page is open. It is not a step count.').waitFor();
+    await note(page, 'Walking together. Read only while the park is open. Not a step count.').waitFor();
     assert.equal(await note(page, 'No movement sensor here.').count(), 0);
     await drive(page, 58);
     await page.locator('.park-walk-together').click(); // off: the rest is written
@@ -124,6 +128,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
     await note(page, 'Counted as a real walk.').waitFor();
     m = await mem(page);
     assert.equal(m.days[DAY].real.walk.length, 1, 'the walk is not counted exactly once');
+    assert.equal(m.days[DAY].real.walk[0], 12 * 60, 'the walk is stamped where the crossing happened, not where the movement began');
     await drive(page, 300);
     assert.equal((await mem(page)).days[DAY].real.walk.length, 1, 'a second walk in the same outing');
 
@@ -137,7 +142,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
     await park(page);
     await walkBox(page).waitFor();
     await checked(page, true, 'the choice was not restored');
-    await drive(page, 330);
+    await drive(page, 330, true, 'grav', 2);
     await page.waitForFunction(([k, d]) => JSON.parse(localStorage.getItem(k)).days[d].real.walk.length === 2, [KEY, DAY]);
     await home(page);
     await page.locator('.illustrated-stage').first().waitFor();
@@ -215,7 +220,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
 
   // LAYOUT at 320 and 390: a 32 px hit area, inside the screen, covering nothing, crowding nothing.
   fs.mkdirSync(shots, { recursive: true });
-  for (const width of [320, 390]) {
+  for (const width of [320, 390, 768]) {
     const { ctx, page } = await open(phone(width), NO_ASK);
     await park(page);
     await walkBox(page).waitFor();
@@ -223,7 +228,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
       const r = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
       const label = document.querySelector('.park-walk-together'), input = label.querySelector('input'), head = document.querySelector('.region-commons>.panel-head'), tools = document.querySelector('.park-roster-tools');
       const sibs = [...tools.querySelectorAll('button')].map(r), headKids = [...head.querySelectorAll('h2,button,label')].map(r);
-      return { label: r(label), input: r(input), head: r(head), tools: r(tools), sibs, headKids, title: head.querySelector('h2').scrollWidth > head.querySelector('h2').clientWidth, vw: innerWidth, hscroll: document.documentElement.scrollWidth > innerWidth, text: label.innerText.trim(), wrapped: label.getBoundingClientRect().height > 40 };
+      return { label: r(label), input: r(input), head: r(head), tools: r(tools), sibs, headKids, noteLines: (() => { const n = document.querySelector('.park-live-note'); if (!n) return 0; const rg = document.createRange(); rg.selectNodeContents(n); return new Set([...rg.getClientRects()].map((x) => Math.round(x.top))).size; })(), title: head.querySelector('h2').scrollWidth > head.querySelector('h2').clientWidth, vw: innerWidth, hscroll: document.documentElement.scrollWidth > innerWidth, text: label.innerText.trim(), wrapped: label.getBoundingClientRect().height > 40 };
     });
     for (const on of [false, true]) {
       if (on) { await turnOn(page); await drive(page, 2); await note(page, 'Walking together.').waitFor(); }
@@ -234,6 +239,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
       assert(!g.wrapped && g.text === 'Walk together', `wrapped or renamed at ${width}: ${g.text}`);
       for (const s of g.sibs) assert(s.x >= g.label.r - 0.5 || s.r <= g.label.x + 0.5, `the switch covers a neighbour at ${width}`);
       assert(g.head.h <= 40, `the park header grew to ${g.head.h} at ${width}`);
+      if (on) assert(g.noteLines <= (width >= 768 ? 1 : 2), `the on-note is ${g.noteLines} lines at ${width}`);
       assert(g.tools.h <= 40, `the drawer's tool row wrapped to ${g.tools.h} at ${width}`);
       assert(g.headKids.every((k) => k.r <= g.vw + 0.5) && !g.title, `the park header is clipped at ${width}`);
       await page.screenshot({ path: path.join(shots, `walk-together-${width}-${on ? 'on' : 'off'}.png`) });

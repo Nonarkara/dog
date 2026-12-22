@@ -7,7 +7,7 @@ import {createDetector,createOutingTally,listenMotion,motionSupported,needsPermi
 const FLUSH_SEC=10,SENSOR_WAIT_MS=3000;
 /** Permission, once given from a tap, lasts until the page is loaded again. */
 let permitted=false;
-export const NOTE_ON='Walking together. Movement is read only while this page is open. It is not a step count.';
+export const NOTE_ON='Walking together. Read only while the park is open. Not a step count.';
 export const NOTE_REFUSED='Movement stays off.',NOTE_NO_SENSOR='No movement sensor here.',NOTE_COUNTED='Counted as a real walk.';
 
 /**
@@ -30,13 +30,14 @@ export function useWalkTogether(say:(text:string)=>void){
   const det=createDetector();let pending=0;
   const flush=()=>{const s=Math.floor(pending);if(s>=1){pending-=s;const t=Date.now();updateRhythm(r=>addMoved(r,s,t));}};
   const check=got.current?0:window.setTimeout(()=>{if(!got.current)off(NOTE_NO_SENSOR);},SENSOR_WAIT_MS);
-  const stop=listenMotion((a,t)=>{
+  const stop=listenMotion((v,t)=>{
    if(!got.current){got.current=true;clearTimeout(check);if(announce.current){announce.current=false;sayRef.current(NOTE_ON);}}
-   const sec=det.push(t,a);if(!sec)return;
+   const sec=det.push(t,v);if(!sec)return;
    pending+=sec;if(pending>=FLUSH_SEC)flush();
-   if(tally.current.add(sec)){
+   if(tally.current.add(sec,t)){
     // A seventh walk in a day is refused by logReal; the note says only what was stored.
-    let counted=false;updateRhythm(r=>{const n=logReal(r,'walk',t);counted=n!==r;return n;});
+    // Stamped where the walk began, not where the five minutes ended, so the usual walk time is not skewed late.
+    const began=tally.current.began??t;let counted=false;updateRhythm(r=>{const n=logReal(r,'walk',began);counted=n!==r;return n;});
     if(counted)sayRef.current(NOTE_COUNTED);
    }
   });
