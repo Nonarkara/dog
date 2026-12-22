@@ -1480,7 +1480,10 @@ console.log('\nWALK TOGETHER');
     ok('a second outing is its own: two outings, two walks',w(outing(outing(base,6),6))===2);
     ok('a logged walk is a valid memory',validRhythm(outing(base,6)));
     ok('the walk is stamped where the movement began, not where the five minutes ended',(()=>{const start=at(12)+7*60_000,r=outing(base,7,createOutingTally(),start-100),w=r.days[ownerDay(at(12))].real!.walk!;return w.length===1&&w[0]===12*60+7&&createOutingTally().began===null;})());
-    ok('the tally remembers the first moving second only',(()=>{const t=createOutingTally();t.add(1,5000);t.add(1,9000);return t.began===4000;})());
+    ok('inside one stretch the tally remembers the first moving second',(()=>{const t=createOutingTally();t.add(1,5000);t.add(1,9000);return t.began===4000;})());
+    ok('a knock, ten still minutes, then a walk: the stamp is where the walking began',(()=>{const t=createOutingTally();t.add(2,2000);let hits=0;const S=602_000;for(let i=1;i<=300;i++)if(t.add(1,S+i*1000))hits++;return hits===1&&t.began===S&&t.moved===302;})());
+    ok('a stop of two minutes or less stays inside the stretch; a longer one starts a new one',(()=>{const a=createOutingTally();a.add(1,1000);a.add(2,121_000);const b=createOutingTally();b.add(1,1000);b.add(2,121_001);return a.began===0&&b.began===119_001;})());
+    ok('the longest stretch gives the stamp, the earlier one on a tie',(()=>{const a=createOutingTally();for(let i=1;i<=240;i++)a.add(1,i*1000);for(let i=1;i<=60;i++)a.add(1,600_000+i*1000);const b=createOutingTally();b.add(5,5000);b.add(5,400_000);return a.began===0&&b.began===0;})());
   }
   // The finding.
   const nov=(d:number)=>`2026-11-${String(d).padStart(2,'0')}`,NOW=new Date(2026,10,20,12).getTime();

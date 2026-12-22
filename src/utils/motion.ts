@@ -49,21 +49,28 @@ export function createDetector() {
   };
 }
 
+/** A still gap longer than this ends a stretch of movement. */
+// ponytail: one gap; a stop at a crossing stays inside the stretch, a knock ten minutes before the walk does not. Widen it if walks with long stops get stamped late.
+export const STRETCH_GAP_MS = 120_000;
+
 /** One outing: moving seconds add up, and the walk is counted once, when they first reach five minutes. */
 export function createOutingTally() {
-  let moved = 0, counted = false, began: number | null = null;
+  type Stretch = { start: number; sec: number };
+  let moved = 0, counted = false, last = 0, cur: Stretch | null = null, best: Stretch | null = null;
   return {
     /** True exactly once per outing. `t` is the time of the reading that added `sec`. */
     add(sec: number, t = 0): boolean {
       if (!(sec > 0)) return false;
-      if (began === null) began = t - sec * 1000;
+      if (!cur || t - last > STRETCH_GAP_MS) cur = { start: t - sec * 1000, sec: 0 };
+      cur.sec += sec; last = t;
+      if (!best || cur.sec > best.sec) best = cur;
       moved += sec;
       if (!counted && moved >= WALK_MIN_SEC) { counted = true; return true; }
       return false;
     },
     get moved() { return moved; },
-    /** When this outing's first moving second began (ms), or null. */
-    get began() { return began; },
+    /** When this outing's longest stretch of movement began (ms), the earlier one on a tie, or null. A knock long before the walk does not set it. */
+    get began() { return best ? best.start : null; },
   };
 }
 
