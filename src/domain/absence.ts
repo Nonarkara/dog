@@ -11,6 +11,16 @@ export function describeAbsence(before:PetState,after:PetState):string|null{
  const mess=(s:PetState)=>(s.poopCount??0)+dailyLife(s).peeCount,added=Math.max(0,mess(after)-mess(before));if(added)bits.push(`${added} new mess${added>1?'es':''}`);
  return `While you were away (${span}): ${bits.join(', ')||'nothing urgent changed'}.`;
 }
+/** One or two small things he did, read from what really changed. They move no meter and blame nobody. */
+export function whileAway(before:PetState,after:PetState,name:string):string|null{
+ const hours=(after.updatedAt-before.updatedAt)/3_600_000;
+ if(!(hours>=1)||after.away||after.sick)return null;
+ const did:string[]=[],bored=dailyLife(before).boredom,now=dailyLife(after).boredom;
+ if(after.needs.energy>before.needs.energy||(after.sleep?.asleep&&!before.sleep?.asleep))did.push('had a nap');
+ if(now>=55&&bored<55)did.push('chewed an old toy');
+ else if(now>=bored+10)did.push('watched the window'); // awake with nothing to do: only a waking dog grows bored
+ return did.length?`${name} ${did.slice(0,2).join(' and ')}.`:null;
+}
 /** The moment he sees you again. Words only: it never changes a meter, and a dog who ran away is not here to greet you. */
 export const MISSED_AFTER_MS=6*3_600_000;
 /** A need this low is an unmet one: it, sleep, a runaway dog or an absence over 36 hours keep their own message, and a rhythm greeting steps aside. It replaces "missed you" only inside that window. */

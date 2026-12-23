@@ -1273,6 +1273,11 @@ html {font-synthesis:none;}
 .home-prop--bowl {left:8px;top:22%;height:clamp(20px,6cqh,48px)!important;}
 .home-prop--toys {right:52px;top:26%;height:clamp(20px,6cqh,48px)!important;}
 .home-prop--bed {left:50%;top:max(24px,12cqh);width:min(88%,85cqh)!important;height:auto!important;transform:translate(-50%,-66%);}
+.home-prop[data-brought=true] {transform:translate(var(--bring),60%);}
+.home-prop--bowl {--bring:20cqw;}
+.home-prop--toys {--bring:-26cqw;}
+@media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
+@keyframes bring {from {transform:none;}}
 .home-glow {display:none;}
 /* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
 .illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}

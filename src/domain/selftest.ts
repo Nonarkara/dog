@@ -1,7 +1,8 @@
 import {growCompanion,growthStage} from './growth';
 import {rescorlaWagner, rescorlaWagnerCompound, reinforceCue, extinguishCue, spontaneousRecovery} from './conditioning';
 import {gameState,buyFood,takeMeal,fetchLearned,discoverTouch,socialize,completeParkWalk,TOUCH_PREFERENCES,moveHome,ownsHome,HOME_PRICES,DEFAULT_BEDTIME,BEDTIME_EARLIEST,BEDTIME_LATEST} from './companionGame';
-import {DOG_BEHAVIOURS,behaviourPool,chooseBehaviour} from '../components/dogBehaviour';
+import {DOG_BEHAVIOURS,behaviourPool,chooseBehaviour,startsSomething} from '../components/dogBehaviour';
+import {bowlLevel} from '../components/homeScenes';
 import {newIdle,stepIdle,idlePool,idleWeight, type IdleContext} from '../components/fallbackIdle';
 import {recordSources,recordExport} from '../utils/recordProvenance';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
@@ -28,7 +29,7 @@ import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogR
 
 import { sickCause } from './pet';
 import {nextStep,meterChanges} from './nextStep';
-import {welcomeBack,UNMET_NEED} from './absence';
+import {welcomeBack,whileAway,UNMET_NEED} from './absence';
 import {wishFor as wishOf} from './life';
 import { createPetState, decay, decayBehaviour, interact, observe, performChance, readiness, getBehaviour, happiness, communicate } from './pet';
 import { applyRep, readinessToAdvance, recordRep, scheduleEffect, setCue, timingQuality, timingVerdict, nextApproximation, primaryCue } from './training';
@@ -986,6 +987,21 @@ ok('the last cup left is always the bone', pickCup(2, [2], 0, () => .99) === 2);
   ok('a short gap greets no one',welcomeBack(then,at(.2),n)===null);
   ok('a few hours away: glad you are back',/glad you are back/.test(welcomeBack(then,at(2),n)||''));
   ok('half a day away: he missed you',/missed you/.test(welcomeBack(then,at(8),n)||''));
+  {const well={...then,needs:{hunger:90,energy:90,hygiene:90},life:{...then.life!,boredom:0,bladder:0}} as typeof then,need=(needs:object,life:object={},extra:object={})=>({...well,needs:{...well.needs,...needs},life:{...well.life!,...life},...extra}) as typeof then;
+   ok('a contented dog starts nothing',startsSomething(well,noon,null)===null);
+   ok('bored, he brings his toys, also while he calls about it',startsSomething(need({},{boredom:95}),noon,null)==='toys'&&startsSomething(need({},{boredom:95},{call:{reason:'bored',since:noon}}),noon,null)==='toys');
+   const h=new Date(noon).getHours()*60;
+   ok('peckish, he pushes the bowl over; sooner around the hour you usually arrive',startsSomething(need({hunger:50}),noon,null)==='bowl'&&startsSomething(need({hunger:65}),noon,null)===null&&startsSomething(need({hunger:65}),noon,h)==='bowl'&&startsSomething(need({hunger:65}),noon,h+61)===null&&startsSomething(need({hunger:70}),noon,h)===null);
+   ok('an arrival after midnight counts too',startsSomething(need({hunger:65}),new Date(2026,10,4,0,30).getTime(),1440+20)==='bowl');
+   ok('a bowl he pushes over is never full, and can always be filled',[...Array(101).keys()].every(hunger=>{const st=need({hunger});return startsSomething(st,noon,h)!=='bowl'||(bowlLevel(hunger)!=='full'&&takeMeal(st).allowed);}));
+   ok('the panel asks for the meal the bowl asks for',nextStep(need({hunger:50}),n,noon,true,true).act==='feed'&&nextStep(need({hunger:50}),n,noon).act!=='feed');
+   ok('he starts nothing asleep, sick, settling, away or while calling for something else',([{sleep:{...well.sleep,asleep:true}},{sick:true},{calmSince:noon},{away:true},{call:{reason:'toilet',since:noon}}] as object[]).every(x=>startsSomething(need({hunger:50},{boredom:95},x),noon,null)===null));
+   const later=(hours:number,needs:object,life:object={})=>({...need(needs,life),updatedAt:well.updatedAt+hours*3_600_000});
+   ok('nothing is told about a short absence',whileAway(well,later(.5,{energy:95}),n)===null);
+   ok('the story follows what changed, two things at most',whileAway(need({energy:50}),later(5,{energy:80},{boredom:70}),n)===`${n} had a nap and chewed an old toy.`);
+   ok('a quiet long absence: he watched the window',whileAway(well,later(4,{energy:80},{boredom:30}),n)===`${n} watched the window.`&&whileAway(well,later(4,{energy:80}),n)===null);
+   ok('a sick dog tells no story',whileAway(well,{...later(5,{energy:95},{boredom:70}),sick:true},n)===null);
+   ok('a dog who ran away tells no story',whileAway(well,{...later(5,{}),away:true as never},n)===null);}
   ok('a dog who ran away does not greet you',welcomeBack(then,{...at(8),away:true as never},n)===null);
 }
 

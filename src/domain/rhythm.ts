@@ -192,7 +192,7 @@ function look(r: Rhythm, now: number) {
   return { today, incl: recentDays(now, 14).filter(from), done: recentDays(now, 15).filter(k => k !== today && from(k)), r };
 }
 /** Median arrival and last visit, in minutes, each from at least 3 days; null below that. */
-function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: number | null } {
+export function learnedHours(r: Rhythm, now: number): { wake: number | null; bed: number | null } {
   const w = look(r, now); if (!w) return { wake: null, bed: null };
   const f = w.incl.filter(k => r.days[k]).map(k => r.days[k].first), l = w.done.filter(k => r.days[k]).map(k => r.days[k].last);
   return { wake: f.length >= MIN_DAYS ? median(f) : null, bed: l.length >= MIN_DAYS ? median(l) : null };
