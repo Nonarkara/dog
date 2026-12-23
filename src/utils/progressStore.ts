@@ -10,6 +10,7 @@ import {decayToNow,hiddenPage,loadStoredDogs,loadStoredPetStates,normalizeDogs,n
 import {readSave,SAVE_KEY,validSave} from './saveFormat';
 import {addCare,grownCare,validRhythm} from '../domain/rhythm';
 import {updateRhythm,writeRhythm} from './rhythmStore';
+import {forgetDiary,writeDiary} from './diaryStore';
 export type PetMutation=(latest:PetState)=>PetState;
 export type CommitPet=(update:PetMutation)=>Promise<PetState|null>;
 export type DogMutation=(latest:DogProfile)=>DogProfile;
@@ -85,6 +86,10 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
     // The care log only ever grows, so what grew in this commit is what the owner just did. Recorded after the save, outside the reducer.
     const grew=grownCare(before.careLog,next.careLog,hiddenPage());
     if(grew.length)updateRhythm(r=>grew.reduce((a,k)=>addCare(a,k,now),r));
+    // One tap is one act of care, whatever it was: cleaning and medicine log nothing by name, and answering his call is part of the same act.
+    // A stroke given as the training reward saves the stroke and then the lesson, moments apart: still one act.
+    const cared=next.lastCareAt!==before.lastCareAt||(grew.some(k=>k!=='answered')&&now-before.lastCareAt>2000);
+    if(!hiddenPage())writeDiary(id,next,cared?1:0,now);
     return next;
   });
 }
@@ -98,6 +103,7 @@ export function resetProgress():Promise<(string | undefined)[]>{
     save.dogs = householdDefaults();
     delete save.pets[save.dogs[0].id];
     write(save);
+    forgetDiary();
     return modelUrls;
   });
 }

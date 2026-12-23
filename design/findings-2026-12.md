@@ -339,3 +339,16 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Not built:** other people's dogs are not remembered, because the live park has no stable identity for them.
 - **Open, minor:** friends' dogs are not drawn in the simple 3D view (older); dusk names over hedge 3.26:1 and trees 1.36:1 (3.76 and 1.54 by day already); a dog can leave up to 30 seconds late.
 - **Not verified:** a dog leaving in the middle of a greeting, how often friends greet, a real live server, a real phone, Safari, a screen reader.
+
+### December 24 · growing older, keepsakes, and three charts
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over three passes on the built page, 320 to 1440 px and 900x420, five dogs, seven rooms.
+
+- **Changed:** History & details shows the last 14 days: the lowest point of each need while you were here, care given per day, and how well each of eight words is known. A day without a visit stays empty. Milestones hang as keepsakes in the room, read from the save. An adopted puppy invites play before trust; an old dog stops trotting, naps and stretches more.
+- **Where it is kept:** this browser only, per dog, 28 calendar days. Not in the save, the cloud or the backup file. "Forget everything" clears it, and the privacy note says so in English and Thai.
+- **Pass 1, REVISE:** cleaning and medicine were not counted and an answered feed counted twice; old pages were kept too long; forgetting left the charts up; keepsakes hid behind bubbles, the dog and furniture; the learned tick was clipped. All fixed. Each room now has its own spot for three keepsakes.
+- **Pass 2, REVISE:** a stroke as the training reward counted twice; Paolo hid the farm's first keepsake; a future-dated page was never dropped. All fixed.
+- **Pass 3, PASS.** After it, the farm's order was turned so the newest keepsake hangs at the clear end, two captions were shortened for the rendered law, and the keepsakes became a list; checked by the builder only.
+- **One colour on purpose:** each chart shows one series, so none needs a legend or a new colour.
+- **Open, minor:** on wide screens a need bubble or "Dreaming" passes over keepsakes; a resting Hachiku covers one in school and house, and Paolo covers the oldest of three on the farm; at 900x420 they are too small to read. The notebook lists them all. If the device clock is moved back, training stops counting until it catches up.
+- **Not verified:** a completed cups game, a real phone, Safari, a screen reader, a fluent reading of the new Thai sentence.

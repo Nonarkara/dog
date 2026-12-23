@@ -1,6 +1,7 @@
 import { publicFile } from '../utils/portal';
 import type {PetState} from '../domain/types';
 import {dailyMood} from '../domain/dailyLife';
+import {keepsakes,KEEPSAKES_SHOWN,type KeepsakeId} from '../domain/keepsakes';
 /**
  * EVERY DOG HAS A HOME.
  *
@@ -110,6 +111,21 @@ export function homeProps(state:PetState):ReturnType<typeof prop>[]{
  const toys=mood==='bored'?prop('toys','0 0 74 34',`<circle cx="56" cy="13" r="11" fill="#c2cf5c" ${LINE}/><path d="M47 7q9 7 18 0" fill="none" ${LINE}/><path d="M9 14L36 26" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M9 14L36 26" stroke="#fbfaee" stroke-width="5" stroke-linecap="round"/><circle cx="8" cy="13" r="6" fill="#a8553a" ${LINE}/><circle cx="37" cy="27" r="6" fill="#a8553a" ${LINE}/>`):null;
  const bed=state.sleep?.asleep?prop('bed','0 0 300 74',`<path d="M4 28Q4 3 36 3H264Q296 3 296 28V50Q296 71 266 71H34Q4 71 4 50Z" fill="#a9b994" ${LINE}/><ellipse cx="150" cy="35" rx="126" ry="21" fill="#fbfaee" ${LINE}/>`):null;
  return bed?[bed]:toys?[bowl,toys]:[bowl]; // asleep, the bed takes the floor
+}
+/** Milestones he has really reached, hung where that room has space. */
+const KEEPSAKES:Record<KeepsakeId,string>={
+ rosette:`<path d="M11 18L7 38l6-4 5 5V20Z" fill="#c27a52" ${LINE}/><circle cx="14" cy="14" r="11" fill="#e2c47c" ${LINE}/><circle cx="14" cy="14" r="5" fill="#fbfaee" ${LINE}/>`,
+ paw:`<path d="M2 6H28V38H2Z" fill="#fbfaee" ${LINE}/><ellipse cx="15" cy="27" rx="6" ry="5" fill="#845a2f"/><circle cx="8" cy="20" r="2.4" fill="#845a2f"/><circle cx="12.5" cy="15.5" r="2.4" fill="#845a2f"/><circle cx="17.5" cy="15.5" r="2.4" fill="#845a2f"/><circle cx="22" cy="20" r="2.4" fill="#845a2f"/>`,
+ friends:`<path d="M0 8H30V34H0Z" fill="#deebed" ${LINE}/><path d="M4 34V24l2-5 3 3h3l3-3 1 5v10ZM16 34V22l2-5 3 3h2l3-3 1 5v12Z" fill="#c27a52" ${LINE}/>`,
+ diploma:`<path d="M0 10H30V32H0Z" fill="#fbfaee" ${LINE}/><path d="M6 16H24M6 21H24" stroke="${INK}" stroke-width="1.5"/><path d="M20 26l-2 11 4-2 4 2-2-11Z" fill="#a8553a" ${LINE}/><circle cx="22" cy="26" r="4" fill="#e2c47c" ${LINE}/>`,
+ collar:`<ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="#a8553a" stroke-width="3.5"/><circle cx="15" cy="32" r="5" fill="#e2c47c" ${LINE}/>`,
+};
+/** Each room's own free spot, in the wall's drawing units: a nail in the wall, the farm's fence rail, a cloud in heaven. */
+const KEEP_AT:Record<HomeId,{x:number;y:number;along?:true}>={house:{x:22,y:-262},farm:{x:184,y:-44,along:true},apartment:{x:22,y:-262},studio:{x:28,y:-262},school:{x:42,y:-262},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
+export function keepsakeWall(id:HomeId,state:PetState):string{
+ const have=keepsakes(state).slice(-KEEPSAKES_SHOWN);if(!have.length)return '';
+ const at=KEEP_AT[id],step=at.along?-26:31;
+ return svg('-200 -260 400 260','xMidYMax meet',dress(`${at.along?'':`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>`}${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x+(at.along?(have.length-1-i)*step:0)-11} ${at.y+(at.along?0:i*step+2)}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
 }
 const dress=(art:string)=>art.replaceAll('#f1e7d2','var(--home-wall, #f1e7d2)').replaceAll('#bbc6a9','var(--home-cloth, #bbc6a9)').replaceAll('#a9b994','var(--home-cloth, #a9b994)').replaceAll('#e2c47c','var(--home-cushion, #e2c47c)').replaceAll('#deebed','var(--home-sky, #deebed)');
 export const homeScene=(id:HomeId)=>{

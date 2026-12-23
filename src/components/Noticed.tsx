@@ -5,18 +5,19 @@
  */
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {chronoEvidence, chronotype, evidence, findings, recentRecorded, MIN_DAYS, SAMPLE_NOW, SAMPLE_RHYTHM, setAsks, weekGrid} from '../domain/rhythm';
+import {forgetDiary} from '../utils/diaryStore';
 import {forgetRhythm, memoryState, readRhythm, updateRhythm} from '../utils/rhythmStore';
 
 const SCALE = ['04', '10', '16', '22'] as const;
 
 const TEXT = {
   en: {
-    remembers: 'I keep a note of when you visit, for how long, the care you give, your answers, your real dog\u2019s log, and minutes on the move if Walk together is on. It stays in this browser for 8 weeks and goes into the backup file you download. I do not send it to the server. Two exceptions: the bedtime and wake time you set for the dog are already saved with your settings and sync when you sign in. And if reminders are on, the server keeps the times of your next reminders so it can send them. I move those times to an hour you are usually around, so over a few weeks they show roughly when that is.',
+    remembers: 'I keep a note of when you visit, for how long, the care you give, your answers, your real dog\u2019s log, and minutes on the move if Walk together is on. It stays in this browser for 8 weeks and goes into the backup file you download. The daily readings for the charts below are kept here for 4 weeks and are not in the backup file. I do not send any of this to the server. Two exceptions: the bedtime and wake time you set for the dog are already saved with your settings and sync when you sign in. And if reminders are on, the server keeps the times of your next reminders so it can send them. I move those times to an hour you are usually around, so over a few weeks they show roughly when that is.',
     forget: 'Forget everything', sure: 'Forget everything I noticed about your days? This cannot be undone.', yes: 'Yes, forget', keep: 'Keep it',
     done: 'Forgotten. I start again from today.', other: 'ไทย',
   },
   th: {
-    remembers: 'ผมจดบันทึกว่าคุณมาตอนไหน นานแค่ไหน ดูแลน้องอย่างไร คำตอบของคุณ บันทึกของน้องหมาตัวจริง และจำนวนนาทีที่เคลื่อนไหว หากเปิด “Walk together” (เดินด้วยกัน) เก็บไว้ในเบราว์เซอร์นี้ 8 สัปดาห์ และอยู่ในไฟล์สำรองที่คุณดาวน์โหลด ผมไม่ส่งขึ้นเซิร์ฟเวอร์ ข้อยกเว้นสองข้อ: เวลานอนและเวลาตื่นที่คุณตั้งให้น้องถูกบันทึกกับการตั้งค่าอื่นของคุณอยู่แล้ว และซิงก์เมื่อคุณลงชื่อเข้าใช้ และถ้าเปิดการแจ้งเตือนไว้ เซิร์ฟเวอร์จะเก็บเวลาของการแจ้งเตือนครั้งถัดไปไว้เพื่อส่งให้คุณ ผมเลื่อนเวลานั้นไปยังชั่วโมงที่คุณมักจะแวะมา ดังนั้นเมื่อผ่านไปหลายสัปดาห์ เวลาเหล่านั้นจะบอกได้คร่าว ๆ ว่าคุณมักมาช่วงไหน',
+    remembers: 'ผมจดบันทึกว่าคุณมาตอนไหน นานแค่ไหน ดูแลน้องอย่างไร คำตอบของคุณ บันทึกของน้องหมาตัวจริง และจำนวนนาทีที่เคลื่อนไหว หากเปิด “Walk together” (เดินด้วยกัน) เก็บไว้ในเบราว์เซอร์นี้ 8 สัปดาห์ และอยู่ในไฟล์สำรองที่คุณดาวน์โหลด ส่วนค่ารายวันของกราฟด้านล่างเก็บไว้ที่นี่ 4 สัปดาห์ และไม่อยู่ในไฟล์สำรอง ผมไม่ส่งข้อมูลเหล่านี้ขึ้นเซิร์ฟเวอร์ ข้อยกเว้นสองข้อ: เวลานอนและเวลาตื่นที่คุณตั้งให้น้องถูกบันทึกกับการตั้งค่าอื่นของคุณอยู่แล้ว และซิงก์เมื่อคุณลงชื่อเข้าใช้ และถ้าเปิดการแจ้งเตือนไว้ เซิร์ฟเวอร์จะเก็บเวลาของการแจ้งเตือนครั้งถัดไปไว้เพื่อส่งให้คุณ ผมเลื่อนเวลานั้นไปยังชั่วโมงที่คุณมักจะแวะมา ดังนั้นเมื่อผ่านไปหลายสัปดาห์ เวลาเหล่านั้นจะบอกได้คร่าว ๆ ว่าคุณมักมาช่วงไหน',
     forget: 'ลืมทุกอย่าง', sure: 'ให้ผมลืมทุกอย่างที่สังเกตเห็นเกี่ยวกับวันของคุณไหม ย้อนกลับไม่ได้', yes: 'ลืมเลย', keep: 'เก็บไว้',
     done: 'ลืมแล้ว ผมเริ่มใหม่ตั้งแต่วันนี้', other: 'English',
   },
@@ -46,7 +47,7 @@ export const Noticed: React.FC<{name: string}> = ({name}) => {
   // Keyboard focus follows the answer: Keep it returns to the Forget button, Yes moves to the line that says it is done.
   useEffect(() => { if (back && !confirm) { forgetBtn.current?.focus(); setBack(false); } }, [back, confirm]);
   useEffect(() => { if (forgotten) said.current?.focus(); }, [forgotten]);
-  const forget = () => { forgetRhythm(); setConfirm(false); setForgotten(true); setSample(false); setTick(n => n + 1); };
+  const forget = () => { forgetRhythm(); forgetDiary(); setConfirm(false); setForgotten(true); setSample(false); setTick(n => n + 1); };
   const forgetControl = confirm
     ? <p className="noticed-confirm" role="alertdialog" aria-label={t.forget} lang={lang}><span>{t.sure}</span> <button type="button" className="btn-quiet" onClick={forget}>{t.yes}</button> <button type="button" className="btn-quiet" autoFocus onClick={() => { setConfirm(false); setBack(true); }}>{t.keep}</button></p>
     : <button type="button" className="btn-quiet" lang={lang} ref={forgetBtn} onClick={() => { setForgotten(false); setConfirm(true); }}>{t.forget}</button>;
