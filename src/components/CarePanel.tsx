@@ -250,7 +250,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
                 {extras}
 
         {/* The sentence: advice, health, discipline and time together */}
-        <div className="care-now border-hairline-t">
+        <div className="care-now border-hairline-t" data-tall-marks={/\p{M}/u.test(step.text)||/\p{M}{2}/u.test(step.text.normalize('NFD'))||undefined}>
           <p className="label">Now</p>
           <div className="care-step" data-why={step.why} aria-live="polite" aria-busy={busy||undefined}>
             {detailView

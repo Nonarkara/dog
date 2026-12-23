@@ -1509,9 +1509,13 @@ html {font-synthesis:none;}
    second half to an ellipsis, and the button stays a real 32 px target. */
 /* Two lines is the compact advice budget. Keep a single-line update from
    shifting the canvas while the dog reacts. */
-.care-console:not(.care-detail-view)>.care-body .care-cue>p{block-size:calc(2lh + 1px);align-content:safe center;overflow:hidden;}
+.care-console:not(.care-detail-view)>.care-body .care-cue>p{block-size:calc(2lh + 1px);align-content:safe center;}
+/* Thai tone marks (and stacked Vietnamese accents) rise above the line box, so only advice that is hidden
+   behind "Read note" is cropped. A name with such marks drops the hairline
+   they would cross; its space stays, so the strip keeps its height. */
+.care-console:not(.care-detail-view)>.care-body .care-now[data-tall-marks]{border-top-color:transparent;}
 .care-cue>p>span{display:block;overflow-wrap:anywhere;}
-.care-cue>p[data-clipped="true"]{visibility:hidden;}
+.care-cue>p[data-clipped="true"]{visibility:hidden;overflow:hidden;}
 .care-cue-open{position:absolute;inset:0;min-height:32px;padding:0 2px;line-height:1.2;text-align:left;text-decoration:underline;}
 .care-cue-open[hidden]{display:none;}
 .care-cue-dialog p{line-height:1.5;overflow-wrap:anywhere;padding-bottom:3px;}
