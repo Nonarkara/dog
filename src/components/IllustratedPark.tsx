@@ -230,7 +230,7 @@ export function IllustratedPark(props:Props){
    for(const pr of actors.values())if(pr.partner===o.id)settle(pr,now);
   };
   const keys=new Set<string>(),typing=(t:EventTarget|null)=>t instanceof HTMLInputElement||t instanceof HTMLTextAreaElement||(t instanceof HTMLElement&&t.isContentEditable);
-  const keydown=(e:KeyboardEvent)=>{if(typing(e.target)||e.ctrlKey||e.metaKey)return;const key=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();keys.add(key);focus=ownId;endGreeting();}};const stopKeyboard=(coast=false)=>{const own=actors.get(ownId);if(!own)return;const tail=coast&&own.speed>1?8*unit:0;own.tx=own.x+Math.cos(own.heading)*tail;own.ty=own.y+Math.sin(own.heading)*tail;if(!coast)own.speed=0;};
+  const keydown=(e:KeyboardEvent)=>{if(typing(e.target)||e.ctrlKey||e.metaKey)return;const key=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();keys.add(key);focus=ownId;endGreeting();}};const stopKeyboard=(coast=false)=>{const own=actors.get(ownId);if(!own)return;const tail=coast&&!reduced.matches&&own.speed>1?8*unit:0;own.tx=own.x+Math.cos(own.heading)*tail;own.ty=own.y+Math.sin(own.heading)*tail;if(!coast)own.speed=0;};
   const keyup=(e:KeyboardEvent)=>{const held=keys.delete(e.key.toLowerCase());if(held&&!keys.size)stopKeyboard(true);};const blur=()=>{if(keys.size)stopKeyboard();keys.clear();};
   const cancel=(e:PointerEvent)=>{pointers.delete(e.pointerId);pinching=true;strokeId=null;};
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('wheel',wheel,{passive:false});window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);
@@ -326,7 +326,8 @@ export function IllustratedPark(props:Props){
   let frames=0;const animate=(now:number)=>{frame=requestAnimationFrame(animate);if(document.visibilityState!=='visible'){last=0;blur();return;}
    let active=keys.size>0||pointers.size>0;if(!active)for(const a of actors.values())if(a.speed>.5||Math.hypot(a.tx-a.x,a.ty-a.y)>2||now<a.petUntil||now<a.sniffUntil||now<a.bowUntil){active=true;break;}
    const targetFps=reduced.matches?6:active?60:30;canvas.dataset.targetFps=String(targetFps);
-   if(!frameDue(now,last,targetFps))return;const dt=last?Math.min(.08,(now-last)/1000):1/60;last=now;
+   if(!frameDue(now,last,targetFps))return;const dt=last?Math.min(reduced.matches?.2:.08,(now-last)/1000):1/60; // reduced motion draws about six times a second
+   last=now;
    if(pendingResize)resize();{const tall=height>width*1.15;roamX=tall?210:400;roamTop=-240;roamBottom=tall?620:380;}const p=latest.current;if(p.focusId!==propFocus){propFocus=p.focusId;focus=propFocus&&actors.has(propFocus)?propFocus:ownId;}zoom=Math.max(.85,Math.min(1.5,p.zoom));
    const own=actors.get(ownId)!,resting=!!p.petState?.sleep.asleep||!!p.petState?.sick;
    let dx=0,dy=0;if(!resting){if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;}if(keys.size&&!dx&&!dy)stopKeyboard();if(dx||dy){own.tx=Math.max(-420*unit,Math.min(420*unit,own.x+dx*50));own.ty=Math.max(-280*unit,Math.min(400*unit,own.y+dy*50));}
@@ -422,16 +423,16 @@ export function IllustratedPark(props:Props){
       if(gaitNow==='run')a.stride=Math.floor(a.stride)+GATHERED;
       a.gait=gaitNow;a.gaitAt=now;
      }
-     const turnView=(((Math.PI-a.view)/(Math.PI*2))%1+1)%1*32,turnIndex=Math.round(turnView)%32,map=a.motionMap;
-     const place=map?side?motionPlace(a.stride*32,running?step=>((step%32)+32)%32:walkIndex):depth?Math.sin(a.view)>0?motionPlace(a.stride*towardFrames(a.motionFile!),step=>towardTile(a.motionFile!,step)):motionPlace(a.stride*16,step=>96+((step%16)+16)%16):motionPlace(turnView,turnTile):null;
-     const index=place?place.index:side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):depth?(Math.sin(a.view)>0?80:96)+Math.floor(a.stride*16)%16:48+turnIndex;
+     const turnView=(((Math.PI-a.view)/(Math.PI*2))%1+1)%1*32,turned=motionPlace(a.motionFile!,turnView,step=>turnTile(a.motionFile!,step)),map=a.motionMap;
+     const place=map?side?motionPlace(a.motionFile!,a.stride*32,running?step=>((step%32)+32)%32:walkIndex):depth?Math.sin(a.view)>0?motionPlace(a.motionFile!,a.stride*towardFrames(a.motionFile!),step=>towardTile(a.motionFile!,step)):motionPlace(a.motionFile!,a.stride*16,step=>96+((step%16)+16)%16):turned:null;
+     const index=place?place.index:side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):depth?(Math.sin(a.view)>0?80:96)+Math.floor(a.stride*16)%16:turned.part<.5?turned.index:turned.next;
      a.place=place;a.shownTile=place&&place.part>.5?place.next:index;
      a.motionFrame=index;a.raster=a.motionFrames[index];a.facing=side&&Math.cos(a.view)>0?-1:1;
      const from=place?placeRig(a.motionFile!,place):sourceRig(a.motionFile!,index),gait=gaitRig(from,a.stride,0,a.heading,index===56||index===72,a.w/standWidth(a));
      // IN-BETWEENS: a walk has 32 drawings (16 authored, 16 RIFE in-betweens), about 16 a second. Between two drawings the
      // legs are warped from this drawing's joints toward the next one's, so the stride
      // moves every frame instead of in stop-motion steps.
-     {const walking=side&&!running,cycle=side?32:depth?16:0,strideEase=smooth01(.06,.56,a.blend);if(cycle){const f=a.stride*cycle,t=(f-Math.floor(f))*strideEase,base=index-(Math.floor(f)%cycle),next=place?from:sourceRig(a.motionFile!,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle),standRig=sourceRig(a.motionFile!,48+turnIndex);for(let j=4;j<16;j++){const gx=from[j][0]+(next[j][0]-from[j][0])*t,gy=from[j][1]+(next[j][1]-from[j][1])*t;gait.points[j][0]=standRig[j][0]+(gx-standRig[j][0])*strideEase;gait.points[j][1]=standRig[j][1]+(gy-standRig[j][1])*strideEase;}}}
+     {const walking=side&&!running,cycle=side?32:depth?16:0,strideEase=smooth01(.06,.56,a.blend);if(cycle){const f=a.stride*cycle,t=(f-Math.floor(f))*strideEase,base=index-(Math.floor(f)%cycle),next=place?from:sourceRig(a.motionFile!,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle),standRig=sourceRig(a.motionFile!,48+Math.round(turnView)%32);for(let j=4;j<16;j++){const gx=from[j][0]+(next[j][0]-from[j][0])*t,gy=from[j][1]+(next[j][1]-from[j][1])*t;gait.points[j][0]=standRig[j][0]+(gx-standRig[j][0])*strideEase;gait.points[j][1]=standRig[j][1]+(gy-standRig[j][1])*strideEase;}}}
      if(side&&!running)registerWalkStance(a.motionFile!,a.stride*32,gait.points,smooth01(.06,.56,a.blend));
      a.strideSize=(running?.46:WALK_STRIDE_RATIO)*(a.own?166:142)*unit*growth.scale/standWidth(a)*gaitFit(a.motionFile!,index);motionPoints=gait.points;contactFlags=frameArt(a.motionFile!,index).feet.map(point=>point[1]>.883);
      u.running.value=running?1:0;u.runNeck.value.set(...runNeckFor(index));u.settling.value=!reduced.matches?Math.sin(smooth01(0,1,a.blend)*Math.PI)*.09:0;

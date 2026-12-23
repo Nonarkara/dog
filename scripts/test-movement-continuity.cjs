@@ -41,7 +41,9 @@ const spy=()=>{
   window.drawn=[];
   gl.drawElements=function(...a){
     if(dogs.has(program)){
-      const {modelViewMatrix:m,artTile:t,time,settling}=values.get(program),now=performance.now();
+      const {modelViewMatrix:m,artTile,nextTile,flowing,part,time,settling}=values.get(program),now=performance.now();
+      // With a motion map he travels from one drawing to the next: past halfway, the next is the one you see.
+      const t=flowing>.5&&part>.5?nextTile:artTile;
       // Every park dog breathes on a clock offset by his own phase: that names him.
       window.drawn.push({now,dog:Math.round((time-now/1000)*10),x:m[12],sx:m[0],settling,trick:document.querySelector('.region-stage canvas')?.dataset.trick,
         frame:t[0]>.5?-1:Math.round(t[2]*12)+12*(10-Math.round(t[3]*11))});
