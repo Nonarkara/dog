@@ -15,11 +15,14 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base=process.env.DOG_URL||'http://127.0.0.1:4198',C='canvas[data-renderer="illustrated-2d"]';
 const smeared=[6,10,18,21,22,25,26,30].map(k=>48+k),sideOn=m=>m>=32&&m<48||m>=112;
+/** The choice of drawing is the evidence. Painting it too takes minutes on a machine without a GPU. */
+const unpainted=()=>{WebGL2RenderingContext.prototype.drawElements=()=>{};};
 async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false,dog=''){
   const page=await browser.newPage({viewport});
   try{
     await page.clock.install({time:new Date(2026,10,4,12)});
     await page.addInitScript(()=>{let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;});
+    await page.addInitScript(unpainted);
     await setup(page);
     await page.goto(base+'/?mode=play');
     await page.waitForFunction(c=>+document.querySelector(c)?.dataset.frames>5,C);
@@ -61,6 +64,7 @@ async function parkRetry(browser,viewport){
 async function parkWalk(browser,reducedMotion){
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion});
   try{
+    await page.addInitScript(unpainted);
     await page.clock.install({time:new Date(2026,10,4,12)});
     await page.goto(base+'/?mode=play');
     await page.getByRole('button',{name:'Open Commons park'}).click();
@@ -84,7 +88,9 @@ const held=seen=>{let same=0,total=0;for(let i=1;i<seen.length;i++){const a=seen
     // Seen from behind, Hachiku's head is on the right in 75..77 and on the left in 67..69.
     assert.deepEqual(flow.swapped,['hachiku'],'Only his far side was drawn in reverse');const round=cycle(flow.next.hachiku,48);assert(round.indexOf(76)<round.indexOf(72)&&round.indexOf(72)<round.indexOf(68),'Hachiku turns round one way');
     for(const [dog,backs] of [['Paolo',false],['Oreo',true],['Mali',true],['Hachiku',false]]){
-      const [there,room]=await Promise.all([watch(browser,phone,20,undefined,undefined,dog),watch(browser,{width:1280,height:720},20,undefined,undefined,dog)]);
+      // He strolls when he feels like it, so wait for enough of a walk, not for a time.
+      const strolled=n=>s=>sideOn(s.m)&&--n<0;
+      const [there,room]=await Promise.all([watch(browser,phone,backs?150:20,undefined,s=>s.trick==='stepback',dog),watch(browser,{width:1280,height:720},150,undefined,strolled(120),dog)]);
       const seen=[...there,...room],walk=held(seen),used=new Set([0,32,48,80,96].flatMap(start=>cycle(flow.next[dog.toLowerCase()],start)));
       assert.equal(walk.same,0,dog+': every frame of a walk is a new moment');assert(walk.total>60,`${dog} walks (${walk.total} frames)`);
       assert.deepEqual([...new Set(seen.filter(s=>s.map==='true'&&s.m>=0&&!used.has(s.m)).map(s=>s.m))],[],dog+' stays on his whole drawings');
