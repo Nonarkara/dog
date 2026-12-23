@@ -35,6 +35,8 @@ done
 [[ "$ready" == 1 ]]
 if [[ "$part" != rest ]]; then
   DOG_URL="$preview/?mode=play" node scripts/test-living-home.cjs
+  DOG_URL="$preview/?mode=play" node scripts/test-park-hours.cjs
+  DOG_URL="$preview/?mode=play" node scripts/test-dog-diary.cjs
 fi
 if [[ "$part" == rooms ]]; then exit 0; fi
 DOG_URL="$preview/?mode=play" node scripts/test-workspace-ready.cjs

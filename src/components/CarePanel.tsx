@@ -22,6 +22,7 @@ import {Camera,ShoppingBag,Stethoscope} from 'lucide-react';
 import {VitalsModal} from './VitalsModal';
 import {THEME_CHOICES} from '../data/dogThemes';
 import {Noticed} from './Noticed';
+import {DogDiary} from './DogDiary';
 import {chronotype,findings} from '../domain/rhythm';
 import {readRhythm} from '../utils/rhythmStore';
 
@@ -279,6 +280,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           {roomOffer&&(()=>{const price=HOME_PRICES[roomOffer],coins=Math.floor(gameState(petState).coins),short=price-coins;return <><button type="button" className="btn-accent" data-buy-room disabled={busy||short>0} onClick={()=>{onHome(roomOffer);setRoomOffer(null);}}>{short>0?`Need ${short} more coins`:`Buy · ${price} coins`}</button><button type="button" className="btn-quiet" onClick={()=>setRoomOffer(null)}>Cancel</button></>;})()}
           <p className="home-coins" role="status">{Math.floor(gameState(petState).coins)} paw coins{roomOffer?'':'. Rooms you buy are kept.'}</p></div>}
         {detailView&&onPalette&&<label className="home-pick">Palette <select value={dog.avatarConfig.palette||dog.id} onChange={e=>onPalette(e.target.value)}>{THEME_CHOICES.map(t=><option key={t.id} value={t.id}>{t.name} · {t.plate}</option>)}</select></label>}
+        {detailView&&<DogDiary id={dog.id} name={dog.name} petState={petState}/>}
         {/* THE CARE LOG */}
         <div className="care-history border-hairline-t">
           <p className="label">Last</p>

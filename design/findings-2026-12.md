@@ -327,3 +327,28 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Contrast at night with props out:** worst 6.23:1 with normal names (reviewer).
 - **Open, minor:** after a very hungry spell near arrival he may ask for a second helping; a 24-character name wraps over the props at 320; the slide replays on each return to Care.
 - **Not verified:** arrivals after midnight in the browser (domain test only), a real phone, Safari.
+
+### December 24 · a park with hours, and friends
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over three passes on the built page, 320 to 1440 px, with a mocked live park.
+
+- **Changed:** the park follows the player's clock. The whole pack is out from 07:30 to 20:00, then goes home one by one; Hachiku stays all night (Expo when Hachiku is yours). The dogs list says when an absent dog is out again. A meeting counts once every ten minutes per neighbour: one has met, 4 a friend, 12 a close friend. It is saved with your dog.
+- **Pass 1, REVISE:** trees in front of a dog flashed to daylight at night; the full-screen title was 1.2 to 2.1:1 at night; our Mali appeared beside a friend's Mali, or after bedtime; an imported dog counted as Expo; the simple 3D view stayed in daylight. All fixed. The reviewer also reported that the release list never ran the new test; the list was corrected.
+- **Pass 2, REVISE:** our Mali did not come back after leaving the live park (an older fault); the simple 3D view could draw her twice; a clock moved back froze a friendship. All fixed.
+- **Pass 3, PASS.** Night names measured 4.58:1 or better on every ground colour sampled.
+- **Not built:** other people's dogs are not remembered, because the live park has no stable identity for them.
+- **Open, minor:** friends' dogs are not drawn in the simple 3D view (older); dusk names over hedge 3.26:1 and trees 1.36:1 (3.76 and 1.54 by day already); a dog can leave up to 30 seconds late.
+- **Not verified:** a dog leaving in the middle of a greeting, how often friends greet, a real live server, a real phone, Safari, a screen reader.
+
+### December 24 · growing older, keepsakes, and three charts
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over three passes on the built page, 320 to 1440 px and 900x420, five dogs, seven rooms.
+
+- **Changed:** History & details shows the last 14 days: the lowest point of each need while you were here, care given per day, and how well each of eight words is known. A day without a visit stays empty. Milestones hang as keepsakes in the room, read from the save. An adopted puppy invites play before trust; an old dog stops trotting, naps and stretches more.
+- **Where it is kept:** this browser only, per dog, 28 calendar days. Not in the save, the cloud or the backup file. "Forget everything" clears it, and the privacy note says so in English and Thai.
+- **Pass 1, REVISE:** cleaning and medicine were not counted and an answered feed counted twice; old pages were kept too long; forgetting left the charts up; keepsakes hid behind bubbles, the dog and furniture; the learned tick was clipped. All fixed. Each room now has its own spot for three keepsakes.
+- **Pass 2, REVISE:** a stroke as the training reward counted twice; Paolo hid the farm's first keepsake; a future-dated page was never dropped. All fixed.
+- **Pass 3, PASS.** After it, the farm's order was turned so the newest keepsake hangs at the clear end, two captions were shortened for the rendered law, and the keepsakes became a list; checked by the builder only.
+- **One colour on purpose:** each chart shows one series, so none needs a legend or a new colour.
+- **Open, minor:** on wide screens a need bubble or "Dreaming" passes over keepsakes; a resting Hachiku covers one in school and house, and Paolo covers the oldest of three on the farm; at 900x420 they are too small to read. The notebook lists them all. If the device clock is moved back, training stops counting until it catches up.
+- **Not verified:** a completed cups game, a real phone, Safari, a screen reader, a fluent reading of the new Thai sentence.

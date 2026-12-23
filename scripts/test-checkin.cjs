@@ -159,14 +159,15 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await page.evaluate(() => { Math.random = window.__rnd; });
     await page.getByRole('button', { name: /Easy lesson/ }).click();
     await page.getByRole('button', { name: 'Watch', exact: true }).click({ timeout: 8000 });
-    let seenStop = 0;
-    for (let i = 0; i < 60; i++) {
+    // Time, not looks: a slow machine takes fewer looks at the same rep.
+    let seenStop = 0, last = 0; const until = Date.now() + 6500;
+    while (Date.now() < until) {
       const st = await page.evaluate(() => ({ bars: document.querySelectorAll('.ask-bar').length, stop: !!document.querySelector('[aria-label="Stop training"]') }));
-      if (st.stop) seenStop++;
+      const now = Date.now(); if (st.stop && last) seenStop += now - last; last = st.stop ? now : 0;
       assert(!(st.bars > 0 && st.stop), 'the question showed while Stop training was on screen');
       await page.waitForTimeout(100);
     }
-    assert(seenStop > 20, `the catch game rep was not running long enough to prove anything (${seenStop} looks)`);
+    assert(seenStop > 2000, `the catch game rep was not running long enough to prove anything (${seenStop} ms)`);
     await ctx.close();
   }
 

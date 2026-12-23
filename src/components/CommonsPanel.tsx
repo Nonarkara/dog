@@ -3,6 +3,9 @@ import { gameStorage, portalPlay, publicFile } from '../utils/portal';
 import {IllustratedPark} from './IllustratedPark';
 import {dogPlayMoment,PLAY_MOMENT_CARDS,SPRITE_GEN_REVIEW,type DogPlayKind,type DogPlayMoment} from '../utils/fluxDogPlay';
 import {growthStage} from '../domain/growth';
+import {FRIEND_WORD,friendLevel,gameState} from '../domain/companionGame';
+import {inPark,outAt} from '../domain/parkHours';
+import {daylight} from '../domain/daylight';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { MessageSquare, TriangleAlert, Upload, X, ZoomIn, ZoomOut, LocateFixed, Heart, HandHeart, Users, ChevronDown, Maximize2, Utensils, Link2, Copy, LogOut, Volleyball } from 'lucide-react';
@@ -38,7 +41,7 @@ export interface CommonsPanelProps {
   onPet?: () => Promise<PetReply|undefined>;
   onClean?:()=>void;
   petState?:PetState;
-  onSocialize?:()=>void;
+  onSocialize?:(friend:string)=>void;
   onWalk?:(distance:number,seconds:number)=>void;
   guide?:React.ReactNode;
   /** Take the dog home (from the park). */
@@ -297,11 +300,18 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   },[watching]);
   const [clearPending,setClearPending]=useState(false);
   const [legacyScene,setLegacyScene]=useState(false);
-  const parkNeighbors=useMemo<MetaverseNeighborDog[]>(()=>[
-    ...DEFAULT_DOGS.filter(d=>d.id!==myDog.id).map(d=>({id:`pack-${d.id}`,name:d.name,breed:d.breed,tribe:'The home pack',ownerName:'Local companion',personality:d.metaverseBio,avatarColors:{base:d.avatarConfig.baseColor,secondary:d.avatarConfig.secondaryColor,mask:d.avatarConfig.maskColor},earShape:d.avatarConfig.earShape==='floppy'?'floppy' as const:'pricked' as const,position:[0,0,0] as [number,number,number],action:'walking' as const,speed:.01})),
+  const pack=useMemo<MetaverseNeighborDog[]>(()=>[
+    ...DEFAULT_DOGS.filter(d=>d.id!==myDog.id).map((d,i)=>({id:`pack-${d.id}`,name:d.name,breed:d.breed,tribe:'The home pack',ownerName:'Local companion',personality:d.metaverseBio,avatarColors:{base:d.avatarConfig.baseColor,secondary:d.avatarConfig.secondaryColor,mask:d.avatarConfig.maskColor},earShape:d.avatarConfig.earShape==='floppy'?'floppy' as const:'pricked' as const,position:[(i-1.5)*4,0,-5] as [number,number,number],action:'walking' as const,speed:.01})),
     // Only the hand-drawn household dogs. The placeholder visitors
     // (Somtum, Baozi, Waffles, the collie and Chai) are out of the park.
   ],[myDog.id]);
+  // Who is out follows the clock; a dog leaves or arrives while you watch.
+  const [minute,setMinute]=useState(()=>Date.now());
+  useEffect(()=>{const t=setInterval(()=>setMinute(Date.now()),30_000);return()=>clearInterval(t);},[]);
+  const out=pack.filter(n=>inPark(n.id.slice(5),myDog.id,minute)).map(n=>n.id).join();
+  const parkNeighbors=useMemo(()=>pack.filter(n=>out.split(',').includes(n.id)),[pack,out]);
+  const atHome=pack.filter(n=>!parkNeighbors.includes(n));
+  const friends=petState?gameState(petState).friends:{};
   const heartRef=useRef<HTMLDivElement>(null);
   const stateRef=useRef(petState);stateRef.current=petState;
   const walkRef=useRef(onWalk);walkRef.current=onWalk;
@@ -352,7 +362,8 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   const grown=petState?growthStage(petState).progress:1;
   const me=useMemo(()=>liveDogFor(myDog,ownerName,grown),[myDog,ownerName,grown]);
   const live=useLivePark({room:liveRoom,me,scene:()=>sceneApiRef.current,
-    packDog:art=>parkNeighbors.find(n=>n.id===`pack-${art}`),
+    packDog:art=>pack.find(n=>n.id===`pack-${art}`),
+    packOut:art=>parkNeighbors.find(n=>n.id===`pack-${art}`),
     hungry:()=>(stateRef.current?.needs.hunger??100)<35,
     onPetted:async by=>{
       const reply=await petCallback.current?.();
@@ -565,6 +576,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
     };
 
     const spawnNeighbor = (nbr: MetaverseNeighborDog) => {
+      if (neighborMeshesRef.current.some((n) => n.data.id === nbr.id)) return;
       const group = new THREE.Group();
       group.position.set(nbr.position[0], 0, nbr.position[2]);
 
@@ -824,7 +836,7 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
       });
 
       const closestNeighbor=neighborMeshesRef.current.find(n=>n.group.position.distanceTo(myDogGroup.position)<2.4);
-      if(!resting&&closestNeighbor&&elapsed-lastSocial>30){lastSocial=elapsed;socialRef.current?.();gl.domElement.dataset.socialWith=closestNeighbor.data.id;}
+      if(!resting&&closestNeighbor&&elapsed-lastSocial>30){lastSocial=elapsed;socialRef.current?.(closestNeighbor.data.id.slice(5));gl.domElement.dataset.socialWith=closestNeighbor.data.id;}
       const affection=Math.max(0,1-(performance.now()-(petTimes.current.get(focusRef.current??'')??-Infinity))/1800);
       if(heartRef.current){const pos=focus.clone().add(new THREE.Vector3(0,2.8+(.8-affection)*.8,0)).project(camera);heartRef.current.style.left=`${(pos.x+1)*50}%`;heartRef.current.style.top=`${(1-pos.y)*50}%`;heartRef.current.style.opacity=String(affection);}
       gl.render(scene, camera);
@@ -1020,6 +1032,17 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
   );
 
   const selectedRow = rows.find((r) => r.id === selectedId) ?? null;
+  const shownNeighbors=useRef(parkNeighbors);
+  useEffect(()=>{
+    const before=shownNeighbors.current;shownNeighbors.current=parkNeighbors;const api=sceneApiRef.current;if(!api)return;
+    before.filter(n=>!parkNeighbors.includes(n)).forEach(n=>{
+      // His Pet button is already gone, so keyboard focus would fall to the page.
+      if(n.id===selectedIdRef.current&&document.activeElement===document.body)document.querySelector<HTMLElement>('[aria-controls=park-roster]')?.focus();
+      api.removeNeighbor(n.id);setSelectedId(id=>id===n.id?null:id);});
+    // A friend's dog that wears the same drawing stands in for ours until it leaves.
+    const visiting=Object.values(live.friends).map(f=>`pack-${f.dog.art}`);
+    parkNeighbors.filter(n=>!before.includes(n)&&!visiting.includes(n.id)).forEach(n=>api.spawnNeighbor(n));
+  },[parkNeighbors]);
   const sceneCount = 1 + parkNeighbors.length + visitors.length;
 
   return (
@@ -1055,9 +1078,9 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
             The scene holds a fixed aspect ratio, so the panel's height is
             decided before the WebGL context exists. It can shrink; it can
             never grow the region. */}
-        <div ref={worldRef} className={`park-world relative w-full overflow-hidden border-hairline-b${watching?' park-world--watching':''}${watching&&watchIdle?' park-world--idle':''}`}>
-          <div ref={mountRef} className="absolute inset-0 cursor-crosshair" hidden={!legacyScene}/>
-          {!legacyScene&&<IllustratedPark key={parkAttempt} appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={async()=>{const reply=await petCallback.current?.();if(reply&&(reply.reaction!=='welcomed'||stateRef.current?.away))setNote(reply.note);return reply;}} onClean={onClean} onSocialize={()=>socialRef.current?.()} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
+        <div ref={worldRef} data-daylight={daylight(minute)} className={`park-world relative w-full overflow-hidden border-hairline-b${watching?' park-world--watching':''}${watching&&watchIdle?' park-world--idle':''}`}>
+          <div ref={mountRef} className="park-simple absolute inset-0 cursor-crosshair" hidden={!legacyScene}/>
+          {!legacyScene&&<IllustratedPark key={parkAttempt} appearance={myDog} dogId={myDog.id} name={myDog.name} petState={petState} neighbors={[...parkNeighbors,...visitors]} zoom={zoom} focusId={selectedId} onZoom={changeZoom} onSelect={setSelectedId} onPet={async()=>{const reply=await petCallback.current?.();if(reply&&(reply.reaction!=='welcomed'||stateRef.current?.away))setNote(reply.note);return reply;}} onClean={onClean} onSocialize={friend=>socialRef.current?.(friend)} ambient={watching} onIntent={liveRoom?live.sendIntent:undefined} onPetRemote={live.petFriend} onDogPlay={m=>showMoment(m.kind,m.a,m.b)} onWalk={onWalk} onReady={api=>{sceneApiRef.current=api;live.resync();spawnedRef.current=new Set(visitorsRef.current.map(v=>v.id));setWebglError(null);}} onError={setWebglError}/>}
 
           {webglError && (
             <div className="park-error absolute inset-0 flex items-center justify-center p-4">
@@ -1151,11 +1174,14 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
                     <span title={row.breed} className="text-[10px] text-faint truncate min-w-0">
                       {row.breed}
                     </span>
-                    <span className="label shrink-0 ml-auto">{row.action}</span>
+                    <span className="label shrink-0 ml-auto">{FRIEND_WORD[friendLevel(friends[row.id.slice(5)])]||row.action}</span>
                   </button>
                 </li>
               );
             })}
+            {atHome.map(n=><li key={n.id} data-at-home className="border-hairline-b border-l-2 border-l-transparent last:border-hairline-b-0 px-2 py-[3px] flex items-center gap-2">
+              <span className="font-display text-[11px] shrink-0">{n.name}</span><span className="label shrink-0 ml-auto">at home until {outAt(n.id.slice(5))}</span>
+            </li>)}
           </ul>
         </div>
 

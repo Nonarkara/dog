@@ -9,6 +9,7 @@ import {PLAY_PERSONALITIES} from './dogPlay';
 import {PARK_VERTEX,frameDue,viewGap,GATHERED,MOTION_LAYOUT,MOTION_FLOOR,smooth01,walkIndex,motionPlace,turnTile,towardTile,towardFrames,placeRig,tileUv,unwarpMotionPoint,runNeckFor,turnAngle,sourceRig,gaitRig,registerWalkStance,writeRig,frameArt,WALK_STRIDE_RATIO,type MotionArtName,type MotionPlace} from './parkMotion';
 import {landmarksFor,poseAnchors,type ArtPose} from './illustratedRig';
 import {growthStage} from '../domain/growth';
+import {friendLevel,gameState} from '../domain/companionGame';
 import type {PetState} from '../domain/types';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
 import type {DogProfile} from '../types/dog';
@@ -27,7 +28,7 @@ export interface ParkApi {spawnNeighbor:(dog:MetaverseNeighborDog)=>void;removeN
  cheer:(id:string)=>void;
  /** Send your dog and a neighbour into a chase, and show the moment. */
  play:(id?:string)=>void;}
-interface Props {appearance:DogProfile;dogId:string;name:string;petState?:PetState;neighbors:MetaverseNeighborDog[];zoom:number;focusId:string|null;onZoom:(zoom:number)=>void;onSelect:(id:string)=>void;onPet:()=>Promise<PetReply|undefined>;onSocialize:()=>void;onClean?:()=>void;onWalk?:(distance:number,seconds:number)=>void;onReady:(api:ParkApi)=>void;onError:(message:string)=>void;
+interface Props {appearance:DogProfile;dogId:string;name:string;petState?:PetState;neighbors:MetaverseNeighborDog[];zoom:number;focusId:string|null;onZoom:(zoom:number)=>void;onSelect:(id:string)=>void;onPet:()=>Promise<PetReply|undefined>;onSocialize:(friend:string)=>void;onClean?:()=>void;onWalk?:(distance:number,seconds:number)=>void;onReady:(api:ParkApi)=>void;onError:(message:string)=>void;
  /** Watch mode: the camera frames the whole pack and your dog plays on its own. */
  ambient?:boolean;
  /** Live park: your dog decided something (sent to friends' screens). */
@@ -252,12 +253,17 @@ export function IllustratedPark(props:Props){
   // It is never dragged off by a greeting, so petting and steering stay yours.
   const ownAvailable=()=>{const o=actors.get(ownId),s=latest.current.petState;return !!o&&!!o.raster&&!!s&&!s.away&&!s.sleep.asleep&&!s.sick&&!hungry()&&o.mode==='wander'&&o.speed<2&&Math.hypot(o.tx-o.x,o.ty-o.y)<6&&!keys.size&&!pointers.size;};
   let greetings=0;
+  // Only the household's own dogs: an imported visitor borrows Expo's drawing, not Expo's friendships.
+  const known=(b:Actor)=>{const s=latest.current.petState;return s&&b.id.startsWith('pack-')?gameState(s).friends[b.artId]:undefined;},friendship=(b:Actor)=>friendLevel(known(b));
   const creditEncounter=(a:Actor,b:Actor,now:number)=>{
    if((!a.own&&!b.own)||a.remote||b.remote||now-lastSocial<=30000)return;
    const state=latest.current.petState;
    if(state?.away||state?.sleep.asleep||state?.sick)return;
    lastSocial=now;
-   latest.current.onSocialize();
+   const other=a.own?b:a;
+   // A friend's hello carries a heart.
+   if(friendship(other)>1)other.petUntil=now+2200;
+   latest.current.onSocialize(other.id.startsWith('pack-')?other.artId:'');
   };
   const canPlay=(b:Actor)=>!!b.raster&&!b.remote&&b.mode==='wander'&&(!b.own||ownFree());
   const farPoint=(b:Actor,from?:Actor):[number,number]=>{
@@ -278,7 +284,9 @@ export function IllustratedPark(props:Props){
   const choose=(a:Actor,now:number)=>{
    // Each dog picks from its own habits (src/domain/parkPersonality.ts).
    const me=personalityOf(a.artId),friends=[...actors.values()].filter(b=>b!==a&&canPlay(b));
-   const fav=friends.find(b=>b.artId===me.favourite);
+   // Your dog goes first to the neighbour he knows best, once they are friends.
+   const best=a.own?friends.filter(b=>friendship(b)>1).sort((x,y)=>known(y)!.met-known(x)!.met)[0]:undefined;
+   const fav=best??friends.find(b=>b.artId===me.favourite);
    const friend=()=>fav&&Math.random()<.6?fav:pick(friends);
    const guest=!a.own&&!latest.current.ambient&&ownAvailable()?actors.get(ownId)!:null;
    const linger=(base:number)=>(base+Math.random()*base)*me.linger;
@@ -288,7 +296,7 @@ export function IllustratedPark(props:Props){
      const key=[a.id,b.id].sort().join('|')+':chase';
      if(now-(lastMoment.get(key)??-Infinity)>30000){lastMoment.set(key,now);latest.current.onDogPlay?.({kind:'chase',a:a.name,b:b.name});}
      return;}
-    case 'visit':{const b=guest&&(!friends.length||Math.random()<.45)?guest:friend();a.mode='visit';a.partner=b.id;a.tx=clampX(b.x+(a.x<b.x?-118:118)*unit*depthScale(b.y/unit));a.ty=clampY(b.y+8*unit);a.until=now+7000;return;}
+    case 'visit':{const b=guest&&(!friends.length||Math.random()<.45+friendship(a)*.12)?guest:friend();a.mode='visit';a.partner=b.id;a.tx=clampX(b.x+(a.x<b.x?-118:118)*unit*depthScale(b.y/unit));a.ty=clampY(b.y+8*unit);a.until=now+7000;return;}
     case 'rest':a.mode='rest';a.tx=a.x;a.ty=a.y;a.until=now+linger(7000);return;
     case 'nap':a.mode='nap';a.tx=a.x;a.ty=a.y;a.until=now+linger(9000);return;
     case 'lookout':{const spot=LOOKOUTS.reduce((best,p)=>Math.hypot(p[0]*unit-a.x,p[1]*unit-a.y)<Math.hypot(best[0]*unit-a.x,best[1]*unit-a.y)&&Math.random()<.7?p:best,pick(LOOKOUTS));goTo(a,spot,'sit',now);return;}

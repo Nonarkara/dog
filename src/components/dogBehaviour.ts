@@ -1,5 +1,6 @@
 import type {PetState} from '../domain/types';
 import {dailyMood} from '../domain/dailyLife';
+import {growthStage} from '../domain/growth';
 /** Twenty everyday expressions, authored from body-language references in the design note.
  * These are context-dependent game animations, not a diagnostic body-language classifier. */
 export const DOG_BEHAVIOURS=['watching','looking','sniffing','wandering','sitting','stretching','yawning','ear-twitch','head-tilt','tail-wag','shake','scratch','paw-screen','nose-nudge','play-bow','trotting','resting','sighing','sleeping','toileting'] as const;
@@ -19,6 +20,10 @@ export function behaviourPool(state:PetState):DogBehaviour[]{
  if(state.needs.hygiene<70)pool.push('scratch','shake');else pool.push('shake');
  if(state.needs.energy>45&&state.trust>50)pool.push('stretching','play-bow','trotting');
  if(state.needs.energy<65)pool.push('resting','sighing');
+ // A puppy invites play even before he trusts you; an old dog naps and stretches, and leaves the trotting to the young.
+ const stage=growthStage(state).name;
+ if(stage==='Puppy'&&state.needs.energy>45)return [...new Set<DogBehaviour>([...pool,'play-bow','trotting'])];
+ if(stage==='Senior')return [...new Set<DogBehaviour>([...pool.filter(k=>k!=='trotting'),'resting','stretching'])];
  return pool;
 }
 /** What he starts by himself. Bored, he brings his toys; peckish, or around the hour you usually arrive, he pushes his bowl over. Never during sleep, sickness, quiet time or another call. */

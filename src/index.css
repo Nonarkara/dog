@@ -1279,6 +1279,14 @@ html {font-synthesis:none;}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
 .home-glow {display:none;}
+/* The park keeps the same hours as the home. The dogs stay a little brighter than the lawn. */
+.park-world[data-daylight=dusk] :is(.park-scenery,.park-foreground-props) {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] :is(.park-scenery,.park-foreground-props) {filter:sepia(.32) brightness(.45);}
+.park-world[data-daylight=night] .illustrated-park>canvas {filter:brightness(.84);}
+.park-world[data-daylight=dusk] .park-simple>canvas {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] .park-simple>canvas {filter:sepia(.32) brightness(.55);}
+.park-world[data-daylight=night] .park-dog-labels {fill:#fbfaee;}
+.park-world[data-daylight=night] .park-watch-title {color:#fbfaee;}
 /* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
 .illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
 .illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f6d98a;}
@@ -1614,6 +1622,30 @@ html {font-synthesis:none;}
 .first-play-dialog > button {min-height:44px;}
 
 /* WHAT THE DOG NOTICED: the week grid is a tide table in the dog's own palette ink; flat steps, no radius, no shadow. */
+.diary {display:grid;gap:4px;padding-top:5px;min-width:0;}
+.diary .label {margin:0;}
+.diary-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;}
+@container dog-care (min-width:30em) {.diary-plots {grid-template-columns:repeat(3,minmax(0,1fr));}}
+.diary-plot {margin:0;min-width:0;}
+.diary-plot:last-child {grid-column:-3/-1;}
+.diary-plot figcaption {display:flex;justify-content:space-between;font-size:12px;}
+.diary-plot svg {display:block;width:100%;height:44px;touch-action:pan-y;cursor:crosshair;overflow:visible;}
+.diary-plot path {vector-effect:non-scaling-stroke;fill:none;}
+.diary-axis,.diary-day {stroke:var(--border-dim);stroke-width:1;}
+.diary-line {stroke:var(--accent);stroke-width:2;}
+.diary-dot {stroke:var(--accent);stroke-width:6;stroke-linecap:round;}
+.diary-plot .diary-bar {fill:var(--accent);}
+.diary-empty {stroke:var(--text-faint);stroke-width:1.5;}
+.diary-scrub {display:flex;align-items:center;gap:8px;min-height:32px;font-size:12px;}
+.diary-scrub span {flex:none;min-width:84px;}
+.diary-scrub input {flex:1;min-width:0;accent-color:var(--accent);}
+.diary-words {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 16px;margin:0;padding:0;list-style:none;font-size:12px;}
+.diary-words li {display:grid;grid-template-columns:64px minmax(0,1fr) 56px;align-items:center;gap:8px;}
+.diary-kept {display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;padding:0;list-style:none;font-size:12px;}
+.diary-words .data {white-space:nowrap;}
+.diary-track {position:relative;height:6px;background:var(--accent-faint);}
+.diary-track i {display:block;height:100%;background:var(--accent);}
+.diary-track b {position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--text-main);}
 .noticed {display:grid;gap:4px;padding:0 0 6px;border-bottom:1px solid var(--border-dim);min-width:0;}
 .noticed .label {margin:0;}
 .noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;position:sticky;top:0;} /* sticks only inside .noticed-sheet: in view while any sample grid row or sentence is, gone before the controls */

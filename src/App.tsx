@@ -911,7 +911,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'commons':
         return (
           <RegionError label="Commons"><Suspense fallback={<RegionLoading label="Commons" />}>
-            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={unavailableModel === modelKey ? dogWithoutModel : currentDog} petState={petState} onSocialize={()=>commitPet(base=>socialize(base,Date.now()))} onWalk={recordWalk} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
+            <CommonsPanel guide={firstGuide.tip?<FirstPlayTip tip={firstGuide.tip} onClose={firstGuide.close}/>:null} myDog={unavailableModel === modelKey ? dogWithoutModel : currentDog} petState={petState} onSocialize={friend=>commitPet(base=>socialize(base,Date.now(),friend))} onWalk={recordWalk} onPet={()=>handleInteract('pet')} onClean={()=>handleInteract('clean')} onGoHome={togglePark} liveRoom={liveRoom} onLiveRoom={setLiveRoom} />
             {visitPermission?.consent===null&&<ParkConsent onChoose={async agree=>{const saved=await chooseVisitRecord(visitPermission.accountId,agree);if(saved)setVisitPermission(current=>current===visitPermission?saved:current);return !!saved;}}/>}
           </Suspense></RegionError>
         );

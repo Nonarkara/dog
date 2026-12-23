@@ -2,6 +2,10 @@ import {growCompanion,growthStage} from './growth';
 import {rescorlaWagner, rescorlaWagnerCompound, reinforceCue, extinguishCue, spontaneousRecovery} from './conditioning';
 import {gameState,buyFood,takeMeal,fetchLearned,discoverTouch,socialize,completeParkWalk,TOUCH_PREFERENCES,moveHome,ownsHome,HOME_PRICES,DEFAULT_BEDTIME,BEDTIME_EARLIEST,BEDTIME_LATEST} from './companionGame';
 import {DOG_BEHAVIOURS,behaviourPool,chooseBehaviour,startsSomething} from '../components/dogBehaviour';
+import {lastDays,noteDay,readDays} from './diary';
+import {keepsakes} from './keepsakes';
+import {inPark,outAt} from './parkHours';
+import {FRIEND_AT,CLOSE_FRIEND_AT,MEETING_GAP_MS,friendLevel} from './companionGame';
 import {bowlLevel} from '../components/homeScenes';
 import {newIdle,stepIdle,idlePool,idleWeight, type IdleContext} from '../components/fallbackIdle';
 import {recordSources,recordExport} from '../utils/recordProvenance';
@@ -608,11 +612,40 @@ ok('sleeping or sick dogs cannot earn exercise rewards',completeParkWalk({...bef
 ok('invalid movement evidence cannot award a walk',completeParkWalk(beforeOuting,noon,NaN,180)===beforeOuting);
 const hello=socialize(pantry,noon);
 ok('social greeting grows gently and cannot farm repeated frames',hello.personality.sociability>pantry.personality.sociability&&socialize(hello,noon+1000)===hello);
+{const at=(h:number,m=0)=>new Date(2026,10,4,h,m).getTime(),all=['expo-2021','mali-2022','oreo-frenchie','paolo-pug','shiba-chai'],out=(yours:string,t:number)=>all.filter(id=>id!==yours&&inPark(id,yours,t)).length;
+ ok('the whole pack is out from 07:30 to 20:00',all.every(y=>[at(7,30),at(12),at(19,59)].every(t=>out(y,t)===4)));
+ ok('the park is quiet at night and never empty',all.every(y=>out(y,at(3))===1&&out(y,at(23))===1));
+ ok('dogs go home and come back by the clock',!inPark('paolo-pug','expo-2021',at(20))&&inPark('mali-2022','expo-2021',at(20))&&!inPark('mali-2022','expo-2021',at(21))&&outAt('paolo-pug')==='07:30');
+ let s=pantry,t=noon;const met=()=>gameState(s).friends['mali-2022']?.met??0;
+ s=socialize(s,t,'mali-2022');s=socialize(s,t+60_000,'mali-2022');
+ ok('one meeting counts every ten minutes',met()===1&&friendLevel(gameState(s).friends['mali-2022'])===1);
+ for(let i=1;i<FRIEND_AT;i++)s=socialize(s,t+=MEETING_GAP_MS,'mali-2022');const friend=friendLevel(gameState(s).friends['mali-2022']);
+ for(let i=FRIEND_AT;i<CLOSE_FRIEND_AT;i++)s=socialize(s,t+=MEETING_GAP_MS,'mali-2022');
+ ok('friendship grows from repeated meetings',friend===2&&friendLevel(gameState(s).friends['mali-2022'])===3);
+ ok('an unknown or damaged friend is not believed',Object.keys(gameState(socialize(pantry,noon,'stranger')).friends).length===0&&Object.keys(gameState({...pantry,game:{...gameState(pantry),friends:{'mali-2022':{met:'x'},evil:{met:9,last:0}} as never}}).friends).length===0&&Object.keys(gameState({...pantry,game:{...gameState(pantry),friends:undefined as never}}).friends).length===0);}
+ok('a clock moved back does not freeze a friendship',gameState(socialize({...pantry,game:{...gameState(pantry),lastGreetingAt:noon+9e8,friends:{'mali-2022':{met:3,last:noon+9e8}}}},noon,'mali-2022')).friends['mali-2022'].met===4);
 ok('sleeping dog cannot socialize',socialize({...pantry,sleep:{...pantry.sleep,asleep:true}},noon).game===undefined);
 ok('repertoire has twenty distinct expressions',DOG_BEHAVIOURS.length===20&&new Set(DOG_BEHAVIOURS).size===20);
 ok('sleep has no playful idle candidates',behaviourPool({...pantry,sleep:{...pantry.sleep,asleep:true}}).every(b=>b==='sleeping'));
 ok('low energy never selects zooming or play bow',!behaviourPool({...pantry,needs:{...pantry.needs,energy:10}}).some(b=>['trotting','play-bow'].includes(b)));
 ok('lonely dog seeks contact',behaviourPool({...pantry,call:{reason:'lonely',since:noon}}).includes('paw-screen'));
+{// The diary: lows only fall, care adds up, unchanged moments write nothing, missing days stay missing.
+ const t=new Date(2026,10,4,12).getTime(),day=86_400_000,at=(hunger:number)=>({...createPetState(t),needs:{hunger,energy:50,hygiene:60}});
+ const a=noteDay({},at(70),1,t),b=noteDay(a,at(40),0,t+60_000),c=noteDay(b,at(90),2,t+120_000);
+ ok('a diary day keeps the lowest reading and adds up care',c['2026-11-04'].low[0]===40&&c['2026-11-04'].care===3);
+ ok('nothing new writes nothing',noteDay(c,at(90),0,t+180_000)===c);
+ const later=lastDays(noteDay(c,at(80),0,t+2*day),t+2*day);
+ ok('a day without a visit stays empty',later.length===14&&!!later[13].page&&later[12].page===null&&later[11].page?.care===3&&later[0].page===null);
+ ok('after midnight still belongs to the evening before',Object.keys(noteDay({},at(70),0,new Date(2026,10,5,1).getTime()))[0]==='2026-11-04');
+ ok('the diary forgets after four weeks',Object.keys(Array.from({length:40},(_,i)=>i).reduce((d,i)=>noteDay(d,at(70),0,t+i*day),{})).length===28);
+ ok('four weeks are calendar weeks, also for a rare visitor',Object.keys(Array.from({length:12},(_,i)=>i).reduce((d,i)=>noteDay(d,at(70),0,t+i*7*day),{})).length===4);
+ ok('a page from a clock set ahead is dropped',Object.keys(noteDay({'2027-01-01':{low:[1,1,1,1],care:1}},at(70),0,t)).join()==='2026-11-04');
+ ok('a damaged diary is not believed',Object.keys(readDays({'2026-11-04':{low:[1,2,3],care:1},'2026-11-05':{low:[1,2,3,400],care:1},'2026-11-06':null,x:{low:[1,2,3,4],care:1},'2026-11-07':{low:[1,2,3,4],care:-1}})).length===0&&Object.keys(readDays('x')).length===0);
+ // Life stages and keepsakes come from the record alone.
+ const grown=(n:number)=>({...createPetState(t),trust:20,growth:{adoptedAt:t,seed:'x',careDays:Array.from({length:n},(_,i)=>String(i)),day:'',daySeconds:0}});
+ ok('a puppy invites play before he trusts you; an adult waits for trust; an old dog naps instead of trotting',behaviourPool(grown(0)).includes('play-bow')&&!behaviourPool(grown(8)).includes('play-bow')&&behaviourPool({...grown(8),trust:90,needs:{hunger:90,energy:90,hygiene:90}}).includes('trotting')&&!behaviourPool({...grown(28),trust:90,needs:{hunger:90,energy:90,hygiene:90}}).includes('trotting')&&behaviourPool({...grown(28),needs:{hunger:90,energy:90,hygiene:90}}).includes('resting'));
+ ok('a new dog has no keepsakes, and a dog that never was a puppy has no puppy collar',keepsakes(grown(0)).length===0&&keepsakes(createPetState(t)).length===0&&keepsakes(grown(7)).map(k=>k.id).join()==='paw'&&keepsakes(grown(28)).map(k=>k.id).join()==='paw,collar');
+}
 ok('random idle choice does not immediately repeat',chooseBehaviour(pantry,'watching',()=>0).kind!=='watching');
 const earlyRiser={...pantry,game:{...gameState(pantry),wakeMinute:360},sleep:{...pantry.sleep,asleep:true,fellAsleepAt:new Date(2026,9,29,22).getTime()},updatedAt:new Date(2026,9,30,5,55).getTime(),needs:{...pantry.needs,energy:90}};
 const lateSleeper={...earlyRiser,game:{...gameState(earlyRiser),wakeMinute:450}};
