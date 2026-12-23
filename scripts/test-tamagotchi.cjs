@@ -127,7 +127,7 @@ fs.mkdirSync(out, { recursive: true });
   // Feeding one dog remains isolated from the others.
   await page.evaluate(()=>{const states=JSON.parse(localStorage.getItem('canine_os_save_v3')).pets;states['expo-2021'].needs.hunger=40;localStorage.setItem('canine_os_save_v3',JSON.stringify({...JSON.parse(localStorage.getItem('canine_os_save_v3')),pets:states}));});
   await choose('Expo');
-  await page.getByRole('button',{name:/^Feed/}).click();
+  await page.getByRole('button',{name:'Feed Expo',exact:true}).click();
   await page.waitForTimeout(2200);
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('canine_os_save_v3')).pets['expo-2021']);
   await choose('Mali');
