@@ -19,12 +19,11 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
   assert.equal(cue.clipped,'false',`${w}: two lines of Thai advice stay in the strip`);assert.equal(cue.lines,2,`${w}: the Thai case must take two lines`);
   assert.match(cue.rule,/, 0\)$|\/ 0\)$|^transparent$/,`${w}: no hairline crosses the tone marks`);
   const box=await strip.boundingBox(),shot=async()=>Buffer.from((await c.send('Page.captureScreenshot',{format:'png',clip:{...box,scale:1}})).data,'base64');
-  // A GPU can redraw one pixel differently, so a mismatch is tried again; a real cut differs every time.
-  let same=false;for(let i=0;i<3&&!same;i++){
-   const shown=await shot();fs.writeFileSync(`${out}/${w}x${h}-thai-strip.png`,shown);
-   const lift=await p.addStyleTag({content:'.region-care .care-body,.region-care .care-body *{overflow:visible!important}'});same=shown.equals(await shot());await lift.evaluate(el=>el.remove());
-  }
-  assert(same,`${w}: Thai tone marks are cut in the care strip`);
+  const shown=await shot();fs.writeFileSync(`${out}/${w}x${h}-thai-strip.png`,shown);
+  const lift=await p.addStyleTag({content:'.region-care .care-body,.region-care .care-body *{overflow:visible!important}'}),whole=await shot();await lift.evaluate(el=>el.remove());
+  // A GPU repaint shifts a few edge pixels by about 10 of 255; a cut mark changes them by far more than 40.
+  const cut=await p.evaluate(async shots=>{const[a,b]=await Promise.all(shots.map(async s=>{const i=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))])),x=new OffscreenCanvas(i.width,i.height).getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data;}));return a.length!==b.length?-1:a.reduce((n,v,i)=>n+(Math.abs(v-b[i])>40),0);},[shown.toString('base64'),whole.toString('base64')]);
+  assert.equal(cut,0,`${w}: Thai tone marks are cut in the care strip`);
  }
  if(kind==='flat'||kind==='sick'||w===1440){const{data}=await c.send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:w,height:h,scale:1},captureBeyondViewport:true});fs.writeFileSync(`${out}/${w}x${h}-${kind}.png`,Buffer.from(data,'base64'));}
  }
