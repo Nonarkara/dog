@@ -315,3 +315,15 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Frame rate:** equal at noon and at night in headless Chrome, also with the processor slowed six times.
 - **Open, minor:** Paolo stands in front of much of the toys on short stages (up to 72%); "z z" touches the school blackboard frame at 768, and crosses his head for about a second while he lies down; mess draws over the bed; the lamp's glow is a hard-edged disc because gradients are not allowed; the hour turns in one cut.
 - **Not verified:** a real phone, Safari, enlarged text.
+
+### December 24 · the dog starts things, and tells what he did while you were away
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over three passes on the built page, 320 to 1440 px.
+
+- **Changed:** bored, he brings his toys to his feet; peckish (under 55, or under 70 within an hour of the usual arrival, which stays on the device), he pushes his bowl over and the care panel offers Feed. After an hour or more away, the return details name one or two small things he did. No meter moves.
+- **Pass 1, REVISE:** a full bowl was pushed over and then refused; the panel asked for a stroke while the bowl asked for food; props and captions stayed out during training; the story said a sleeping dog watched the window. `App.tsx` now decides once what he starts, for the stage and the panel.
+- **Pass 2, REVISE:** on wide screens a lesson runs beside Care and the props stayed out. Fixed; `test-living-home.cjs` fails on the earlier build.
+- **Pass 3, PASS.** Props stay home through the first lesson and advanced practice at 390, 1024 and 1440, and return afterwards. A first lesson ending in a successful catch was not exercised in this pass.
+- **Contrast at night with props out:** worst 6.23:1 with normal names (reviewer).
+- **Open, minor:** after a very hungry spell near arrival he may ask for a second helping; a 24-character name wraps over the props at 320; the slide replays on each return to Care.
+- **Not verified:** arrivals after midnight in the browser (domain test only), a real phone, Safari.

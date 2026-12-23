@@ -29,6 +29,8 @@ interface CarePanelProps {
   dog: DogProfile;
   petState: PetState;
   detailView?:boolean;
+  /** The dog has pushed the bowl over. */
+  bowlOut?:boolean;
   extras?:React.ReactNode;
   onPantry?:()=>void;
   onNotice?:(message:string)=>void;
@@ -129,7 +131,7 @@ function CompactCareCue({text, tone, action, onAction, busy}: {
   </div>;
 }
 
-export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=false, extras, onPantry, onNotice, onHome, onPalette, onAct, busy=false }) => {
+export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=false, bowlOut=false, extras, onPantry, onNotice, onHome, onPalette, onAct, busy=false }) => {
   const deltas=useMeterDeltas(petState,dog.id);
   const details=useRef<HTMLDialogElement>(null);
   const [backupNote,setBackupNote]=useState('');
@@ -175,7 +177,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
   ];
 
   /** One sentence, one control (domain/nextStep.ts). */
-  const step=nextStep(petState,dog.name,Date.now(),!!illustrationFor(dog));
+  const step=nextStep(petState,dog.name,Date.now(),!!illustrationFor(dog),bowlOut);
   const stepTone=step.why==='call'||isSick?'text-accent':'text-zinc-200';
 
   // Only the main console participates in the workspace grid and its measurements.

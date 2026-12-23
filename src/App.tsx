@@ -1,5 +1,5 @@
 import { gameStorage, hostedGame, portalPlay, publicFile } from './utils/portal';
-import {describeAbsence,welcomeBack} from './domain/absence';
+import {describeAbsence,welcomeBack,whileAway} from './domain/absence';
 import {shouldAnnounceCall} from './domain/callAnnouncement';
 import {finishParkOuting} from './domain/parkOuting';
 import {downloadOwnedBackup} from './utils/downloadOwnedBackup';
@@ -46,7 +46,8 @@ import type { CareAction } from './components/CommandBar';
 import { CarePanel } from './components/CarePanel';
 import {DogChooser} from './components/DogChooser';
 import { Help } from './components/Help';
-import {addActive,addOpen,answerAsk,askFor,askReply,followHours,followOn,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
+import {startsSomething} from './components/dogBehaviour';
+import {addActive,addOpen,answerAsk,askFor,askReply,followHours,followOn,learnedHours,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
 import {memoryState,readRhythm,updateRhythm} from './utils/rhythmStore';
 import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
 import {
@@ -162,7 +163,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const hiddenDog=useRef<{id:string;pet:PetState}|null>(null);
   // ONE QUESTION A DAY lives in the stage bar: it waits for a free bar, leaves after 60 seconds on screen, and has no other effect.
   const [askTick,setAskTick]=useState(0),[askSpent,setAskSpent]=useState(false),askShown=useRef(0),focusNote=useRef(false);
-  const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string}|null>(null);
+  const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string;story:string|null}|null>(null);
   const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
   const [activeDogId, setActiveDogId] = useState<string>(() => {const id=loadActiveDogId(householdDefaults()[0].id);return dogs.some(dog=>dog.id===id)?id:dogs[0].id;});
@@ -611,7 +612,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     if(!summary)return;
     const now=Date.now(),rg=memoryState()==='ok'?rhythmGreeting(readRhythm(),now,name):null,greeting=welcomeBack(before,current,name,rg);
     if(rg&&greeting===rg.text)updateRhythm(r=>markSaid(r,rg.id,ownerDay(now)));
-    setReturnRecap({id,summary,greeting:greeting??'Welcome back.'});
+    setReturnRecap({id,summary,greeting:greeting??'Welcome back.',story:whileAway(before,current,name)});
   },[]);
   useEffect(()=>{
     if(toldAbsence.current.has(activeDogId))return;
@@ -869,12 +870,17 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     else void handleInteract(act);
   };
 
+  const [repActive,setRepActive]=useState(false);
+  // What he starts by himself, decided once: the picture and the care panel say the same thing. Never during a lesson: a wide screen shows Coach beside Care.
+  const arrival=useMemo(()=>memoryState()==='ok'?learnedHours(readRhythm(),Date.now()).wake:null,[activeDogId]);
+  const starts=activeRegion==='care'&&!repActive&&!isAddDogOpen&&illustrationFor(currentDog)?startsSomething(petState,Date.now(),arrival):null;
+
   const renderRegion = (key: RegionKey) => {
     switch (key) {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();return !!next;}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} bowlOut={starts==='bowl'} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();return !!next;}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <RegionError label="Coach"><Suspense fallback={<RegionLoading label="Coach" />}>
@@ -913,14 +919,14 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   };
 
   const recap=returnRecap?.id===activeDogId&&!note&&!firstGuide.tip&&!saveError&&!legacyWarning?returnRecap:null;
-  const returnStep=recap?nextStep(petState,currentDog.name,Date.now(),!!illustrationFor(currentDog)):null;
+  const returnStep=recap?nextStep(petState,currentDog.name,Date.now(),!!illustrationFor(currentDog),starts==='bowl'):null;
   const stageNote=saveError?{text:saveError,id:-1}:legacyWarning?{text:'An older dog tab is open. Reload it before playing there; this tab’s progress is protected.',id:-2}:note;
   const petReply=note?.petReply;
   const petGuideReply=firstGuide.tip==='pet'&&petReply&&petReply.reaction!=='welcomed'
     ? {text:petReply.reaction==='woke'?'Woke up.':'Needs space.',full:petReply.note}
     : undefined;
 
-  const [gameOn,setGameOn]=useState(false),[repActive,setRepActive]=useState(false);
+  const [gameOn,setGameOn]=useState(false);
   // A game (Cups, a walk) draws its controls into the stage dock: any child there means a mode is under way.
   useEffect(()=>{if(!gameControlsHost){setGameOn(false);return;}const f=()=>setGameOn(gameControlsHost.childElementCount>0);f();const o=new MutationObserver(f);o.observe(gameControlsHost,{childList:true});return()=>o.disconnect();},[gameControlsHost]);
   const askWaits=!!stageNote||!!firstGuide.tip||!!recap||activeRegion!=='care'||!!petState.sleep?.asleep||!!petState.away||askSpent||gameOn||repActive||isInteracting||isAddDogOpen||isDogMenuOpen;
@@ -1047,6 +1053,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                     onClean={() => handleInteract('clean')}
                     controlsHost={gameControlsHost}
                     cupsRequest={cupsRequest}
+                    starts={starts}
                     onCare={handleInteract}
                     onBed={handleBed}
                     onMiniGameComplete={handleMiniGameComplete}
@@ -1103,7 +1110,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               <button type="button" className="btn-quiet" aria-label="Dismiss return greeting" onClick={()=>setReturnRecap(null)}><X size={13} aria-hidden="true"/></button>
               <dialog ref={returnDetails} className="care-details-dialog return-details" aria-label="While you were away">
                 <button type="button" className="btn-quiet care-details-close" aria-label="Close return details" onClick={()=>returnDetails.current?.close()}><X size={18} aria-hidden="true"/></button>
-                <h2>{recap.greeting}</h2><p>{recap.summary}</p><p>{returnStep.text}</p>
+                <h2>{recap.greeting}</h2>{recap.story&&<p>{recap.story}</p>}<p>{recap.summary}</p><p>{returnStep.text}</p>
               </dialog>
             </div>}
             {stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(

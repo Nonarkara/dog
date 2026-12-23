@@ -102,14 +102,14 @@ const LAMPS:Partial<Record<HomeId,{at:string;art:string}>>={
 };
 /** What stands on the floor comes from his real state: food in the bowl while he is fed, toys out when he is bored, a bed under him when he sleeps. */
 export const bowlLevel=(hunger:number)=>hunger>=70?'full':hunger>=35?'half':'empty';
-const prop=(name:string,box:string,body:string,extra='')=>`<svg xmlns="http://www.w3.org/2000/svg" class="home-prop home-prop--${name}" data-prop="${name}" ${extra} viewBox="${box}">${dress(body)}</svg>`;
-export function homeProps(state:PetState):string{
+const prop=(name:string,box:string,body:string,level?:string)=>({name,box,level,art:dress(body)});
+export function homeProps(state:PetState):ReturnType<typeof prop>[]{
  const mood=dailyMood(state),level=bowlLevel(state.needs.hunger);
  const food=level==='full'?'M11 12Q17-2 29 1T47 12Z':level==='half'?'M14 12Q29 4 44 12Z':'';
- const bowl=prop('bowl','0 -4 58 36',`<ellipse cx="29" cy="12" rx="22" ry="5" fill="#fbfaee" ${LINE}/>${food&&`<path d="${food}" fill="#845a2f" ${LINE}/>`}<path d="M7 12Q29 21 51 12L56 29H2Z" fill="#c27a52" ${LINE}/>`,`data-level="${level}"`);
- const toys=mood==='bored'?prop('toys','0 0 74 34',`<circle cx="56" cy="13" r="11" fill="#c2cf5c" ${LINE}/><path d="M47 7q9 7 18 0" fill="none" ${LINE}/><path d="M9 14L36 26" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M9 14L36 26" stroke="#fbfaee" stroke-width="5" stroke-linecap="round"/><circle cx="8" cy="13" r="6" fill="#a8553a" ${LINE}/><circle cx="37" cy="27" r="6" fill="#a8553a" ${LINE}/>`):'';
- const bed=state.sleep?.asleep?prop('bed','0 0 300 74',`<path d="M4 28Q4 3 36 3H264Q296 3 296 28V50Q296 71 266 71H34Q4 71 4 50Z" fill="#a9b994" ${LINE}/><ellipse cx="150" cy="35" rx="126" ry="21" fill="#fbfaee" ${LINE}/>`):'';
- return bed||bowl+toys; // asleep, the bed takes the floor
+ const bowl=prop('bowl','0 -4 58 36',`<ellipse cx="29" cy="12" rx="22" ry="5" fill="#fbfaee" ${LINE}/>${food&&`<path d="${food}" fill="#845a2f" ${LINE}/>`}<path d="M7 12Q29 21 51 12L56 29H2Z" fill="#c27a52" ${LINE}/>`,level);
+ const toys=mood==='bored'?prop('toys','0 0 74 34',`<circle cx="56" cy="13" r="11" fill="#c2cf5c" ${LINE}/><path d="M47 7q9 7 18 0" fill="none" ${LINE}/><path d="M9 14L36 26" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M9 14L36 26" stroke="#fbfaee" stroke-width="5" stroke-linecap="round"/><circle cx="8" cy="13" r="6" fill="#a8553a" ${LINE}/><circle cx="37" cy="27" r="6" fill="#a8553a" ${LINE}/>`):null;
+ const bed=state.sleep?.asleep?prop('bed','0 0 300 74',`<path d="M4 28Q4 3 36 3H264Q296 3 296 28V50Q296 71 266 71H34Q4 71 4 50Z" fill="#a9b994" ${LINE}/><ellipse cx="150" cy="35" rx="126" ry="21" fill="#fbfaee" ${LINE}/>`):null;
+ return bed?[bed]:toys?[bowl,toys]:[bowl]; // asleep, the bed takes the floor
 }
 const dress=(art:string)=>art.replaceAll('#f1e7d2','var(--home-wall, #f1e7d2)').replaceAll('#bbc6a9','var(--home-cloth, #bbc6a9)').replaceAll('#a9b994','var(--home-cloth, #a9b994)').replaceAll('#e2c47c','var(--home-cushion, #e2c47c)').replaceAll('#deebed','var(--home-sky, #deebed)');
 export const homeScene=(id:HomeId)=>{

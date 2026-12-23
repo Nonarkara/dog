@@ -3,7 +3,7 @@ import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,showPlace,shapeField,preparePa
 import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,backsUp,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
 import {nextStep} from '../domain/nextStep';
 import {growthStage} from '../domain/growth';
-import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
+import {chooseBehaviour,type DogBehaviour,type Starts} from './dogBehaviour';
 import {fetchLearned,touchPart,TOUCH_PREFERENCES,type TouchPart} from '../domain/companionGame';
 import {nextTeachable,isLearned} from '../domain/capture';
 import {BEHAVIOURS,type BehaviourName} from '../domain/types';
@@ -28,6 +28,8 @@ interface Props extends PerformanceProps {
   controlsHost?: HTMLElement|null;
   carePending?: boolean;
   cupsRequest?: number;
+  /** What he has started by himself; the care panel is told the same. */
+  starts?: Starts;
   dog: DogProfile; petState: PetState; pose?: AvatarPose;
   interactionTrigger: AvatarInteractionTrigger; onInteractionEnd?: () => void;
   onCare?: (action: Interaction) => void;
@@ -752,7 +754,7 @@ function IllustratedStage(props: Props & {url:string}) {
   }[mood];
   // ONE SOURCE OF ADVICE. nextStep() decides what comes first, for the care
   // panel and for the stage alike; the stage only says it in the dog's words.
-  const step=nextStep(props.petState,dog.name,Date.now());
+  const step=nextStep(props.petState,dog.name,Date.now(),true,props.starts==='bowl');
   const callNeeds={
     hungry:{Icon:Utensils,text:'Hungry — feed me',action:'feed' as Interaction},
     dirty:{Icon:Broom,text:'Messy — clean me',action:((props.petState.poopCount??0)+life.peeCount>0?'clean':'groom') as Interaction},
@@ -772,9 +774,11 @@ function IllustratedStage(props: Props & {url:string}) {
       bottom said the same words again, in the same moment, at the other
       corner of the picture. The caption keeps its job — narrating a moment
       — and stays out of the way when the status is already telling it. */
-  const ambientCaption=touchMessage||(toileting?'Oops…':(mood==='sleeping'&&!calling?'':ambientText[ambient]));
+  const starts=props.starts??null;
+  const broughtText=starts==='toys'?`${dog.name} brought you some toys`:starts==='bowl'?`${dog.name} pushed the bowl over`:'';
+  const ambientCaption=touchMessage||(!toileting&&['watching','looking','head-tilt','nose-nudge','sitting','paw-screen'].includes(ambient)&&broughtText)||(toileting?'Oops…':(mood==='sleeping'&&!calling?'':ambientText[ambient]));
   return <div className="relative w-full h-full overflow-hidden select-none illustrated-stage" data-mood={mood} data-daylight={daylight(Date.now())}>
-    {(()=>{const s=homeScene(isHome(props.petState.home)?props.petState.home:'house');return <div className="home-scene" aria-hidden="true"><div className="home-wall" dangerouslySetInnerHTML={{__html:s.wall}}/><div className="home-floor" dangerouslySetInnerHTML={{__html:s.floor}}/>{s.lamp&&<div className="home-wall home-light" dangerouslySetInnerHTML={{__html:s.lamp}}/>}{!game&&!finding&&<div className="home-floor home-props" dangerouslySetInnerHTML={{__html:homeProps(props.petState)}}/>}</div>;})()}
+    {(()=>{const s=homeScene(isHome(props.petState.home)?props.petState.home:'house');return <div className="home-scene" aria-hidden="true"><div className="home-wall" dangerouslySetInnerHTML={{__html:s.wall}}/><div className="home-floor" dangerouslySetInnerHTML={{__html:s.floor}}/>{s.lamp&&<div className="home-wall home-light" dangerouslySetInnerHTML={{__html:s.lamp}}/>}{!game&&!finding&&<div className="home-floor home-props">{homeProps(props.petState).map(p=><svg key={p.name} className={`home-prop home-prop--${p.name}`} data-prop={p.name} data-level={p.level} data-brought={starts===p.name} viewBox={p.box} dangerouslySetInnerHTML={{__html:p.art}}/>)}</div>}</div>;})()}
     <div ref={mount} className="dog-art-layer w-full h-full cursor-pointer" role="img" aria-label={`${dog.name}, illustrated dog. Enter or space to pet.`} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pet();}}}/>
     {!ready&&<p data-workspace-loading="true" role="status" className="absolute inset-x-0 top-10 flex justify-center pointer-events-none"><span className="label">{dog.name} is waking up…</span></p>}
     {game&&dock(<div className="catch-hud flex items-center justify-between text-[11px]">
