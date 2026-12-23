@@ -434,6 +434,7 @@ export function decayToNow(state:PetState,now:number=Date.now(),spans:readonly (
   // The three-day limit is for the whole absence, not for each stretch of it.
   let next=state.updatedAt<now-MAX_AWAY_MS?{...state,updatedAt:now-MAX_AWAY_MS}:state;
   for(const [from,to] of spans){
+    if(to!==Infinity&&to>now)continue; // the clock was set back: this stretch is not in our past
     const a=Math.max(from,next.updatedAt),b=Math.min(to,now);
     if(b>a)next=decay(decay(next,a),b,false);
   }

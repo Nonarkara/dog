@@ -1514,6 +1514,7 @@ console.log('\nWALK TOGETHER');
   ok('three hidden hours cost the same body clock in one stretch or three',Math.abs(one.life!.bladder-cut.life!.bladder)<1&&one.life!.bladder<decayToNow(dog(3),now,[]).life!.bladder-5,`${one.life!.bladder} ${cut.life!.bladder}`);
   const capped=decayToNow(dog(72),now,[[at(48),now]]),week=decayToNow(dog(168),now,[[at(48),now]]);
   ok('a week away with the tab hidden costs no more than three days',week.trust===capped.trust&&week.updatedAt===now,`${week.trust} ${capped.trust}`);
+  ok('after the clock is set back, an old hidden stretch does not slow time on screen',decayToNow(dog(.5),now,[[at(1),at(-1)]]).life!.bladder===decayToNow(dog(.5),now,[]).life!.bladder&&decayToNow(dog(.5),now,[[at(1),Infinity]]).life!.bladder<decayToNow(dog(.5),now,[]).life!.bladder);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);
