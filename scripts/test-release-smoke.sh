@@ -50,6 +50,7 @@ if [[ "${CI:-}" == "true" ]]; then
 fi
 DOG_URL="$preview" node scripts/test-coach-header.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-one-advice.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-living-home.cjs
 DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview" node scripts/test-care-cue.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs

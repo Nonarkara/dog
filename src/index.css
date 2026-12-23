@@ -673,7 +673,7 @@
 .dog-daily-status--sick {color:#9b3347;}
 /* A waiting call uses one steady accent; motion belongs to the dog. */
 .dog-daily-status--call>span,.dog-daily-status--call>button {background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent-hover);}
-.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;color:var(--text-muted);font-size:12px;line-height:1.2;}
+.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;font-size:12px;line-height:1.2;}
 .dog-ambient-caption {flex:1;min-width:0;overflow-wrap:anywhere;}
 .dog-stage-captions .dog-pet-hint {margin-left:auto;max-width:45%;text-align:right;overflow-wrap:anywhere;}
 .illustration-puddle {position:absolute;top:calc(var(--dog-floor,90%) - 12px);padding:2px;min-width:48px;min-height:36px;z-index:4;}
@@ -859,7 +859,6 @@ html {font-synthesis:none;}
 .fetch-first {display:flex;align-items:center;gap:6px;padding:3px 6px;flex-wrap:wrap;font-size:14px;}
 .fetch-first>span {flex:1;min-width:140px;}
 .fetch-first button {min-height:32px;}
-.dog-blanket {position:absolute;bottom:9%;left:21%;width:58%;height:20%;z-index:3;pointer-events:none;}
 .care-extras-body {padding:6px 8px;gap:6px;font-size:14px;}
 .care-extras-body p {max-width:65ch;}
 .care-extra-actions,.wake-bark {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -1270,6 +1269,22 @@ html {font-synthesis:none;}
 .home-wall {position:absolute;left:0;right:0;top:0;height:var(--seam);}
 .home-floor {position:absolute;left:0;right:0;top:var(--seam);bottom:0;}
 .home-scene svg {display:block;width:100%;height:100%;overflow:visible;}
+.home-prop {position:absolute;width:auto!important;overflow:visible;}
+.home-prop--bowl {left:8px;top:22%;height:clamp(20px,6cqh,48px)!important;}
+.home-prop--toys {right:52px;top:26%;height:clamp(20px,6cqh,48px)!important;}
+.home-prop--bed {left:50%;top:max(24px,12cqh);width:min(88%,85cqh)!important;height:auto!important;transform:translate(-50%,-66%);}
+.home-glow {display:none;}
+/* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
+.illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
+.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f6d98a;}
+.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;}
+.illustrated-stage[data-daylight=dusk] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.18) brightness(.9);}
+.illustrated-stage[data-daylight=night] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.32) brightness(.45);}
+.illustrated-stage[data-daylight=night] .home-lamp {filter:brightness(.95);}
+.illustrated-stage[data-daylight=night] .dog-art-layer canvas {filter:brightness(.84);}
+.illustrated-stage:is([data-daylight=dusk],[data-daylight=night]) .home-glow {display:inline;}
+.dog-stage-captions,.dog-snore {color:color-mix(in srgb,var(--text-main) 65%,#000);} /* sits on the floor and wall themselves: darker than page text, for every dog's palette */
+.illustrated-stage[data-daylight=night] :is(.dog-stage-captions,.dog-snore,[data-workspace-loading] .label) {color:#fbfaee;}
 .home-pick {display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;}
 .home-pick select {min-height:32px;padding:2px 6px;border:1px solid var(--border-dim);background:var(--bg-surface);color:var(--text-main);font:inherit;}
 .home-pick {flex-wrap:wrap;}

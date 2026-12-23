@@ -14,7 +14,7 @@ await p.getByRole('button',{name:'Help: show control labels'}).click();const leg
 // The legend labels the BOTTOM TOOLBAR, so it must name the toolbar's own
 // actions and their keys. It used to name the care meters and the region
 // tabs, which the streamlined toolbar does not carry.
-for(const text of ['Feed','Pet','Play','Walk','Clean','Bed','Vitals','Medicine'])assert(legend.includes(text),`The control legend must name the ${text} control: ${legend}`);
+for(const text of ['Feed','Pet','Play','Walk','Clean','Bed','Vitals','Meds'])assert(legend.includes(text),`The control legend must name the ${text} control: ${legend}`);
 for(const key of ['(1)','(2)','(3)','(4)','(5)','(6)'])assert(legend.includes(key),`The control legend must give the ${key} shortcut: ${legend}`);
 await shot('legend');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
 await p.getByRole('button',{name:'Help: show control labels'}).click();

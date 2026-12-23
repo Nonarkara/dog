@@ -304,3 +304,14 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Text sizes:** stage captions and help dots went from 11 to 12 px so the labels add no size. No receipt was raised. `test-visual-capture`'s failing case now uses a taller dog, since the main button moved up and the old one no longer covered it.
 - **Open:** labels overrun the bar at 320 px with text at 200% and a sick dog; turning hints on from a word with no stars removes the button, so keyboard focus is probably lost; "Take a break" is cut at 320x568 once a harder session has started.
 - **Not verified:** a real phone, Safari, a screen reader, dogs other than Expo.
+
+### December 24 · rooms that keep the hours and show his needs
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over two passes on the built page, 320 to 1440 px, five dogs, seven rooms, four periods.
+
+- **Changed:** the home follows the player's clock (morning 6 to 10, afternoon, dusk 17 to 19, night); afternoon is the original drawing. House and Apartment lamps light at dusk. The bowl is full, half or empty from real hunger, toys come out when he is bored, and a bed is under him when he sleeps. The bed replaces the blanket that floated in front of him.
+- **Pass 1, REVISE:** "is waking up" vanished at night (1.26:1); captions failed 4.5:1 for other dogs' palettes (Paolo 3.66), a fault the page already had by day; the toys button covered up to 65% of the toys; a sick dog asleep had no bed. All fixed.
+- **Pass 2, PASS.** Captions checked in `test-living-home.cjs` for five dogs, seven rooms and four hours at 390, and by the reviewer at 320, 768, 1024 and 1440 with Paolo.
+- **Frame rate:** equal at noon and at night in headless Chrome, also with the processor slowed six times.
+- **Open, minor:** Paolo stands in front of much of the toys on short stages (up to 72%); "z z" touches the school blackboard frame at 768, and crosses his head for about a second while he lies down; mess draws over the bed; the lamp's glow is a hard-edged disc because gradients are not allowed; the hour turns in one cut.
+- **Not verified:** a real phone, Safari, enlarged text.
