@@ -841,7 +841,7 @@ html {font-synthesis:none;}
  .care-details-long {display:none;}
  .care-details-short {display:inline;}
 }
-.care-details-close {display:block;margin-left:auto;min-height:32px;padding:2px 6px;}
+.care-details-close {display:block;margin-left:auto;min-width:44px;min-height:44px;padding:2px 6px;} /* a lone close button, not a dense cell (STYLE.md) */
 @container care-space (max-height:265px){
  .region-care:not(.care-detail-view)>.care-body .care-summary,
  .region-care:not(.care-detail-view)>.care-body .care-together,

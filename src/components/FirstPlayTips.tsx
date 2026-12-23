@@ -91,8 +91,12 @@ export function FirstPlayTip({ tip, onClose, stage = false, response }: {
     const observer = new ResizeObserver(measure);
     observer.observe(paragraph);
     observer.observe(frame);
+    // The dog moves his floor line after the frame resizes; measured before that, a tip that fits stays collapsed.
+    const floorLine = new MutationObserver(measure);
+    const authored = frame.querySelector('.illustrated-stage');
+    if (authored) floorLine.observe(authored, { attributes: true, attributeFilter: ['style'] });
     measure();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); floorLine.disconnect(); };
   }, [stage, tip, response]);
 
   useEffect(() => {

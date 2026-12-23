@@ -264,6 +264,8 @@ Builder Opus 5.6; reviewer a separate Opus agent, given the contract and not the
 - Review round 2, PASS, one should-fix: a clock set back made visible time count as hidden. Fixed after the review with its own domain check; that one line was not reviewed again.
 - Known: after a reload the hidden stretch is forgotten and the ordinary closed-tab rule applies. Names with many descenders touch the second line at 1024. Thai tone marks on the first line of two-line advice are cut, on `main` as well.
 - Not checked: a real phone, Safari, a real discarded tab, two tabs at once.
+- Follow-up after CI: `test:law` had grown at `play-record@320` (dense 1 to 2) and `noticed-empty@768` (gap 85 to 90). The first-time tip measured the dog's floor line before it moved, so a tip that fits collapsed to "Read tip"; it now measures again when the line moves. The shared close button of the care windows is 44 px, not 32, as STYLE.md asks. No receipt number or limit changed.
+- Review round 3, PASS, including the clock line left unreviewed in round 2. Open: the close button in "While you were away" is still 28 px (a stage-note rule overrides it, same on `main`); a tip can collapse for a frame while the window is being resized, as before.
 
 ### December 23 · Thai marks cut in the care strip
 
