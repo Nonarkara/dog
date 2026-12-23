@@ -251,3 +251,15 @@ Builder Opus 5.6. Commits b8ab05a and 3fdf11b. Reviewer: a separate agent that d
 - **Guards:** `scripts/test-smooth-motion.cjs`, shown to fail with held drawings, no step back, no retry, smeared drawings, a stalled map, a spoken return and a park that gives up. `test-gait-pace.cjs` now forbids walking on the spot instead of forbidding a walk on a phone.
 - **Not verified:** a real phone, Safari or Firefox, low-energy recovery, retry-timer cleanup (both read only). Interruptions, stalled map, reduced motion, high five and the other four dogs were reviewed on the build just before the last walk change.
 - Nine browser tests outside CI fail on both the old and new builds; they are being handled separately.
+
+### December 23 · Paolo, Oreo, Mali and Hachiku move on every frame
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over two passes on the built page, beside the live build.
+
+- **Changed:** each dog has his own motion map and his own list of damaged drawings to pass over. Mali and Oreo back up on a phone to make room to walk; Paolo and Hachiku have whole toward drawings on one leg only, so they do not. Hachiku's views from behind were drawn in each other's place, so his head jumped sides halfway round; his far side is now read the other way. A back-up waits 12 s after an interruption.
+- **Review pass 1, REVISE.** (1) With reduced motion the park dog walked at under half his pace: frames 170 ms apart were counted as 80 ms. (2) With his map missing, Hachiku flipped sides at 79 and 65. (3) Paolo showed a second face at 52→55 and 56→59; milder cases on Oreo 73→75, Mali 77→79 and Hachiku 53→55.
+- **Review pass 2, PASS.** Reduced motion now covers 97.9 units in 2 s against 101.9 with normal motion, stops at once on release, and never enters the pond. With no map every turn stays on whole drawings, in order. In the five gaps the whole dog leans across and the drawing changes once: no second face in any frame viewed.
+- **Open, needs the owner's say (art repair, all on the live site before this):** see-through legs in Hachiku's toward drawings 88–93 (the most visible), Paolo's 88–92, and the away drawings about 103–109 of all four. Walk starts still break the outline for up to 9 frames, Oreo worst; seen more often now that Mali and Oreo walk on phones.
+- **Open, S2:** the rear of the turn changes in one clean jump at 68→72 (Mali, Oreo) and 72→76 (Mali), larger than the old steps, which showed dissolved drawings instead.
+- **Tests:** `test-smooth-motion.cjs` covers all five dogs, the park's pace with reduced motion and a turn with no map; shown to fail with a damaged drawing back in, Paolo backing up, Hachiku's order undone, and the old time step. `test-palette-motion.cjs` and `test-movement-continuity.cjs` now read the drawing on screen (`shownFrame`), not the one being left.
+- **Not verified:** a real phone, Safari, real-time feel (all judged on a stepped clock in headless Chrome), reduced motion on wide screens, the no-map park for Paolo, Oreo and Mali.

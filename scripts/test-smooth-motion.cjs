@@ -15,7 +15,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base=process.env.DOG_URL||'http://127.0.0.1:4198',C='canvas[data-renderer="illustrated-2d"]';
 const smeared=[6,10,18,21,22,25,26,30].map(k=>48+k),sideOn=m=>m>=32&&m<48||m>=112;
-async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false){
+async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false,dog=''){
   const page=await browser.newPage({viewport});
   try{
     await page.clock.install({time:new Date(2026,10,4,12)});
@@ -23,6 +23,10 @@ async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false
     await setup(page);
     await page.goto(base+'/?mode=play');
     await page.waitForFunction(c=>+document.querySelector(c)?.dataset.frames>5,C);
+    if(dog){
+      await page.locator('[aria-controls="dog-switcher"]').click();await page.getByRole('option').filter({hasText:new RegExp('^'+dog)}).click();
+      await page.waitForFunction(([c,d])=>document.querySelector(c)?.dataset.dog===d&&+document.querySelector(c).dataset.frames>5,[C,ids[dog]]);
+    }
     // Retries wait on the page's clock, so move it on while the network answers.
     for(let i=0;i<200&&!await page.evaluate(c=>document.querySelector(c).dataset.motionReady==='true',C);i++){await page.clock.runFor(200);await page.waitForTimeout(20);}
     assert.equal(await page.evaluate(c=>document.querySelector(c).dataset.motionReady,C),'true','the walking art arrives');
@@ -32,7 +36,11 @@ async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false
     return seen;
   }finally{await page.close();}
 }
+const ids={Paolo:'paolo-pug',Oreo:'oreo-frenchie',Mali:'mali-2022',Hachiku:'shiba-chai'};
 const cut=m=>m>=96&&m<112||[39,118,119,82,83,84,85,86,90,91,92,93,94].includes(m);
+const flow=require('../src/components/motionFlow.json');
+/** Every drawing a dog's cycles really pass through, and the order of his turn. */
+const cycle=(next,start)=>{const c=[next[start]];while(next[c.at(-1)]!==c[0])c.push(next[c.at(-1)]);return c;};
 async function parkRetry(browser,viewport){
   const page=await browser.newPage({viewport});
   try{
@@ -49,16 +57,53 @@ async function parkRetry(browser,viewport){
     return {ready:await ready(),asked};
   }finally{await page.close();}
 }
+/** How far a held key takes him across the park in three seconds, and how many frames that took. */
+async function parkWalk(browser,reducedMotion){
+  const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion});
+  try{
+    await page.clock.install({time:new Date(2026,10,4,12)});
+    await page.goto(base+'/?mode=play');
+    await page.getByRole('button',{name:'Open Commons park'}).click();
+    const P='.park-world canvas',at=()=>page.evaluate(c=>{const d=document.querySelector(c).dataset;return{x:+d.dogWorldX,y:+d.dogWorldY,frames:+d.frames};},P);
+    await page.waitForFunction(c=>document.querySelector(c)?.dataset.motionReady==='true',P);
+    await page.clock.pauseAt(await page.evaluate(()=>Date.now())+1500);
+    const from=await at();await page.keyboard.down('s');
+    for(let f=0;f<180;f++)await page.clock.runFor(f%3?17:16);
+    const to=await at();await page.keyboard.up('s');
+    return {went:Math.hypot(to.x-from.x,to.y-from.y),frames:to.frames-from.frames};
+  }finally{await page.close();}
+}
 const held=seen=>{let same=0,total=0;for(let i=1;i<seen.length;i++){const a=seen[i-1],b=seen[i];if(!sideOn(a.m)||!sideOn(b.m)||a.x===b.x)continue;total++;if(a.m===b.m&&a.b===b.b)same++;}return{same,total};};
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try{
     const phone={width:390,height:844};let refused=0;
+    // Found by eye, so written out: a rebuilt map must not bring one of these back.
+    const damaged={paolo:[33,35,54,58,66,70,74,86,94,99,112,113,114],oreo:[33,54,58,59,66,69,70,74,78,86,94,102,110,112],mali:[37,54,58,70,74,86,94,102,110,117,123,124],hachiku:[54,58,65,66,79,86,94,98,106]};
+    for(const [dog,bad] of Object.entries(damaged)){const used=[0,32,48,80,96].flatMap(start=>cycle(flow.next[dog],start));assert.deepEqual(bad.filter(m=>used.includes(m)),[],dog+' shows no damaged drawing');}
+    // Seen from behind, Hachiku's head is on the right in 75..77 and on the left in 67..69.
+    assert.deepEqual(flow.swapped,['hachiku'],'Only his far side was drawn in reverse');const round=cycle(flow.next.hachiku,48);assert(round.indexOf(76)<round.indexOf(72)&&round.indexOf(72)<round.indexOf(68),'Hachiku turns round one way');
+    for(const [dog,backs] of [['Paolo',false],['Oreo',true],['Mali',true],['Hachiku',false]]){
+      const [there,room]=await Promise.all([watch(browser,phone,20,undefined,undefined,dog),watch(browser,{width:1280,height:720},20,undefined,undefined,dog)]);
+      const seen=[...there,...room],walk=held(seen),used=new Set([0,32,48,80,96].flatMap(start=>cycle(flow.next[dog.toLowerCase()],start)));
+      assert.equal(walk.same,0,dog+': every frame of a walk is a new moment');assert(walk.total>60,`${dog} walks (${walk.total} frames)`);
+      assert.deepEqual([...new Set(seen.filter(s=>s.map==='true'&&s.m>=0&&!used.has(s.m)).map(s=>s.m))],[],dog+' stays on his whole drawings');
+      assert.equal(there.some(s=>s.trick==='stepback'),backs,backs?dog+' backs up on a phone to walk':dog+' has no whole drawings to back up with');
+      console.log(`${dog}: ${walk.total} walking frames, none held`);
+    }
+    // Fewer frames must not mean a slower dog; and with no map he still passes over his damaged drawings.
+    const [calm,lively,bare]=await Promise.all([parkWalk(browser,'reduce'),parkWalk(browser,'no-preference'),
+      watch(browser,{width:1280,height:720},150,page=>page.route('**/hachiku-flow.webp',route=>route.abort()),s=>s.m>=67&&s.m<78,'Hachiku')]);
+    console.log(`park: ${calm.went.toFixed(0)} calm in ${calm.frames} frames, ${lively.went.toFixed(0)} lively in ${lively.frames}`);
+    assert(calm.frames<=21,`reduced motion draws about six times a second (${calm.frames} frames in three)`);
+    assert(calm.went>lively.went*.75,`reduced motion walks at his own pace (${calm.went.toFixed(0)} against ${lively.went.toFixed(0)})`);
+    const round48=new Set(round);assert(bare.some(s=>s.m>=67&&s.m<78),'Hachiku turns with no map');
+    assert.deepEqual([...new Set(bare.filter(s=>s.m>=48&&s.m<80&&!round48.has(s.m)).map(s=>s.m))],[],'with no map Hachiku still turns on whole drawings');
     const [small,late,plain,silent,park]=await Promise.all([
       watch(browser,phone,20),
-      // What he is doing when the art lands depends on how fast it lands, so wait for a walk, not for a time.
-      watch(browser,phone,45,page=>page.route('**/expo-motion*.webp',async route=>{if(refused++<2)return route.abort();await new Promise(r=>setTimeout(r,+process.env.LATE_MS||0));return route.continue();}),s=>sideOn(s.m)),
-      watch(browser,phone,45,page=>page.route('**/expo-flow.webp',route=>route.abort()),s=>sideOn(s.m)),
+      // What he is doing when the art lands depends on how fast it lands, so wait for a walk, not for a time: he may well sit and look about first.
+      watch(browser,phone,150,page=>page.route('**/expo-motion*.webp',async route=>{if(refused++<2)return route.abort();await new Promise(r=>setTimeout(r,+process.env.LATE_MS||0));return route.continue();}),s=>sideOn(s.m)),
+      watch(browser,phone,150,page=>page.route('**/expo-flow.webp',route=>route.abort()),s=>sideOn(s.m)),
       watch(browser,phone,1,page=>page.route('**/expo-flow.webp',()=>{})).catch(e=>e),
       parkRetry(browser,phone),
     ]);

@@ -1,6 +1,6 @@
 import {loadMotionAtlas,loadMotionMap,readMotionFile,prepareSheet} from '../utils/motionAtlas';
 import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,showPlace,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
-import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
+import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,backsUp,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
 import {growthStage} from '../domain/growth';
 import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
 import {fetchLearned,touchPart,TOUCH_PREFERENCES,type TouchPart} from '../domain/companionGame';
@@ -380,7 +380,7 @@ function IllustratedStage(props: Props & {url:string}) {
     let renders=0,last=0,start=performance.now();
     const times:number[]=[];let ambientLabel='watching',dailyAct:DogBehaviour='watching',dailyUntil=4,wasSleeping=false,wakePending=false,wakeStarted=-Infinity;let wasTravelling=false,wasLocomoting=false,wasMoving=false,locomotionChangedAt=-Infinity,movementStartedAt=-Infinity,driftX=0,paceX=0,paceGoal=1,paceDir=1,pacePhase='idle',paceTurnUntil=0,fitRatio=1,strideShown=0,nextBlink=performance.now()+2500,blinkStarted=-Infinity,nextGreeting=performance.now()+18000,nextDream=performance.now()+5000;
     let timedTrick:typeof fun.current=null,poseWait=0,gatherTime=0;
-    let runDepth=1,stepDepth=1,depthFrom=1,paceWalkAt=0;
+    let runDepth=1,stepDepth=1,depthFrom=1,paceWalkAt=0,nextStepBack=0;
     let approachScale=1,zoomFun:typeof fun.current=null,zoomFrom=0;
     const animate=(now:number)=>{
       frame=requestAnimationFrame(animate);if(document.hidden){last=0;times.length=0;return;}
@@ -437,9 +437,9 @@ function IllustratedStage(props: Props & {url:string}) {
       // A phone may have room to sniff but not to complete a stride. Do not
       // advertise walking or cycle feet against a wall when there is no floor.
       // On a phone the floor is long enough only further back, so he walks there first.
-      if((idle==='wandering'||idle==='trotting')&&atlas&&walkingRoom<.25&&!reduced.matches&&hasFlow(artName)){
+      if((idle==='wandering'||idle==='trotting')&&atlas&&walkingRoom<.25&&!reduced.matches&&backsUp(artName)&&t>=nextStepBack){
         const back=(camera.right-camera.left-barSpace-.10-.5)/(4*floorBox.half*baseSize);
-        if(back>=.55&&runDepth===1&&shownPose==='stand'&&now-poseChangedAt>=transitionDuration&&canPlay()){stepDepth=Math.min(.9,back);dailyUntil+=STEP_BACK_SECONDS+2*QUARTER_TURN;runTrick('stepback');}
+        if(back>=.55&&runDepth===1&&shownPose==='stand'&&now-poseChangedAt>=transitionDuration&&canPlay()){stepDepth=Math.min(.9,back);dailyUntil+=STEP_BACK_SECONDS+2*QUARTER_TURN;nextStepBack=t+12;runTrick('stepback');}
       }
       if((idle==='wandering'||idle==='trotting')&&(!atlas||walkingRoom<.25))idle='sniffing';
       // A tired dog lies down and dozes where he stands: eyes closed, still
@@ -623,7 +623,7 @@ function IllustratedStage(props: Props & {url:string}) {
         uniforms.settling.value+=poseSettling((now-locomotionChangedAt)/260,false)*.42;
         
       }
-      canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
+      canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame=canvas.dataset.shownFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
       if(locomoting&&atlas){
         const delta=skin.position.x-lastMotionX;
         // The stride is measured against the drawing, not against a guess: the
@@ -641,8 +641,8 @@ function IllustratedStage(props: Props & {url:string}) {
         strideShown=zoomies?runStride:stride;
         const map=atlas.map;
         // With a motion map the position between drawings is kept; without one he shows the nearest drawing.
-        const turnAt=(view:number)=>map?motionPlace(view,turnTile):{index:turnTile(Math.round(view)),next:0,part:0};
-        const cycleAt=(position:number,tile:(step:number)=>number)=>map?motionPlace(position,tile):{index:tile(Math.floor(position)),next:0,part:0};
+        const turnAt=(view:number)=>{const place=motionPlace(artName,view,step=>turnTile(artName,step));return map?place:{index:place.part<.5?place.index:place.next,next:0,part:0};};
+        const cycleAt=(position:number,tile:(step:number)=>number)=>map?motionPlace(artName,position,tile):{index:tile(Math.floor(position)),next:0,part:0};
         let depthWalked=approachProgress,place:MotionPlace,face=facingE.v<0?-1:1;
         if(pivoting&&!movement)place=turnAt(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8); // the turn ends on the standing drawing, not one short of it
         else if(kind==='turn')place=turnAt(smooth01(0,1.5,elapsed)*32);
@@ -699,7 +699,7 @@ function IllustratedStage(props: Props & {url:string}) {
           ?Math.min(size*gaitFit(artName,index),Math.max(size,(camera.right-camera.left-.06)/(2*walkInk)))
           :size;
         skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit+floorLift;
-        hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);
+        hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);canvas.dataset.shownFrame=String(shownTile);
       }
       // The distance he actually covered on the floor, after the floor has
       // clamped it. Advancing the stride from the unclamped intent makes his
