@@ -64,10 +64,15 @@ jobs:
         run: npm run test:law
         env:
           DOG_BUNDLED_CHROMIUM: '1'
+      - name: Rooms and hours (here because the game job is near its time limit)
+        if: matrix.suite == 'rendered'
+        run: npm run test:release-smoke -- rooms
+        env:
+          DOG_BUNDLED_CHROMIUM: '1'
       - if: matrix.suite == 'game'
         run: command -v pdftotext || sudo apt-get install -y poppler-utils
       - if: matrix.suite == 'game'
-        run: npm run test:release-smoke
+        run: npm run test:release-smoke -- rest
         env:
           DOG_BUNDLED_CHROMIUM: '1'
       - if: matrix.suite == 'game'

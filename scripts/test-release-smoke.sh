@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# "rooms" runs only the long room tests and "rest" everything else, so two CI jobs can share them. No argument runs all.
+part=${1:-all}
 preview_port=${DOG_SMOKE_PREVIEW_PORT:-4190}
 dev_port=${DOG_SMOKE_DEV_PORT:-3199}
 preview="http://127.0.0.1:$preview_port"
@@ -31,6 +33,11 @@ for attempt in {1..80}; do
   sleep .25
 done
 [[ "$ready" == 1 ]]
+if [[ "$part" != rest ]]; then
+  DOG_URL="$preview/?mode=play" node scripts/test-living-home.cjs
+  DOG_URL="$preview/?mode=play" node scripts/test-park-hours.cjs
+fi
+if [[ "$part" == rooms ]]; then exit 0; fi
 DOG_URL="$preview/?mode=play" node scripts/test-workspace-ready.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-motion-recovery.cjs
 DOG_URL="$preview" node scripts/test-palette-motion.cjs
@@ -50,8 +57,6 @@ if [[ "${CI:-}" == "true" ]]; then
 fi
 DOG_URL="$preview" node scripts/test-coach-header.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-one-advice.cjs
-DOG_URL="$preview/?mode=play" node scripts/test-living-home.cjs
-DOG_URL="$preview/?mode=play" node scripts/test-park-hours.cjs
 DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview" node scripts/test-care-cue.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs
