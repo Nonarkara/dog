@@ -413,6 +413,34 @@ export function savePetStates(states: Record<string, PetState>) {
   }
 }
 
+/** True while the page exists and is not on screen. */
+export const hiddenPage=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
+/** Longest absence a dog is charged for: the same three days `decay` allows in one call. */
+const MAX_AWAY_MS=72*3_600_000;
+// The stretches this tab was put away. A hidden tab saves nothing, so they are applied on return.
+// In memory only: after a reload the gap is an ordinary closed-tab gap, first five minutes together.
+const hiddenSpans:[from:number,to:number][]=[];
+if(typeof document!=='undefined'){
+  const mark=()=>{
+    const now=Date.now(),last=hiddenSpans.at(-1),open=last?.[1]===Infinity;
+    if(hiddenPage()){if(!open)hiddenSpans.push([now,Infinity]);}
+    else if(open)last![1]=now;
+    while(hiddenSpans.length&&hiddenSpans[0][1]<now-MAX_AWAY_MS)hiddenSpans.shift();
+  };
+  mark();document.addEventListener('visibilitychange',mark);
+}
+/** Bring a dog to `now`. Time this tab was hidden is known to be time alone, from its first minute (dailyLife.ALONE_PACE). */
+export function decayToNow(state:PetState,now:number=Date.now(),spans:readonly (readonly [number,number])[]=hiddenSpans):PetState{
+  // The three-day limit is for the whole absence, not for each stretch of it.
+  let next=state.updatedAt<now-MAX_AWAY_MS?{...state,updatedAt:now-MAX_AWAY_MS}:state;
+  for(const [from,to] of spans){
+    if(to!==Infinity&&to>now)continue; // the clock was set back: this stretch is not in our past
+    const a=Math.max(from,next.updatedAt),b=Math.min(to,now);
+    if(b>a)next=decay(decay(next,a),b,false);
+  }
+  return decay(next,now);
+}
+
 /**
  * THE STATE AS IT IS NOW.
  *
@@ -425,7 +453,7 @@ export function savePetStates(states: Record<string, PetState>) {
 export function loadPetState(dogId: string, now: number = Date.now()): PetState {
   const states = loadStoredPetStates();
   const stored = states[dogId];
-  if (stored) return decay(stored, now);
+  if (stored) return decayToNow(stored, now);
   return createPetState(now);
 }
 

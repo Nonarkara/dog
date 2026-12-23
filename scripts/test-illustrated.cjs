@@ -12,7 +12,9 @@ const out=process.env.DOG_EVIDENCE||'/tmp/dog-illustrated';fs.mkdirSync(out,{rec
  });
  // Midday: this test judges the awake render budget, and a dog asleep at
  // night is drawn at twelve frames a second by design.
- await p.clock.setFixedTime(new Date(2026,10,4,12));
+ // Only Date is fixed: Playwright's clock also replaces requestAnimationFrame
+ // with a 16 ms timer, and the frame budget would then measure that timer (62.5).
+ await p.addInitScript(at=>{const D=Date;window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(at);}static now(){return at;}};},new Date(2026,10,4,12).getTime());
  await openPlay(p,process.env.DOG_URL||'http://127.0.0.1:4178');
  await p.waitForFunction(()=>document.querySelector('canvas')?.dataset.renderer==='illustrated-2d'&&+document.querySelector('canvas').dataset.frames>10);
  const cdp=await p.context().newCDPSession(p);const shot=async name=>{const{data}=await cdp.send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,...p.viewportSize(),scale:1},captureBeyondViewport:true});fs.writeFileSync(`${out}/${name}.png`,Buffer.from(data,'base64'));};

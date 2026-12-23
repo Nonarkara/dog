@@ -252,6 +252,21 @@ Builder Opus 5.6. Commits b8ab05a and 3fdf11b. Reviewer: a separate agent that d
 - **Not verified:** a real phone, Safari or Firefox, low-energy recovery, retry-timer cleanup (both read only). Interruptions, stalled map, reduced motion, high five and the other four dogs were reviewed on the build just before the last walk change.
 - Nine browser tests outside CI fail on both the old and new builds; they are being handled separately.
 
+### December 23 · nine failing browser tests
+
+Builder Opus 5.6; reviewer a separate Opus agent, given the contract and not the builder's conclusions. It covered 320, 390, 768, 1024 and 1440 px, one- and two-line advice.
+
+- App: the compact care strip had grown to 102.75–106.25 px against its 102 px height. Now 98.5 (320), 99 (390), 102 (768), 98.5 (1024), 101.39 (1440). Two-line leading 1.28 to 1.18, top air 6 to 5 px, digit to bar 3 to 2 px, 2 px clear above and below the 32 px button. `test-care-fit` now covers 320 and 768 too.
+- App: time while the tab is hidden runs on the alone clock from its first minute again (lost in de1d0dd, designed in 9e5cf1a), across any number of short looks. An absence still costs three days at most.
+- Tests: updated for behaviour adopted on purpose (first touch only wakes the dog, the recap opens on request, the closed Care note repeats the button, the cheer rides the floor strip). No limit was raised.
+- Still failing, on purpose: `test-contact-polish` and `test-illustrated`. With reduced motion on, the park dog glides after the key is released (`IllustratedPark.tsx`) and is drawn 8.6 times a second against a target of 6 (`parkMotion.ts`). Handed to the movement session.
+- Review round 1, REVISE: two-line advice touched the rule; 102.25 px at 768; repeated looks and long absences were charged wrongly. All fixed.
+- Review round 2, PASS, one should-fix: a clock set back made visible time count as hidden. Fixed after the review with its own domain check; that one line was not reviewed again.
+- Known: after a reload the hidden stretch is forgotten and the ordinary closed-tab rule applies. Names with many descenders touch the second line at 1024. Thai tone marks on the first line of two-line advice are cut, on `main` as well.
+- Not checked: a real phone, Safari, a real discarded tab, two tabs at once.
+- Follow-up after CI: `test:law` had grown at `play-record@320` (dense 1 to 2) and `noticed-empty@768` (gap 85 to 90). The first-time tip measured the dog's floor line before it moved, so a tip that fits collapsed to "Read tip"; it now measures again when the line moves. The shared close button of the care windows is 44 px, not 32, as STYLE.md asks. No receipt number or limit changed.
+- Review round 3, PASS, including the clock line left unreviewed in round 2. Open: the close button in "While you were away" is still 28 px (a stage-note rule overrides it, same on `main`); a tip can collapse for a frame while the window is being resized, as before.
+
 ### December 23 · Paolo, Oreo, Mali and Hachiku move on every frame
 
 Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over two passes on the built page, beside the live build.
