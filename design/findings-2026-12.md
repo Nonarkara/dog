@@ -237,3 +237,17 @@ Plan: `design/life-patterns-plan-2026-12-21.md` section 8; rules in `design/life
 - Open, known: road noise or a vibrating surface at SD 0.6 and above counts fully, so a car or bus ride with the park open logs a walk; a quick turn of the phone credits about 2 seconds on the gravity-only path; the on-note still shrinks the park scene by 45 px for 6 seconds at 320 and 390.
 - Owner's first field test: phone flat on a table for 2 minutes should store 0 moving seconds (any count means the threshold is too low); a slow 6-minute stroll, phone in hand, screen on, should say "Counted as a real walk." (no note means too high); a car or bus ride is expected to count; turning the phone a few times should add almost nothing.
 - Not verified: any real phone, the iOS permission prompt, Safari, battery cost, a phone in a pocket.
+
+### December 23 · Expo moves on every frame, and walks on a phone
+
+Builder Opus 5.6. Commits b8ab05a and 3fdf11b. Reviewer: a separate agent that did not build it and only read the repo, over two passes. Commit 3fdf11b names the review without a file; this entry is that evidence.
+
+- **Measured before:** the body drawing changed only 20 to 30 times in 60 frames, and at 390 px the dog never walked. In the park, walking sideways, 79 of 124 moving frames were held.
+- **After:** 0 of 124 held in the park; 0 of about 167 walking frames held at 390 px at home.
+- **Review pass 1, REVISE.** The step back showed a cut hind leg (away drawings 103–110); a motion map that never answered stopped the dog moving; the park never really retried a failed sheet; one frame of a turn showed two dogs; other dogs stepped back too; every return home spoke.
+- **Review pass 2, PASS.** Those are fixed. Expo backs up facing you on six whole drawings (95, 80, 81, 87, 88, 89). Turn drawings 69 and 73 and walk drawings 118, 39 and 119 are passed over as well.
+- **Open, S2:** a step back can restart right after an interruption that does not end in the automatic return. Single-frame snaps where drawings are skipped (turn 53→55, 57→59, 68→71, 72→75; walk 38→40). A soft grey band for 1–2 frames in the pose sweep. Green tint on some legs and ears in the turn.
+- **Unchanged from before:** Expo's hind leg still looks cut in the park's away view (about drawings 105–110).
+- **Guards:** `scripts/test-smooth-motion.cjs`, shown to fail with held drawings, no step back, no retry, smeared drawings, a stalled map, a spoken return and a park that gives up. `test-gait-pace.cjs` now forbids walking on the spot instead of forbidding a walk on a phone.
+- **Not verified:** a real phone, Safari or Firefox, low-energy recovery, retry-timer cleanup (both read only). Interruptions, stalled map, reduced motion, high five and the other four dogs were reviewed on the build just before the last walk change.
+- Nine browser tests outside CI fail on both the old and new builds; they are being handled separately.

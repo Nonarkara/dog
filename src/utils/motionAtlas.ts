@@ -1,7 +1,12 @@
+import { LinearFilter, NoColorSpace, TextureLoader, type Texture } from 'three';
+import { hasFlow } from '../components/parkMotion';
 import { publicFile } from './portal';
 
 const FULL_ATLAS_LOAD_MS = 6_000;
-const LITE_ATLAS_LOAD_MS = 15_000;
+/** The small sheet may take as long as it needs while bytes keep arriving. Only silence this long gives up. */
+const LITE_ATLAS_SILENCE_MS = 15_000;
+/** A dog that cannot walk yet tries again, then again more patiently. */
+const LITE_ATLAS_RETRY_MS = [5_000, 20_000, 60_000];
 
 /** The file itself, not an image element: only file data can be decoded away from the page's thread. */
 export async function readMotionFile(source: string, signal: AbortSignal): Promise<Blob> {
@@ -9,13 +14,22 @@ export async function readMotionFile(source: string, signal: AbortSignal): Promi
   const request = new AbortController();
   const abort = () => request.abort(signal.reason);
   signal.addEventListener('abort', abort, { once: true });
-  const wait = source.endsWith('-lite.webp') ? LITE_ATLAS_LOAD_MS : FULL_ATLAS_LOAD_MS;
-  const deadline = window.setTimeout(() => request.abort(new Error('Motion artwork took too long to load')), wait);
+  const lite = source.endsWith('-lite.webp');
+  const expire = () => window.setTimeout(() => request.abort(new Error('Motion artwork took too long to load')), lite ? LITE_ATLAS_SILENCE_MS : FULL_ATLAS_LOAD_MS);
+  let deadline = expire();
   try {
     const response = await fetch(source, { signal: request.signal });
     // A missing file can come back as the app's own page.
     if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('Motion artwork could not load');
-    return await response.blob();
+    if (!lite || !response.body) return await response.blob();
+    const reader = response.body.getReader(), parts: Uint8Array<ArrayBuffer>[] = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return new Blob(parts, { type: 'image/webp' });
+      parts.push(value);
+      window.clearTimeout(deadline);
+      deadline = expire();
+    }
   } finally {
     window.clearTimeout(deadline);
     signal.removeEventListener('abort', abort);
@@ -75,6 +89,17 @@ export async function prepareSheet(file: Blob, width: number, height: number, si
   }
 }
 
+/** How every part of the dog travels between drawings. Optional: without it he holds each drawing. */
+export async function loadMotionMap(name: string, signal: AbortSignal): Promise<Texture | null> {
+  if (!hasFlow(name)) return null;
+  try {
+    const map = await new TextureLoader().loadAsync(publicFile(`dogs/motion/${name}-flow.webp`));
+    map.colorSpace = NoColorSpace; map.generateMipmaps = false; map.minFilter = map.magFilter = LinearFilter;
+    if (signal.aborted) { map.dispose(); return null; }
+    return map;
+  } catch { return null; }
+}
+
 /** Both editions contain the same frames with the same registration. */
 export async function loadMotionAtlas<T>(
   name: string,
@@ -89,6 +114,19 @@ export async function loadMotionAtlas<T>(
     try {
       return await load(false);
     } catch {
+      signal.throwIfAborted();
+    }
+  }
+  for (const wait of LITE_ATLAS_RETRY_MS) {
+    try {
+      return await load(true);
+    } catch {
+      signal.throwIfAborted();
+      await new Promise<void>(resolve => {
+        const done = () => { window.clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
+        const timer = window.setTimeout(done, wait);
+        signal.addEventListener('abort', done);
+      });
       signal.throwIfAborted();
     }
   }

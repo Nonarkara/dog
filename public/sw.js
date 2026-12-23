@@ -59,7 +59,7 @@ self.addEventListener('notificationclick',e=>{
 
 
 const SHELL_PREFIX='dog-owned-app-';
-const filePath=/^\/(?:(?:assets|dogs|fonts)\/[a-zA-Z0-9][a-zA-Z0-9_.-]*|dogs\/motion\/[a-z]+-motion-lite\.webp)$/;
+const filePath=/^\/(?:(?:assets|dogs|fonts)\/[a-zA-Z0-9][a-zA-Z0-9_.-]*|dogs\/motion\/[a-z]+-(?:motion-lite|flow)\.webp)$/;
 let warming;
 const publicRequest=path=>new Request(new URL(path,self.location.origin),{credentials:'omit',cache:'reload'});
 
@@ -74,7 +74,8 @@ async function warmOwnedGame(art){
   const breed=stem.split('/').pop(),shell=publicRequest('/');
   const name=SHELL_PREFIX+version+'-'+breed;
   const liteAtlas=`/dogs/motion/${breed}-motion-lite.webp`;
-  const ownedAssets=assets.filter(path=>!path.startsWith('/dogs/')||path===art||path.startsWith(stem+'-')||path===liteAtlas);
+  const motionMap=`/dogs/motion/${breed}-flow.webp`;
+  const ownedAssets=assets.filter(path=>!path.startsWith('/dogs/')||path===art||path.startsWith(stem+'-')||path===liteAtlas||path===motionMap);
   const cache=await caches.open(name);
   if(!await cache.match(shell)){
     const html=await fetch(shell);

@@ -35,6 +35,7 @@ DOG_URL="$preview/?mode=play" node scripts/test-workspace-ready.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-motion-recovery.cjs
 DOG_URL="$preview" node scripts/test-palette-motion.cjs
 DOG_URL="$preview" node scripts/test-movement-continuity.cjs
+DOG_URL="$preview" node scripts/test-smooth-motion.cjs
 DOG_URL="$preview" node scripts/test-trick-resume.cjs
 DOG_URL="$preview" node scripts/test-return-recap.cjs
 DOG_URL="$preview" node scripts/test-simple-park-outing.cjs
