@@ -275,7 +275,7 @@ Builder Opus 5.6; reviewer a separate Opus agent, given the contract and the dif
 - **Second fault behind it:** uncropped, the tallest marks rise about 3.7 px and crossed the hairline above. A name with such marks drops that hairline; its space stays, so no height is added. Names without them keep it.
 - **Heights:** 98.5 (320), 99 (390), 102 (768), 98.5 (1024), 99.5 (1280), 101.4 (1440), all as before.
 - **Review: PASS** at those six widths, device scale 3, Chrome and WebKit, 17 name and advice cases. Tightest gap from mark to meter bar about 1.2 px (320).
-- **Changed after the review, not reviewed again:** stacked Vietnamese accents (Ổ, Ấ) also drop the hairline (its S2 finding); the test narrows the advice so every width takes two lines, captures like the rest of its file, and ignores faint graphics-card noise (10 pixels off by at most 11 of 255 on native graphics).
+- **Review round 2, PASS:** stacked Vietnamese accents (Ổ, Ấ) also drop the hairline (its round 1 finding, S2). The test narrows the advice so every width takes two lines, and ignores faint graphics-card noise (under 20 of 255 in what was seen; the limit is 40). It still catches a crop that takes only the last fraction of a pixel.
 - **Guard:** the `thai-call` case in `scripts/test-care-fit.cjs` fails with the crop restored and with the hairline restored.
-- **Open, S3:** the test does not measure mark to meter distance; text enlarged on its own to 16 px or more brings marks to the bars; the hairline also goes when a marked name falls back to "Read note".
+- **Open, S3:** the test does not measure mark to meter distance; text enlarged on its own to 16 px or more brings marks to the bars; the hairline also goes when a marked name falls back to "Read note", and for a name with an emoji such as ❤️ or decomposed accents; the ring on Å grazes the hairline by about 0.7 px.
 - **Not checked:** a real phone, Safari itself, Firefox.
