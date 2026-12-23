@@ -5,7 +5,8 @@ const base=process.env.DOG_URL||'http://127.0.0.1:4173/?mode=play';
  const ready=p=>p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
  const open=async w=>{const p=await(await browser.newContext({viewport:{width:w,height:w<800?844:900}})).newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.clock.setFixedTime(new Date(2026,10,4,12));await p.goto(base);await ready(p);return p;};
  const details=async p=>{await p.getByRole('button',{name:'History and care details'}).click();await p.locator('.diary').waitFor();};
- await Promise.all([320,390,768,1440].map(async w=>{const p=await open(w);
+ // Two at a time: four drawn pages at once starve each other on GitHub's machines.
+ for(const pair of [[320,390],[768,1440]])await Promise.all(pair.map(async w=>{const p=await open(w);
   assert.equal(await p.locator('[data-keepsake]').count(),0,'a new dog has earned nothing yet');
   await p.clock.setFixedTime(new Date(2026,10,4,12,1));
   await p.getByRole('button',{name:/^Pet /}).first().click();await p.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('tdc_diary_v1')??'{}')).some(d=>d['2026-11-04']?.care>0));
