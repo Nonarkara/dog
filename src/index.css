@@ -673,7 +673,7 @@
 .dog-daily-status--sick {color:#9b3347;}
 /* A waiting call uses one steady accent; motion belongs to the dog. */
 .dog-daily-status--call>span,.dog-daily-status--call>button {background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent-hover);}
-.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;color:var(--text-muted);font-size:11px;line-height:1.2;}
+.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;color:var(--text-muted);font-size:12px;line-height:1.2;}
 .dog-ambient-caption {flex:1;min-width:0;overflow-wrap:anywhere;}
 .dog-stage-captions .dog-pet-hint {margin-left:auto;max-width:45%;text-align:right;overflow-wrap:anywhere;}
 .illustration-puddle {position:absolute;top:calc(var(--dog-floor,90%) - 12px);padding:2px;min-width:48px;min-height:36px;z-index:4;}
@@ -798,7 +798,9 @@ html {font-synthesis:none;}
 .cockpit-workspace--wide .region-record {grid-column:9/13;grid-row:2;}
 .command-bar {gap:4px;padding:4px;position:relative;}
 .command-bar.icon-commands>div:first-child {gap:4px;}
-.command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent) {width:34px;min-width:34px;min-height:34px;height:34px;padding:3px;}
+.command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent) {width:auto;min-width:34px;min-height:34px;height:auto;padding:1px;flex-direction:column;gap:0;}
+.command-bar .btn svg {width:18px;height:18px;flex:none;}
+.command-label {font-size:12px;line-height:1;letter-spacing:0;}
 @media(max-width:639px){
  .command-bar>button:first-of-type {margin-left:auto;}
  .care-console .care-body {padding:5px;gap:3px;}
@@ -1105,7 +1107,7 @@ html {font-synthesis:none;}
    Desktop gives the stage two thirds; every control below is label + padding. */
 .cockpit-workspace--wide .region-stage {grid-column:1/9;}
 .cockpit-workspace--wide .region-care,.desktop-detail {grid-column:9/13;}
-.cockpit main>[role=tablist]>[role=tab] {min-height:32px;padding-block:2px;}
+.cockpit main>[role=tablist]>[role=tab] {min-height:32px;min-width:0;padding:2px 4px;font-size:12px;}
 .cockpit main>[role=tablist]>[role=tab] svg {width:18px;height:18px;}
 /* Six meters in one row whenever they fit: icon, number, bar. The bar says "percent". */
 .care-console:not(.care-detail-view)>.care-body .care-meter-value .text-faint {display:none;}
@@ -1152,7 +1154,11 @@ html {font-synthesis:none;}
    a single row with room to spare. */
 .dog-vocab {container-type:inline-size;container-name:dog-vocab;}
 .dog-vocab-row {display:grid;gap:4px;grid-template-columns:repeat(4,max-content);justify-content:start;}
-.dog-vocab-note {margin-top:2px;font-size:11px;line-height:1.2;color:var(--text-faint,var(--text-muted));}
+.practice-keys {display:none;}
+@media(hover:hover) and (pointer:fine){.practice-keys {display:inline;}}
+/* A short phone keeps the harder lesson's buttons on screen; Easy lesson leads back to the words. */
+@media(max-height:640px){.dog-vocab[data-harder=true]{display:none;}}
+.dog-vocab-note {font-size:11px;line-height:1.35;color:var(--text-muted);}
 @container dog-vocab (min-width:25rem){.dog-vocab-row{grid-template-columns:repeat(8,max-content);}}
 .practice-real-notes {padding:2px 6px;}
 .practice-real-notes summary {min-height:24px;font-size:11px;}
@@ -1193,7 +1199,7 @@ html {font-synthesis:none;}
 .record-scroll {mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),transparent);padding-bottom:20px;}
 @media print {.record-scroll {mask-image:none;padding-bottom:0;}}
 /* Capturing: the first word. */
-.capture-game {display:flex;flex-direction:column;gap:4px;padding:4px 6px;border-top:1px solid var(--border);}
+.capture-game {flex:none;display:flex;flex-direction:column;gap:4px;padding:4px 6px;border-top:1px solid var(--border);}
 .capture-progress {display:flex;align-items:baseline;gap:8px;}
 .capture-progress .data {font-size:12px;}
 .capture-meter {display:inline-flex;gap:1px;line-height:1;}
@@ -1276,7 +1282,7 @@ html {font-synthesis:none;}
 
 /* The small "?": one sentence on hover, focus or tap. Fixed so no panel clips it. */
 @layer base {.help-dot,.think-bubble {border-radius:50%!important;}}
-.help-dot {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:20px;padding:0;border:1px solid var(--border-strong);border-radius:50%!important;font-size:11px;line-height:1;color:var(--text-muted,inherit);background:transparent;flex:none;cursor:help;}
+.help-dot {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:20px;padding:0;border:1px solid var(--border-strong);border-radius:50%!important;font-size:12px;line-height:1;color:var(--text-muted,inherit);background:transparent;flex:none;cursor:help;}
 .help-dot:hover,.help-dot:focus-visible {color:var(--accent);border-color:var(--accent);}
 .help-tip {position:fixed;z-index:60;width:min(20em,calc(100dvw - 16px));padding:8px 10px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--accent);font-size:12px;line-height:1.45;pointer-events:none;}
 /* Record folds to one row on wide screens: the papers are there when you want them. */
@@ -1423,7 +1429,7 @@ html {font-synthesis:none;}
 .cloud-save-dialog{max-width:36ch;padding:24px;}.cloud-save-dialog p{margin-top:12px;}
 
 /* A short lesson earns its own height, not the remaining desktop column. */
-.cockpit-workspace--wide .desktop-detail>.region-coach{flex:0 1 auto;height:auto;max-height:min(360px,100%);}
+.cockpit-workspace--wide .desktop-detail>.region-coach{flex:0 1 auto;height:auto;max-height:min(400px,100%);}
 .cockpit-workspace--wide .desktop-detail>.region-coach>.panel-body{flex:0 1 auto;padding-block:4px;}
 
 /* Explicit pantry/bedtime tasks stay beside the readout; never over the dog. */
@@ -1473,8 +1479,13 @@ html {font-synthesis:none;}
 @container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view)>.care-body .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
 @media(max-width:639px){.header-instruments .park-navigation{padding-inline:6px;}}
 @media(max-width:339px){
- .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){width:32px;min-width:32px;height:32px;min-height:32px;padding:2px;}
- .command-bar.icon-commands,.command-bar.icon-commands>div:first-child{gap:2px;}
+ .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){min-width:32px;min-height:32px;padding:0;}
+}
+/* Meds is a ninth button: only then does a narrow bar tighten to stay on one row. */
+@media(max-width:379px){
+ .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent){min-width:32px;padding:0;}
+ .command-bar.icon-commands:has(.lucide-pill),.command-bar.icon-commands:has(.lucide-pill)>div:first-child{gap:1px;}
+ .command-bar.icon-commands:has(.lucide-pill){padding-inline:2px;}
 }
 /* The eight behaviours are a GRID whose columns divide the count, so the
    last chip is never left alone on a row of its own. The rule that used to

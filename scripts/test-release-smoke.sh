@@ -49,6 +49,7 @@ if [[ "${CI:-}" == "true" ]]; then
   DOG_URL="$preview" DOG_WEBKIT=1 node scripts/test-owned-offline.cjs
 fi
 DOG_URL="$preview" node scripts/test-coach-header.cjs
+DOG_URL="$preview/?mode=play" node scripts/test-one-advice.cjs
 DOG_URL="$preview" node scripts/test-care-panel-layout.cjs
 DOG_URL="$preview" node scripts/test-care-cue.cjs
 DOG_URL="$preview/?mode=play" node scripts/test-capture-reward.cjs

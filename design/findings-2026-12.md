@@ -291,3 +291,16 @@ Builder Opus 5.6; reviewer a separate Opus agent, given the contract and the dif
 - **Guard:** the `thai-call` case in `scripts/test-care-fit.cjs` fails with the crop restored and with the hairline restored.
 - **Open, S3:** the test does not measure mark to meter distance; text enlarged on its own to 16 px or more brings marks to the bars; the hairline also goes when a marked name falls back to "Read note", and for a name with an emoji such as ❤️ or decomposed accents; the ring on Å grazes the hairline by about 0.7 px.
 - **Not checked:** a real phone, Safari itself, Firefox.
+
+### December 24 · easier training and labelled menus
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over four passes on the built page at 320 to 1440 px. A second agent, given no hints, taught Sit on a phone-sized screen.
+
+- **Changed:** Coach opens on the next word to teach, with one main button; locked words say why in visible text; "Lure", "mark" and "Proof it" became plain words. The toolbar has names under its icons and the tabs have names beside theirs. The line above the dog and the care button suggest the same act for all 13 moods and 8 calls. Nothing covers "is waking up".
+- **No-hints player:** taught Sit in 31 taps, and was lost when the hints vanished after the first star. Hints now stay on until switched off.
+- **Pass 1, REVISE:** a sick dog wrapped the toolbar to two rows at 320 to 360; Coach always opened on Sit; harder practice hid its buttons at 320x568; leftover jargon; an empty badge on a recovered dog. All fixed.
+- **Pass 2, REVISE:** the heading named Sit while the lesson taught Come; buttons 1 px apart up to 379 px. Fixed: 4 px, except with the ninth button (Meds) at 379 px or less, where 1 px keeps one row.
+- **Pass 3, REVISE:** with hints off, a new word had no way to turn them back on. **Pass 4, PASS.**
+- **Text sizes:** stage captions and help dots went from 11 to 12 px so the labels add no size. No receipt was raised. `test-visual-capture`'s failing case now uses a taller dog, since the main button moved up and the old one no longer covered it.
+- **Open:** labels overrun the bar at 320 px with text at 200% and a sick dog; turning hints on from a word with no stars removes the button, so keyboard focus is probably lost; "Take a break" is cut at 320x568 once a harder session has started.
+- **Not verified:** a real phone, Safari, a screen reader, dogs other than Expo.

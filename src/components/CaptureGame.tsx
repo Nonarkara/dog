@@ -21,6 +21,8 @@ import {sound} from '../utils/proceduralAudio';
 import {logCare,grantWish} from '../domain/life';
 
 type Phase='ready'|'offering'|'marked';
+/** The player's choice, kept while the page is open. */
+let hints=true;
 const DISTRACT:AvatarPose[]=['down','sit','come','paw'];
 const OFFER_TEXT:Partial<Record<AvatarPose,string>>={
   sit:'sits',down:'lies down',come:'comes closer',paw:'lifts a paw',
@@ -42,7 +44,8 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const [bubble,setBubble]=useState<string|null>(null);
   const [doing,setDoing]=useState(false);
   const [offered,setOffered]=useState(false);
-  const [guided,setGuided]=useState(captureOf(petState,name).pairings===0);
+  // Hints stay on until the player turns them off: a signal that vanishes after one star reads as a fault.
+  const [guided,setGuided]=useState(hints);
   const saving=useRef(false),mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;run.current++;};},[]);
   const run=useRef(0), markBy=useRef(0), rewardBy=useRef(0), pulseAt=useRef(petPulse);
@@ -52,7 +55,7 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
   const stars=Math.min(5,Math.floor(c.association/LEARNED*5));
 
   const stop=()=>{run.current++;markBy.current=0;setDoing(false);setBubble(null);setPhase('ready');void onPose('stand');};
-  useEffect(()=>{stop();setGuided(captureOf(petState,name).pairings===0);return()=>{run.current++;void onPose('stand');};},[name]);// eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{stop();setStatus('');return()=>{run.current++;void onPose('stand');};},[name]);// eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{if((unavailable&&phase!=='ready')||(busy&&phase==='offering')){stop();setStatus(`${unavailable??'Finish caring first.'} Training paused.`);}},[unavailable,busy]);// eslint-disable-line react-hooks/exhaustive-deps
 
   /** He tries things. Sometimes the right thing. */
@@ -92,7 +95,7 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
     const id=++run.current;setOffered(false);setPhase('offering');
     const fresh=c.association<.4;
     setBubble(fresh?'?':null);
-    setStatus(`Watch for ${word.toLowerCase()}.`);
+    setStatus(`Wait for “${word}”. ${dogName} may try other things first.`);
     void offer(id);
   };
 
@@ -110,7 +113,6 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
       setStatus(`${dogName} learned “${word}”!${open?` ${BEHAVIOURS.find(b=>b.name===open)?.label} opens tomorrow: one new word a day.`:''}`);
       window.setTimeout(()=>setBubble(null),1800);
     }else setStatus(msg);
-    if(after>before)setGuided(false);
   };
 
   /** "Sit!" — the marker. Only worth something if he is sitting right now. */
@@ -175,13 +177,13 @@ export const CaptureGame:React.FC<Props>=({dogName,name,petState,onPetStateChang
           sentence on the left, the action at the edge. The panel also loses
           a line of height, which the phone wants. */}
       <div className="capture-row">
-        <p className="capture-status" aria-live="polite">{unavailable??(status||`Watch for ${word.toLowerCase()}.`)}</p>
+        <p className="capture-status" aria-live="polite">{unavailable??(status||`Tap Watch. When ${dogName} does it, say “${word}”.`)}</p>
         <div className="capture-actions">
           <button type="button" className="btn btn-accent capture-primary" onClick={phase==='ready'?cue:phase==='marked'?()=>reward():mark} disabled={!!unavailable||!!busy||saving.current||(phase==='offering'&&(guided?!doing:!offered))}>
             {phase==='ready'?<Eye size={19}/>:phase==='marked'?<Cookie size={19}/>:<MessageCircle size={19}/>}
             {phase==='ready'?'Watch':phase==='marked'?'Tiny treat':doing||(!guided&&offered)?`Say “${word}”`:'Watch…'}
           </button>
-          {phase==='ready'&&c.pairings>0&&<button type="button" className="btn btn-quiet" aria-pressed={guided} onClick={()=>setGuided(value=>!value)}>Guide</button>}
+          {phase==='ready'&&(c.pairings>0||!guided)&&<button type="button" className="btn btn-quiet" aria-pressed={guided} onClick={()=>{hints=!guided;setGuided(hints);setStatus(guided?'Hints off. Spot the moment yourself.':'Hints on. The button lights at the right moment.');}}>Hints</button>}
           {phase!=='ready'&&<button type="button" className="btn btn-quiet border-hairline" aria-label="Stop training" onClick={()=>{stop();setStatus('Paused. Watch again when ready.');}}><Square size={16}/></button>}
         </div>
       </div>

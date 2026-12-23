@@ -49,7 +49,7 @@ await openToys(page);
   // Ordinary care interrupts the quiet observation and leaves its own pose free.
   await page.waitForTimeout(2100);await page.getByRole('group',{name:'Care controls'}).getByRole('button',{name:'Pet Expo',exact:true}).click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('canine_os_save_v3')).pets['expo-2021'].calmSince===undefined);assert.equal((await state()).calmSince,undefined);
   // Reading help uses the existing information region, never a taller footer.
-  await page.getByRole('button',{name:/^Show control labels/}).click();
+  await page.getByRole('button',{name:/^Help: show control labels/}).click();
   const legend=page.locator('.control-reference .control-legend');await legend.waitFor();
   assert.equal(await legend.locator(':scope > span').count(),9); // simplified legend: Feed/Pet/Play/Walk/Clean + Bed/Vitals/Medicine/Labels
   assert(await legend.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
@@ -62,16 +62,16 @@ await openToys(page);
   assert.equal(await page.locator('.control-reference').count(),0);
   // The vitals modal also holds six meters; count only the console's own six.
   assert.equal(await page.locator('.region-care [role="progressbar"]').evaluateAll(els=>els.filter(e=>!e.closest('dialog,[role=dialog]')).length),6);
-  await page.waitForFunction(()=>(document.activeElement.getAttribute('aria-label')||'').startsWith('Show control labels'));
+  await page.waitForFunction(()=>(document.activeElement.getAttribute('aria-label')||'').startsWith('Help: show control labels'));
   if(await page.getByRole('tab',{name:'Coach',exact:true}).count()){
-   await page.getByRole('tab',{name:'Coach',exact:true}).click();await page.getByRole('button',{name:/^Show control labels/}).click();
+   await page.getByRole('tab',{name:'Coach',exact:true}).click();await page.getByRole('button',{name:/^Help: show control labels/}).click();
    await page.locator('[aria-controls="dog-switcher"]').click();assert.equal(await page.locator('.control-reference').count(),0);
    await page.keyboard.press('Escape');assert.equal(await page.getByRole('tab',{name:'Coach',exact:true}).getAttribute('aria-selected'),'true');
    await page.getByRole('tab',{name:'Care',exact:true}).click();
   }
   if(width===390){
    await openToys(page);await page.getByRole('button',{name:'Find the treat',exact:true}).click();await page.waitForFunction(()=>/Tap a cup/.test(document.querySelector('.treat-instruction')?.textContent||''));
-   const instruction=await page.locator('.treat-instruction').innerText();await page.getByRole('button',{name:/^Show control labels/}).click();
+   const instruction=await page.locator('.treat-instruction').innerText();await page.getByRole('button',{name:/^Help: show control labels/}).click();
    await page.keyboard.press('1');assert.equal(await page.locator('.treat-instruction').innerText(),instruction);
    await page.keyboard.press('Escape');await page.locator('.control-reference').waitFor({state:'detached'});
    assert.equal(await page.locator('.treat-game').count(),1,'Escape closes help without consuming the game');

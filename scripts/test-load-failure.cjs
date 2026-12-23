@@ -27,7 +27,7 @@ const base = process.env.DOG_URL || 'http://127.0.0.1:4173/?mode=play';
       assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Try again', `${label}@${w}: focus moves to Try again`);
       blocked = false;
       await retry.click();
-      await page.getByRole('tab', { name: 'Commons' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().waitFor({ timeout: 20000 });
+      await page.getByRole('tab', { name: 'Park' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().waitFor({ timeout: 20000 });
       assert(!(await page.locator('#load-failed').isVisible()), `${label}@${w}: the message is gone after a good load`);
       await page.close();
     }

@@ -87,7 +87,7 @@ export function whyCalling(state: PetState, now: number = Date.now()): CallReaso
 
 export const ANSWERS: Record<CallReason, Answer[]> = {
   toilet: ['walk'],
-  bored: ['pet','play','walk'],
+  bored: ['play','pet','walk'], // the first answer is the one the app suggests
   hungry: ['feed'],
   dirty: ['groom', 'clean'],
   lonely: ['pet', 'play', 'walk'],

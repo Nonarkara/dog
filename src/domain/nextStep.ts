@@ -33,7 +33,7 @@ export function nextStep(s:PetState,name:string,now:number,canPlayCups=true):Ste
   if(mood==='toilet')return need(`${name} needs a toilet break. Walk before an accident.`,'walk');
   if(mood==='hungry')return need(`${name} is hungry. Food first.`,'feed');
   if(mood==='tired')return need(`${name} is tired. Tuck in for a nap.`,'bed');
-  if(mood==='dirty')return need(mess?`${name}'s stage has ${mess} mess. Clean up to protect health.`:`${name} needs a groom.`,mess?'clean':'groom');
+  if(mood==='dirty')return need(mess?`${name}'s stage has ${mess} mess. Clean up to protect health.`:`${name} needs a brush and clean.`,mess?'clean':'groom');
   if(s.call){
     const first=ANSWERS[s.call.reason][0];
     return {text:`${name} ${CALL_TEXT[s.call.reason]}.`,act:first as StepAct,why:'call'};
@@ -59,7 +59,7 @@ export function nextStep(s:PetState,name:string,now:number,canPlayCups=true):Ste
   return {text:`${name} is comfortable. Nothing is urgent.`,why:'idle'};
 }
 
-export const STEP_LABEL:Record<StepAct,string>={feed:'Feed',pet:'Pet',play:'Play',walk:'To park',groom:'Groom',clean:'Clean',medicine:'Medicine',bed:'Bed',practice:'Practice',settle:'Quiet',rewardCalm:'Reward',cups:'Cups',findDog:'Find dog'};
+export const STEP_LABEL:Record<StepAct,string>={feed:'Feed',pet:'Pet',play:'Play',walk:'To park',groom:'Clean',clean:'Clean',medicine:'Medicine',bed:'Bed',practice:'Practice',settle:'Quiet',rewardCalm:'Reward',cups:'Cups',findDog:'Find dog'};
 
 /** Meters that moved by this much or more are worth showing. Decay drifts a point at a time. */
 export const DELTA_MIN=2;
