@@ -1279,6 +1279,14 @@ html {font-synthesis:none;}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
 .home-glow {display:none;}
+/* The park keeps the same hours as the home. The dogs stay a little brighter than the lawn. */
+.park-world[data-daylight=dusk] :is(.park-scenery,.park-foreground-props) {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] :is(.park-scenery,.park-foreground-props) {filter:sepia(.32) brightness(.45);}
+.park-world[data-daylight=night] .illustrated-park>canvas {filter:brightness(.84);}
+.park-world[data-daylight=dusk] .park-simple>canvas {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] .park-simple>canvas {filter:sepia(.32) brightness(.55);}
+.park-world[data-daylight=night] .park-dog-labels {fill:#fbfaee;}
+.park-world[data-daylight=night] .park-watch-title {color:#fbfaee;}
 /* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
 .illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
 .illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f6d98a;}

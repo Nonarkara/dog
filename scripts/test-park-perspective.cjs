@@ -14,6 +14,7 @@ const out=process.env.DOG_EVIDENCE||'/tmp/dog-park-perspective';fs.mkdirSync(out
  try{
   const p=await b.newPage({viewport:{width:1440,height:900}});p.setDefaultTimeout(60000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.clock.setFixedTime(new Date(2026,10,4,12)); // the whole pack is out by day
   await p.goto(base+'/?mode=play');
   await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
   await p.getByRole('button',{name:'Open Commons park'}).click();
@@ -38,6 +39,7 @@ const out=process.env.DOG_EVIDENCE||'/tmp/dog-park-perspective';fs.mkdirSync(out
   //    A tap just outside such a dog's drawing, but inside 120 px of it, still pets it.
   await p.close();
   const q=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});q.setDefaultTimeout(60000);q.on('pageerror',e=>errors.push(e.message));
+  await q.clock.setFixedTime(new Date(2026,10,4,12)); // the whole pack is out by day
   await q.goto(base+'/?mode=play');await q.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
   await q.getByRole('button',{name:'Open Commons park'}).click();
   await q.waitForFunction(()=>JSON.parse(document.querySelector('.park-world canvas')?.dataset.dogBoxes||'[]').length>=4);

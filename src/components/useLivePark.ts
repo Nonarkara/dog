@@ -38,6 +38,8 @@ interface Options {
   scene: () => (Pick<ParkApi, 'spawnNeighbor' | 'removeNeighbor'> & Partial<Pick<ParkApi, 'steer' | 'cheer'>>) | null;
   /** A household dog with the same drawing, so a friend's Mali replaces ours rather than doubling it. */
   packDog: (art: string) => MetaverseNeighborDog | undefined;
+  /** The same dog, only while it is out in the park at this hour. */
+  packOut: (art: string) => MetaverseNeighborDog | undefined;
   hungry: () => boolean;
   onPetted: (by: string) => void;
   onNote: (text: string) => void;
@@ -48,13 +50,13 @@ interface Friend { dog: LiveDog; intent: LiveIntent | null; }
 const sceneId = (id: string) => `live-${id}`;
 const labelFor = (d: LiveDog) => (d.owner === `${d.name}'s person` ? d.name : `${d.name} · ${d.owner}`);
 
-export function useLivePark({ room, me, scene, packDog, hungry, onPetted, onNote }: Options) {
+export function useLivePark({ room, me, scene, packDog, packOut, hungry, onPetted, onNote }: Options) {
   const [status, setStatus] = useState<LiveStatus>('off');
   const [friends, setFriends] = useState<Record<string, Friend>>({});
   const friendsRef = useRef<Record<string, Friend>>({});
   const wsRef = useRef<WebSocket | null>(null);
-  const opts = useRef({ scene, packDog, hungry, onPetted, onNote });
-  opts.current = { scene, packDog, hungry, onPetted, onNote };
+  const opts = useRef({ scene, packDog, packOut, hungry, onPetted, onNote });
+  opts.current = { scene, packDog, packOut, hungry, onPetted, onNote };
   const myId = useRef(liveId()).current;
   // Growth rides along with hello but never reconnects: a care day mid-visit must not send him home and back.
   const meKey = me ? JSON.stringify({ ...me, grown: undefined }) : '';
@@ -82,7 +84,7 @@ export function useLivePark({ room, me, scene, packDog, hungry, onPetted, onNote
     const api = opts.current.scene();
     if (!api) return;
     api.removeNeighbor(sceneId(id));
-    const twin = f.dog.art ? opts.current.packDog(f.dog.art) : undefined;
+    const twin = f.dog.art ? opts.current.packOut(f.dog.art) : undefined;
     // Bring our own household dog back, unless another friend still has that dog here.
     if (twin && !Object.values(friendsRef.current).some((o) => o.dog.art === f.dog.art)) api.spawnNeighbor(twin);
   };
@@ -123,8 +125,10 @@ export function useLivePark({ room, me, scene, packDog, hungry, onPetted, onNote
             if (!dog || entry.id === myId) continue;
             next[entry.id] = { dog, intent: entry.intent ? parseIntent(entry.intent as unknown as Record<string, unknown>) : null };
           }
-          for (const [id, f] of Object.entries(friendsRef.current)) if (!next[id]) unplace(id, f);
+          // Commit first: unplace asks who is still here before it brings our own dog back.
+          const before = friendsRef.current;
           commit(next);
+          for (const [id, f] of Object.entries(before)) if (!next[id]) unplace(id, f);
           for (const [id, f] of Object.entries(next)) place(id, f);
         } else if (m.t === 'join') {
           const dog = parseDog(m.dog);
@@ -178,8 +182,9 @@ export function useLivePark({ room, me, scene, packDog, hungry, onPetted, onNote
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'home', hungry: opts.current.hungry() }));
       ws?.close();
       wsRef.current = null;
-      for (const [id, f] of Object.entries(friendsRef.current)) unplace(id, f);
+      const before = friendsRef.current;
       commit({});
+      for (const [id, f] of Object.entries(before)) unplace(id, f);
     };
     // The connection is per room and per dog; callbacks are read through a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps

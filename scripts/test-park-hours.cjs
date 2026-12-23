@@ -1,0 +1,35 @@
+/* The park keeps the player's hours: neighbours come and go, the light follows, names stay readable, and friends are named in the list. */
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+const base=process.env.DOG_URL||'http://127.0.0.1:4173/?mode=play';
+const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b;},ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+(async()=>{const browser=await chromium.launch({channel:'chrome'});try{
+ const open=async(at,edit,running,before)=>{const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage();p.setDefaultTimeout(30000);const t=new Date(2026,10,4,...at);if(running)await p.clock.install({time:t});else await p.clock.setFixedTime(t);
+  if(before)await before(p);await p.goto(base);await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>2);
+  if(edit){await p.evaluate(e=>{const k='canine_os_save_v3',s=JSON.parse(localStorage.getItem(k)),pet=s.pets[document.querySelector('canvas').dataset.dog];new Function('pet',e)(pet);pet.updatedAt=Date.now();localStorage.setItem(k,JSON.stringify(s));},edit);await p.reload();await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>2);}
+  await p.locator('#region-tab-commons').click();await p.waitForFunction(()=>+document.querySelector('.illustrated-park canvas')?.dataset.frames>2);return p;};
+ const count=p=>p.getByRole('button',{name:/^\d+ dogs$/}).getAttribute('aria-label'),names=p=>p.locator('.park-dog-labels text').allTextContents();
+ await Promise.all([[[8],'morning','5 dogs'],[[12],'afternoon','5 dogs'],[[18],'dusk','5 dogs'],[[20,30],'night','4 dogs'],[[23],'night','2 dogs']].map(async([at,light,dogs])=>{const p=await open(at);
+  assert.equal(await p.locator('.park-world').getAttribute('data-daylight'),light);assert.equal(await count(p),dogs,`at ${at}`);
+  // The name's own ink against the lawn it stands on, with the filter the reader sees.
+  const ink=await p.locator('.park-dog-labels text').first().evaluate(e=>getComputedStyle(e).fill.match(/\d+/g).map(Number)),lawn=await p.evaluate(async png=>{const i=new Image();i.src='data:image/png;base64,'+png;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,c.width,c.height).data,n={};for(let k=0;k<d.length;k+=4){const q=[d[k],d[k+1],d[k+2]].join();n[q]=(n[q]||0)+1;}return Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([q])=>q.split(',').map(Number));},(await p.locator('.park-world').screenshot()).toString('base64'));
+  for(const g of lawn)assert(ratio(ink,g)>=4.5,`names on the lawn at ${at}: ${ratio(ink,g).toFixed(2)}`);
+  if(light==='night'){await p.getByRole('button',{name:dogs}).click();const home=p.locator('#park-roster [data-at-home]');assert.equal(await home.count(),5-parseInt(dogs));assert.match((await home.allInnerTexts()).join(' '),/Paolo\s*at home until 07:30/i);}
+  await p.context().close();}));
+ // A dog goes home while you watch, and is not counted any more.
+ {const p=await open([19,59],null,true);await p.waitForFunction(()=>document.querySelectorAll('.park-dog-labels text').length>=5);assert.equal(await count(p),'5 dogs');assert((await names(p)).includes('Paolo'));await p.getByRole('button',{name:'5 dogs'}).click();await p.locator('#park-roster button',{hasText:'Paolo'}).click();await p.getByRole('button',{name:'Pet Paolo'}).focus();await p.clock.runFor(90_000);await p.getByRole('button',{name:'4 dogs'}).waitFor();assert(!(await names(p)).some(n=>/Paolo/.test(n)));assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-controls')),'park-roster','Focus moves to the dogs list when the chosen dog goes home');await p.context().close();}
+ {const p=await open([12],"pet.game={...pet.game,friends:{'mali-2022':{met:5,last:0},'paolo-pug':{met:20,last:0}}}");await p.getByRole('button',{name:'5 dogs'}).click();const rows=(await p.locator('#park-roster li').allInnerTexts()).map(t=>t.replace(/\s+/g,' '));assert(rows.some(r=>/^Mali.*\bfriend$/i.test(r)&&!/close/i.test(r)),rows.join('|'));assert(rows.some(r=>/^Paolo.*close friend$/i.test(r)));await p.context().close();}
+ // A friend's dog wearing Mali's drawing: ours neither joins it nor turns up after hours when it leaves.
+ await Promise.all([[[6,59],true],[[21,30],false]].map(async([at,comesBack])=>{let ws;const p=await open(at,null,true,p=>p.routeWebSocket(/api\/park/,w=>{ws=w;w.onMessage(m=>{if(JSON.parse(m).t==='hello')w.send(JSON.stringify({t:'roster',dogs:[]}));});}));
+  await p.getByRole('button',{name:/Invite a friend/}).click();await p.waitForFunction(()=>/Waiting for friends/.test(document.body.textContent));const has=async n=>(await names(p)).some(t=>t.startsWith(n));
+  ws.send(JSON.stringify({t:'join',id:'abcdefgh12',dog:{name:'Mimi',breed:'Bangkaew',owner:'Ann',art:'mali-2022',coat:{base:'#333333',light:'#ffffff',dark:'#111111'}}}));await p.waitForFunction(()=>/Mimi/.test(document.querySelector('.park-dog-labels').textContent));
+  await p.clock.runFor(95_000);assert(!await has('Mali'),`one Mali at a time (${at})`);
+  ws.send(JSON.stringify({t:'leave',id:'abcdefgh12',hungry:false}));await p.waitForFunction(()=>!/Mimi/.test(document.querySelector('.park-dog-labels').textContent));assert.equal(await has('Mali'),comesBack,`Mali after her guest leaves (${at})`);await p.context().close();}));
+ // Leaving the live park brings our own Mali back; in the simple 3D view she never comes back twice.
+ {let ws;const p=await open([12],null,true,p=>p.routeWebSocket(/api\/park/,w=>{ws=w;w.onMessage(m=>{if(JSON.parse(m).t==='hello')w.send(JSON.stringify({t:'roster',dogs:[]}));});}));
+  await p.getByRole('button',{name:/Invite a friend/}).click();await p.waitForFunction(()=>/Waiting for friends/.test(document.body.textContent));
+  ws.send(JSON.stringify({t:'join',id:'abcdefgh12',dog:{name:'Mimi',breed:'Bangkaew',owner:'Ann',art:'mali-2022',coat:{base:'#333333',light:'#ffffff',dark:'#111111'}}}));await p.waitForFunction(()=>/Mimi/.test(document.querySelector('.park-dog-labels').textContent));
+  await p.getByRole('button',{name:/Leave live park/}).click();await p.waitForFunction(()=>!/Mimi/.test(document.querySelector('.park-dog-labels').textContent));assert((await names(p)).includes('Mali'),'Mali returns when I leave the live park');await p.context().close();}
+ // Night covers the trees drawn in front of the dogs, the full-screen title and the simple 3D view too.
+ {const p=await open([22]);const css=(q,k)=>p.locator(q).first().evaluate((e,k)=>getComputedStyle(e)[k],k);assert.match(await css('.park-foreground-props','filter'),/brightness/);await p.getByRole('button',{name:'Watch the park full screen'}).click();assert.equal(await css('.park-watch-title','color'),'rgb(251, 250, 238)');await p.context().close();}
+ console.log('PASS neighbours keep hours, the light follows, names stay readable, friends are named');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
