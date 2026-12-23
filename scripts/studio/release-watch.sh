@@ -77,7 +77,7 @@ hold() {
   if [ "$1" = 0 ] || { [ "$1" != - ] && older hold "$1"; }; then
     queue_issue hold "Studio release is waiting" "$2
 
-Nothing was published. For the current reason, run on the Studio:
+No new release will be published until this clears. For the current reason, run on the Studio:
 \`~/Library/Application\\ Support/dog-release/release-watch.sh status\`
 This issue closes itself when releases continue."
   fi
@@ -133,21 +133,23 @@ serves_build() {
 our_version() { sed -n 's/.*Current Version ID: *\([0-9a-f-]\{36\}\).*/\1/p' "$S/deploy.log" 2>/dev/null | tail -1; }
 
 rollback_issue() { # sha prev outcome
-  put stopped "The live check failed for $1. $3" && rm -f "$S/issue-release.num" &&
-    queue_issue release "Studio release of ${1:0:7} failed its live check" "The live site did not serve the expected build of $1.
+  # The issue comes first: killed in between, settle simply runs again.
+  rm -f "$S/issue-release.num"
+  queue_issue release "Studio release of ${1:0:7} failed its live check" "The live site did not serve the expected build of $1.
 
 $3 (previous Cloudflare version: $2)
 
 Releases from the Studio are stopped. After fixing the cause, run on the Studio:
 \`~/Library/Application\\ Support/dog-release/release-watch.sh resume\`
-$1 will not be published again; push a new commit."
+$1 will not be published again; push a new commit." &&
+    put stopped "The live check failed for $1. $3"
 }
 
 # A publish was started and its outcome is not recorded yet. Also runs first after a
 # crash or restart, so an interrupted release is always settled before a new one.
 settle() {
-  local sha prev now ours i
-  read -r sha prev <"$S/pending"
+  local sha= prev= now ours i
+  read -r sha prev 2>/dev/null <"$S/pending"
   [[ "$sha" =~ ^[0-9a-f]{40}$ && "$prev" =~ ^[0-9a-f-]{36}$ ]] || hold 0 "the record of the last publish is damaged; check the live site, then run: release-watch.sh resume"
   # A publisher that outlived a killed job still holds this lock.
   lockf -s -k -t 0 "$S/publish.lock" true || hold 40 "an interrupted publish of $sha is still running" # guard:orphan
@@ -173,6 +175,8 @@ settle() {
     ;;
   2) hold 60 "cannot reach the live site to confirm $sha" ;;
   *)
+    # Asked again: someone may have published a fix during the live check.
+    now=$(current_version) || hold 60 "Cloudflare is not answering; $sha is unconfirmed" # guard:reread
     [ "$now" = "$ours" ] || hold 0 "the live site is not serving $sha, and version $now was not published by this job, so it was not rolled back. Check the live site, then run: release-watch.sh resume" # guard:foreign
     # Recorded before acting: a crash here can neither roll back twice nor go unreported.
     put bad "$sha" && rollback_issue "$sha" "$prev" "The rollback was started but NOT confirmed. Check the live site now." || exit 1
@@ -314,6 +318,9 @@ main() {
     ;;
   disable) rm -f "$S/enabled"; echo "publishing: off" ;;
   resume)
+    # Waits for a running tick, so it never pulls a publish out from under it.
+    if [ "${DOG_LOCKED:-}" != resume ]; then DOG_LOCKED=resume lockf -s -k -t 300 "$S/release.lock" /bin/bash "$0" resume || { echo "Not resumed. If a release is still running, try again in a few minutes." >&2; exit 1; }; exit 0; fi # guard:resumewait
+    lockf -s -k -t 0 "$S/publish.lock" true || { echo "A publish is still running." >&2; exit 1; } # guard:resumepublish
     close_issue release "Releases were resumed by hand." || { echo "GitHub did not answer, still stopped. Try again." >&2; exit 1; }
     # An unsettled publish is given up, never repeated.
     if [ -e "$S/pending" ]; then put bad "$(cut -d' ' -f1 "$S/pending")"; rm -f "$S/pending"; fi

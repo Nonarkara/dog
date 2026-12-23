@@ -41,12 +41,13 @@ fake curl <<'X'
 while [ $# -gt 0 ]; do case $1 in -o) out=$2; shift ;; http*) url=$1 ;; esac; shift; done
 case "$(cat "$W/site")" in down) exit 7 ;; offline) exit 6 ;; esac
 case $url in *apple*) exit 0 ;; esac
+[ ! -e "$W/swap" ] || echo 33333333-3333-3333-3333-333333333333 >"$W/version"
 [ "$(cat "$W/site")" = broken ] && { echo oops >"$out"; printf 500; exit 0; }
 case $url in */api/health) echo '{"status":"ok"}' >"$out" ;; */) cp "$W/live/index.html" "$out" ;; *) cp "$W/live/${url#https://dog.nonarkara.org/}" "$out" ;; esac
 printf 200
 X
 command -v lockf >/dev/null || fake lockf <<'X'
-exec flock -n -E 75 "$5" "${@:6}"
+exec flock -w "$4" -E 75 "$5" "${@:6}"
 X
 
 world() { # a fresh repo, drive, live site and state
@@ -155,6 +156,23 @@ t_foreign() { # someone else published while this job could not reach the site
   echo ok >"$W/site"; job release; job release
   is "$(called rollback)" 0 && is "$(called issue-create)" 1 && is "$(called deploy)" 1
 }
+t_reread() { # someone else publishes a fix during the live check
+  world; commit src/a; touch "$W/baddeploy" "$W/swap"; job release
+  is "$(called rollback)" 0 && is "$(called issue-create)" 1
+}
+holding() { # lock file, seconds
+  if [ -x /usr/bin/lockf ]; then lockf -s -k "$W/state/$1" sleep "$2" & else flock "$W/state/$1" sleep "$2" & fi
+  sleep 0.5
+}
+t_resumewait() { # resume waits for a running tick
+  world; echo "x $V1" >"$W/state/pending"; holding release.lock 3; job resume & local p=$!; sleep 1
+  [ -e "$W/state/pending" ] || { why="did not wait"; return 1; }
+  wait $p; [ ! -e "$W/state/pending" ]
+}
+t_resumepublish() { # and refuses while a publisher is alive
+  world; echo "x $V1" >"$W/state/pending"; holding publish.lock 3; job resume
+  [ -e "$W/state/pending" ] || { why="gave up a live publish"; return 1; }
+}
 t_stale() { # Cloudflare still names the old version after a publish
   world; commit src/a; touch "$W/baddeploy"; echo $V1 >"$W/stale"; job release
   if [ -e "$W/state/attempts" ]; then aged attempts; job release; fi
@@ -216,8 +234,8 @@ run() { # name script expected
   fi
 }
 good=$here/release-watch.sh
-guards="stopped volume uuid mount realpath volume2 node main ff dirty bad checks held tests enabled lock orphan stale foreign"
-for t in release enabled dirty volume mount realpath volume2 node main ff killed foreign stale orphan checks tests held rollback bad network crash retry lock watch; do
+guards="stopped volume uuid mount realpath volume2 node main ff dirty bad checks held tests enabled lock orphan stale foreign reread resumewait resumepublish"
+for t in release enabled dirty volume mount realpath volume2 node main ff killed foreign reread resumewait resumepublish stale orphan checks tests held rollback bad network crash retry lock watch; do
   run $t "$good" pass >"$T/out-a-$t" 2>&1 &
 done
 wait
