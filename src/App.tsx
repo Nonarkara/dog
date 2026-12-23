@@ -113,7 +113,7 @@ const REGIONS: { key: RegionKey; label: string }[] = [
   { key: 'care', label: 'Care' },
   { key: 'coach', label: 'Coach' },
   { key: 'record', label: 'Record' },
-  { key: 'commons', label: 'Commons' },
+  { key: 'commons', label: 'Park' },
 ];
 
 /** How long a note stays on screen before it lets the content back. */
@@ -302,7 +302,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const [isDogMenuOpen, setIsDogMenuOpen] = useState(false);
   const [labelsVisible,setLabelsVisible]=useState(false);
   const regionBeforeLabels=useRef<RegionKey>('care');
-  const closeLabels=()=>{setLabelsVisible(false);setActiveRegion(regionBeforeLabels.current);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-label^="Show control labels"]')?.focus());};
+  const closeLabels=()=>{setLabelsVisible(false);setActiveRegion(regionBeforeLabels.current);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-label^="Help: show control labels"]')?.focus());};
   const toggleLabels=()=>{
     if(labelsVisible){closeLabels();return;}
     regionBeforeLabels.current=isDogMenuOpen?regionBeforeChooser.current:activeRegion;
@@ -1180,12 +1180,12 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                         requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.park-navigation--home')?.focus());
                       }
                     }}
-                    className={`flex-1 flex items-center justify-center px-2 py-[2px] text-[11px] border-hairline-r last:border-hairline-r-0 ${
+                    className={`flex-1 flex items-center justify-center gap-1 px-2 py-[2px] text-[11px] border-hairline-r last:border-hairline-r-0 ${
                       active ? 'bg-zinc-900 text-accent font-semibold' : 'text-zinc-400'
                     }`}
                   >
                     {React.createElement(({care:Heart,coach:GraduationCap,record:BookOpen,commons:Trees})[r.key],{size:20,'aria-hidden':true})}
-                    <span className="sr-only">{r.label}</span>
+                    <span>{r.label}</span>
                   </button>
                 );
               })}
@@ -1320,7 +1320,7 @@ class RegionError extends React.Component<{ label: string; children: React.React
     return (
       <div className="flex-1 min-h-0 flex items-center justify-center p-3 bg-zinc-950">
         <div role="alert" className="flex flex-col items-center gap-2 max-w-[36ch] border-hairline p-3 text-center">
-          <p className="text-[12px] leading-snug text-zinc-200">{this.props.label} could not load. You may be offline: reconnect, then try again.</p>
+          <p className="text-[13px] leading-snug text-zinc-200">{this.props.label} could not load. You may be offline: reconnect, then try again.</p>
           <button type="button" className="btn btn-accent text-[13px] px-3 min-h-11" onClick={() => location.reload()}>Try again</button>
         </div>
       </div>

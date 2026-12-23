@@ -14,12 +14,12 @@ const base = process.env.DOG_URL || 'http://127.0.0.1:4173/?mode=play';
     let offline = false;
     await page.route('**/dogs/**', (r) => (offline ? r.abort() : r.continue()));
     await page.goto(base);
-    await page.getByRole('tab', { name: 'Commons' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
+    await page.getByRole('tab', { name: 'Park' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
     await page.waitForSelector('.park-world canvas');
     // Reload the park with the art blocked: the region remounts the scene on a fresh visit.
     offline = true;
     await page.reload();
-    await page.getByRole('tab', { name: 'Commons' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
+    await page.getByRole('tab', { name: 'Park' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
     const alert = page.locator('.park-error [role=alert]');
     await alert.waitFor({ timeout: 20000 });
     const retry = alert.getByRole('button', { name: 'Try again' });

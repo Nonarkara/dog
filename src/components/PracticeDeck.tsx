@@ -36,7 +36,7 @@ import {
 import {POSE_FOR,type PerformPose} from './trainingMotion';
 import {calmNeed} from '../domain/calm';
 import { sound } from '../utils/proceduralAudio';
-import {isLearned,lockedBehind,opensTomorrow} from '../domain/capture';
+import {isLearned,lockedBehind,opensTomorrow,nextTeachable,LEARN_ORDER} from '../domain/capture';
 import {CaptureGame} from './CaptureGame';
 
 type Phase = 'ready' | 'waiting' | 'marked' | 'result' | 'saving';
@@ -49,6 +49,8 @@ interface Props {
   busy?:boolean;
   onRepActive?:(on:boolean)=>void;
   requestedBehaviour?:BehaviourName;
+  /** The word on the deck, so the panel's heading and the real log name the same one. */
+  onName?:(name:BehaviourName)=>void;
   petPulse?:number;
   /** Say a word to the dog, so the word starts to mean what follows it. */
   onSay?:(word:string)=>void;
@@ -56,15 +58,15 @@ interface Props {
 
 const CHIP = 'training-word';
 
-export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange, onPose,busy,onRepActive,requestedBehaviour,petPulse=0,onSay }) => {
-  const [name, setName] = useState<BehaviourName>(requestedBehaviour&&!lockedBehind(petState,requestedBehaviour)?requestedBehaviour:'sit');
+export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange, onPose,busy,onRepActive,requestedBehaviour,onName,petPulse=0,onSay }) => {
+  const [name, setName] = useState<BehaviourName>(requestedBehaviour&&!lockedBehind(petState,requestedBehaviour)?requestedBehaviour:nextTeachable(petState));
   useEffect(()=>{if(requestedBehaviour&&!lockedBehind(stateRef.current,requestedBehaviour))setName(requestedBehaviour);},[requestedBehaviour]);
   const [phase, setPhase] = useState<Phase>('ready');
   const [status, setStatus] = useState('');
   const [result, setResult] = useState<{ verdict: string; tip: string; score: number; advice: string | null } | null>(null);
   const [cueCount, setCueCount] = useState(0);
   const [proofing,setProofing]=useState(false);
-  useEffect(()=>setProofing(false),[name]);
+  useEffect(()=>{setProofing(false);onName?.(name);},[name,onName]);
   // A proofing rep is under way from the cue to the saved result; the result card and the ready deck are not a rep in progress.
   // One report: the OR of every rep below this deck, passed up in the same call (no extra render), so no source can clear another's.
   const captureRef=useRef(false),proofRef=useRef(false);
@@ -97,7 +99,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
   const p = pronouns({ name: dog.name, sex: dog.sex });
   const asleep = petState.sleep?.asleep ?? false;
   const unavailable=calmNeed(petState,'training')||(busy?'Finish caring first.':null);
-  const cueLabel = lesson.stage === 0 ? 'Lure' : lesson.stage === 1 ? 'Signal' : `“${word}”`;
+  const cueLabel = lesson.stage === 0 ? 'Guide' : lesson.stage === 1 ? 'Hand signal' : `“${word}”`;
 
   const reset = () => {
     epoch.current++;
@@ -137,7 +139,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
     });
     saving.current=false;setIsSaving(false);
     if(!mounted.current||epoch.current!==submittedEpoch)return;
-    if(!next||!r){setPhase('ready');setStatus(!next?'Practice was not saved. Please try again.':'Care first; this trial was paused.');void onPose('stand');return;}
+    if(!next||!r){setPhase('ready');setStatus(!next?'Practice was not saved. Please try again.':'Care first; this try was paused.');void onPose('stand');return;}
     const scored=r as ReturnType<typeof scoreTrial>;
     stateRef.current=next;
     setResult({ verdict: prefix + scored.verdict, tip: scored.tip, score: scored.score, advice: sessionAdvice({...scored.lesson,...practiceSession(next.lessons)}, scored.score) });
@@ -182,7 +184,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
         if(!mounted.current||currentEpoch!==epoch.current||trial.current!==currentTrial||currentTrial.finished||currentTrial.markAt!==undefined)return;
         if(at===null){clearTimers();setPhase('ready');setStatus('No completed stage action. Try again with an animated companion.');return;}
         currentTrial.doneAt=at;
-        setStatus('Done — mark it now!');
+        setStatus('Done! Say “Yes!” now.');
         later(()=>finish({responded:true}),1500);
       },roll.latencyMs);
     } else {
@@ -197,7 +199,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
     trial.current.markAt=now;
     trial.current.early=!Number.isFinite(trial.current.doneAt)||now<trial.current.doneAt;
     clearTimers();sound.markerClick();setPhase('marked');
-    setStatus(trial.current.early?'A little soon—give the promised reward, then try again.':'Marked. Now the treat.');
+    setStatus(trial.current.early?'A little soon—give the promised reward, then try again.':'Now the treat.');
     later(()=>finish({responded:trial.current.responds,markedBeforeCompletion:trial.current.early,markDelayMs:trial.current.early?undefined:now-trial.current.doneAt}),TREAT_WINDOW_MS+600);
   };
 
@@ -210,7 +212,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
         treatDelayMs:performance.now()-trial.current.markAt},'',true);
     }else if(phase==='waiting'){
       sound.eatCrunch();
-      void finish({responded:Number.isFinite(trial.current.doneAt),prematureReward:!Number.isFinite(trial.current.doneAt)},'A treat with no marker first. ',true);
+      void finish({responded:Number.isFinite(trial.current.doneAt),prematureReward:!Number.isFinite(trial.current.doneAt)},'A treat with no “Yes!” first. ',true);
     }
   };
 
@@ -241,54 +243,40 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
   });
 
   const real = REAL_DOG[name];
+  const open=BEHAVIOURS.filter(b=>!lockedBehind(petState,b.name));
+  const labelOf=(n:BehaviourName)=>BEHAVIOURS.find(b=>b.name===n)?.label??n;
+  const [next,...soon]=LEARN_ORDER.filter(n=>lockedBehind(petState,n));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-practice-phase={phase} data-practice-behaviour={name}>
-      {/* The dog's eight words, as a GRID and not as a row that wraps.
-
-          Eight chips in a flex row that wraps leave one chip alone on the
-          last line — a hole in the vocabulary, and the reader has to work
-          out which word was pushed away. So the columns are chosen from the
-          count: eight divides by four and by eight, never by seven. The
-          panel's own width decides how many, because the panel is what the
-          words have to fit inside — four columns of two rows in a narrow
-          coach panel, one row of eight when the panel is wide enough to
-          hold them.
-
-          And every chip HUGS its word. The columns are max-content, not
-          1fr: the old quarter-panel cell put "Sit" — twenty pixels of ink —
-          inside a hundred-and-eight pixel box, five times the width of the
-          thing it was labelled with. The box is now the word plus its
-          padding, and nothing else. */}
-      <div className="dog-vocab shrink-0 px-2 py-1.5">
-        <div className="dog-vocab-row">
-        {BEHAVIOURS.map((b) => {
-          const behind=lockedBehind(petState,b.name);
-          return (
+      {/* The words you can teach today. Each chip hugs its word. One open word
+          needs no chooser: the lesson below already names it. Words still to
+          come are listed, with the reason, under the lesson. */}
+      {open.length>1&&<div className="dog-vocab shrink-0 px-2 py-1.5" data-harder={proofing}>
+        <div className="dog-vocab-row" role="group" aria-label="Choose a word">
+        {open.map((b) => (
           <button
             key={b.name}
             type="button"
             onClick={() => setName(b.name)}
-            disabled={!!behind}
-            title={behind?(opensTomorrow(petState,b.name)?'Opens tomorrow: one new word a day':`Opens after ${BEHAVIOURS.find(x=>x.name===behind)?.label}`):isLearned(petState,b.name)?'Learned':'Learning'}
+            title={isLearned(petState,b.name)?'Learned':'Learning'}
             aria-pressed={b.name === name}
             className={`btn ${CHIP} ${b.name === name ? 'btn-accent' : 'btn-quiet border-hairline'}`}
           >
-            {!behind&&isLearned(petState,b.name)?'✓ ':''}{b.label}
+            {isLearned(petState,b.name)?'✓ ':''}{b.label}
           </button>
-        );})}
+        ))}
         </div>
-        {BEHAVIOURS.some(b=>opensTomorrow(petState,b.name))&&<p className="dog-vocab-note" data-next-word>Next word tomorrow</p>}
-      </div>
+      </div>}
 
-      {!proofing?<><CaptureGame busy={busy} onRepActive={setCaptureOn} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Lure, signal, word, then distance, duration and distraction">Proof it →</button>}</>:<>
-      <button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(false)}>← Catch game</button>
+      {!proofing?<><CaptureGame busy={busy} onRepActive={setCaptureOn} dogName={dog.name} name={name} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose} petPulse={petPulse} unavailable={asleep?`${dog.name} is asleep.`:calmNeed(petState,'training')}/>{isLearned(petState,name)&&<button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(true)} title="Guide with a treat, then a hand signal, then the word anywhere">Make it harder →</button>}</>:<>
+      <button type="button" className="btn btn-quiet border-hairline capture-proof" onClick={()=>setProofing(false)}>← Easy lesson</button>
       <div className="shrink-0 border-hairline-t px-2 py-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="label">
             {label} · stage {lesson.stage + 1}/5 · {stage.label}
           </span>
-          <span className="data text-[11px] text-zinc-300" title="Virtual practice skill; five clean reps at 80% unlock the next game stage">
+          <span className="data text-[11px] text-zinc-300" title="Skill in this game; five good tries in a row at 80% open the next stage">
             {Math.round(lesson.skill * 100)}% · {lesson.streak} in a row
           </span>
         </div>
@@ -301,12 +289,12 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
             ? unavailable
             : phase === 'result' && result
               ? result.verdict
-              : status || 'Cue once, wait, mark, treat. Space does all four.'}
+              : status || 'Ask once. Wait. Say “Yes!” when it is done. Then treat.'}{phase==='ready'&&!status&&!unavailable&&<span className="practice-keys"> Space does each step.</span>}
         </p>
         <div className="mt-1.5 flex gap-1.5 flex-wrap">
           {phase === 'result' ? (
             <button type="button" onClick={reset} className="btn btn-accent flex-1 text-[12px]">
-              Next trial
+              Go again
             </button>
           ) : (
             <>
@@ -315,7 +303,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
                 onClick={cue}
                 disabled={!!unavailable || phase === 'marked'||isSaving}
                 className={`btn flex-1 text-[12px] ${phase === 'ready' ? 'btn-accent' : 'btn-quiet border-hairline'}`}
-                title={phase === 'waiting' ? 'Giving the cue again costs you' : 'Give the cue once'}
+                title={phase === 'waiting' ? 'Asking again costs you' : 'Ask once'}
               >
                 {cueLabel}
                 {cueCount > 1 ? ` ×${cueCount}` : ''}
@@ -326,7 +314,7 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
                 disabled={!!unavailable||phase !== 'waiting'||isSaving}
                 className={`btn flex-1 text-[12px] ${phase === 'waiting' ? 'btn-accent' : 'btn-quiet border-hairline'}`}
               >
-                Yes! (mark)
+                Say “Yes!”
               </button>
               <button
                 type="button"
@@ -348,15 +336,19 @@ export const PracticeDeck: React.FC<Props> = ({ dog, petState, onPetStateChange,
         )}
       </div>
       </>}
+      {next&&<p className="dog-vocab-note shrink-0 border-hairline-t px-[6px] py-1" data-next-word>
+        Next word: {labelOf(next)}, {opensTomorrow(petState,next)?'opens tomorrow':`opens the day after ${labelOf(lockedBehind(petState,next)!)} has five stars`}.
+      </p>}
       <WordBook petState={petState} onSay={onSay} name={dog.name}/>
 
       <details className="practice-support"><summary>Guide &amp; history</summary>
+      {soon.length>0&&<p className="dog-vocab-note px-2 py-1.5">Words after that: {soon.map(labelOf).join(', ')}.</p>}
       <details className="practice-real-notes border-hairline-t px-2 py-1.5">
         <summary className="label">Real-dog guide</summary>
         <p className="mt-1 text-[11px] leading-snug text-zinc-300">{real.lure}</p>
         <p className="mt-1 text-[11px] leading-snug text-zinc-400">Common mistake: {real.mistake}</p>
         <p className="mt-1 text-[10px] leading-snug text-faint">
-          Capture an offered action: mark it, then give a tiny treat. Once it is predictable, say the cue just before it happens.
+          When your dog does it unasked, say “Yes!” and give a tiny treat. Once you can predict it, say the word just before it happens.
         </p>
         <p className="mt-1 text-[10px] leading-snug text-faint">
           Reward-based method: Pryor, Don&apos;t Shoot the Dog · Dunbar, lure-reward · AVSAB 2021

@@ -32,6 +32,9 @@ const assert = require('node:assert/strict');
     const rewarded = await association();
     assert(rewarded > before, 'A timely reward should teach the word');
 
+    // Hints stay on after the first star; switched off, the player must spot the moment.
+    assert.equal(await capture.getByRole('button',{name:'Hints',exact:true}).getAttribute('aria-pressed'),'true');
+    await capture.getByRole('button',{name:'Hints',exact:true}).click();
     // The same Say button is available on the distractor. Clicking now must
     // end the attempt without teaching the word.
     await capture.getByRole('button',{name:'Watch',exact:true}).click();
@@ -50,10 +53,13 @@ const assert = require('node:assert/strict');
     await page.waitForTimeout(3500);
     assert.equal(await association(), rewarded, 'Leaving Coach should discard the pending pairing');
     await page.getByRole('tab', { name: 'Coach', exact: true }).click();
+    // The choice is kept while the page is open, so hints come back only when asked for.
+    assert.equal(await capture.getByRole('button',{name:'Hints',exact:true}).getAttribute('aria-pressed'),'false');
+    await capture.getByRole('button',{name:'Hints',exact:true}).click();
     // Four more ordinary pairings reach the five-reward threshold.
     for (let pairing = 0; pairing <4; pairing++) {
       await capture.getByRole('button', { name: 'Watch', exact: true }).click();
-      await capture.getByText('Expo sits.', { exact: true }).waitFor();
+      await capture.getByText('Now say “Sit” once.', { exact: true }).waitFor();
       await capture.getByRole('button', { name: 'Say “Sit”', exact: true }).click();
       await capture.getByRole('button', { name: 'Tiny treat', exact: true }).click();
       await capture.getByText(/Good catch|learned “Sit”/).waitFor();

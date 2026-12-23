@@ -1,6 +1,7 @@
 import {loadMotionAtlas,loadMotionMap,readMotionFile,prepareSheet} from '../utils/motionAtlas';
 import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,showPlace,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
 import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,backsUp,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
+import {nextStep} from '../domain/nextStep';
 import {growthStage} from '../domain/growth';
 import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
 import {fetchLearned,touchPart,TOUCH_PREFERENCES,type TouchPart} from '../domain/companionGame';
@@ -748,8 +749,9 @@ function IllustratedStage(props: Props & {url:string}) {
     dirty:{Icon:Broom,text:'A little cleanup?',action:((props.petState.poopCount??0)+life.peeCount>0?'clean':'groom') as 'clean'|'groom'},
     content:{Icon:Heart,text:'',action:undefined},
   }[mood];
-  // A CALL IS LOUDER THAN A MOOD. When he asks for something, the stage says
-  // so in his own words and offers the one thing that would answer him.
+  // ONE SOURCE OF ADVICE. nextStep() decides what comes first, for the care
+  // panel and for the stage alike; the stage only says it in the dog's words.
+  const step=nextStep(props.petState,dog.name,Date.now());
   const callNeeds={
     hungry:{Icon:Utensils,text:'Hungry — feed me',action:'feed' as Interaction},
     dirty:{Icon:Broom,text:'Messy — clean me',action:((props.petState.poopCount??0)+life.peeCount>0?'clean':'groom') as Interaction},
@@ -760,9 +762,8 @@ function IllustratedStage(props: Props & {url:string}) {
     bored:{Icon:Bone,text:'Bored — play with me',action:'play' as Interaction},
   };
   const call=props.petState.call;
-  const calling=call&&!asleep&&(mood!=='sick'||call.reason==='sick')&&
-    (mood!=='tired'||!['bored','lonely','tantrum'].includes(call.reason))?callNeeds[call.reason]:null;
-  const status=calling??(mood==='content'?null:needs);
+  const calling=call&&(step.why==='call'||call.reason===mood)?callNeeds[call.reason]:null;
+  const status=(calling?.text?calling:null)??(mood==='content'?null:needs);
   const StatusIcon=status?.Icon as React.ElementType;
   const ambientText:Record<string,string>={looking:'What was that?',yawning:'A little yawn…','ear-twitch':'Did I hear you?','head-tilt':'Hmm?','tail-wag':'Happy you’re here',shake:'Shake it off!',scratch:'An itchy spot…','paw-screen':'Are you there?','nose-nudge':'Hello, you.','play-bow':'Come play!',watching:'Keeping you company',sniffing:'So many interesting smells…',wandering:'A little wander',sitting:'Watching the world',trotting:'A quick dash!',stretching:'Biiig stretch',resting:'Just resting my paws',sighing:'Sigh…',bored:'Got anything fun?',toilet:'Sniff… need to go!',toileting:'Oops…',tired:'Time for a nap',sick:'Taking it easy',sleeping:'Dreaming…'};
   /** ONE THING, ONE PLACE. While the dog sleeps the daily status already
@@ -787,10 +788,10 @@ function IllustratedStage(props: Props & {url:string}) {
       onReact={hit=>runTrick(hit?'wiggle':'tilt',true)}
       onClose={()=>{closeFinding();stopFun();}}
       onComplete={won=>{closeFinding();stopFun();showCheer(won?'Clever nose!':'Good sniffing practice!');latest.current.onMiniGameComplete?.(won,'find-treat');}}/>}
-    {!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
+    {ready&&!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
     {!game&&!finding&&cheer&&<div key={cheer.id} className="dog-cheer" aria-hidden="true">{[0,1,2].map(i=><Heart key={i} className="dog-love" style={{animationDelay:`${i*.12}s`,left:`${42+i*7}%`}} size={17} fill="currentColor"/>)}</div>}
     {!game&&!finding&&trick?.kind==='highfive'&&highFiveReady&&<button ref={pawTarget} className="paw-target" type="button" aria-label={`Give ${dog.name} a high five`} onClick={highFive}><Hand size={25} aria-hidden="true"/></button>}
-    {!game&&!finding&&!cheer&&status&&<div className={`dog-daily-status dog-daily-status--${calling?'call':mood}`} role="status">{status.action?<button type="button" data-tap-through="canvas" disabled={!!props.interactionTrigger} aria-label={`${status.action} ${dog.name}: ${status.text}`} onClick={()=>latest.current.onCare?.(status.action!)}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:mood==='tired'?<button type="button" onClick={()=>latest.current.onBed?.()}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:<span><StatusIcon size={16} aria-hidden="true"/>{status.text}</span>}</div>}
+    {ready&&!game&&!finding&&!cheer&&status&&<div className={`dog-daily-status dog-daily-status--${calling?'call':mood}`} role="status">{status.action?<button type="button" data-tap-through="canvas" disabled={!!props.interactionTrigger} aria-label={`${status.action} ${dog.name}: ${status.text}`} onClick={()=>latest.current.onCare?.(status.action!)}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:mood==='tired'?<button type="button" onClick={()=>latest.current.onBed?.()}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:<span><StatusIcon size={16} aria-hidden="true"/>{status.text}</span>}</div>}
     {toileting&&!asleep&&!props.petState.sick&&<span className="dog-pee-drops" aria-label="Having a wee"><Droplets size={20}/></span>}
     {asleep&&<svg className="dog-blanket" viewBox="0 0 300 90" aria-label="Tucked into a blanket"><path d="M12 25 Q80 8 142 24 Q216 5 286 30 L280 82 L18 82 Z" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="2"/><path d="M14 33 Q90 17 147 34 Q218 16 284 38 M58 39 L64 76 M234 39 L230 76" fill="none" stroke="var(--border-dim)" strokeWidth="2"/></svg>}
     {asleep&&<span className="absolute top-[22%] left-[30%] data text-zinc-400" aria-label="Sleeping">z z</span>}
