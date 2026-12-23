@@ -48,6 +48,7 @@ async function parkRetry(browser,viewport){
   const page=await browser.newPage({viewport});
   try{
     let fail=0,asked=0;
+    await page.addInitScript(unpainted);
     await page.route('**/expo-motion*.webp',route=>{asked++;return fail-->0?route.abort():route.continue();});
     await page.clock.install({time:new Date(2026,10,4,12)});
     await page.goto(base+'/?mode=play');
