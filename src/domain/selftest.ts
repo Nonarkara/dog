@@ -365,6 +365,7 @@ for (let i = 0; i < 400; i++) {
 }
 ok('a spotted coat has spots, and is mostly not spots', darkSpots > 20 && darkSpots < 250, `${darkSpots}/400 dark`);
 
+import {decayToNow} from '../utils/dogCalculators';
 import {frameDue,viewGap} from '../components/parkMotion';
 import {bodyPoseFor,trainingMotion} from '../components/trainingMotion';
 const sessionDog={...createPetState(),lessons:{sit:{...newLesson(),skill:.87,stage:2 as const,streak:4,sessionTrials:8,sessionStartedAt:1000},down:{...newLesson(),sessionTrials:7,sessionStartedAt:2000}}};
@@ -1504,6 +1505,15 @@ console.log('\nWALK TOGETHER');
   ok('setMotion is the same memory when nothing changes, and never set means off',(()=>{const m=mem({});return setMotion(m,false)===m&&setMotion(m,true).motion===true&&setMotion(setMotion(m,true),false).motion===false;})());
   ok('what the app writes stays valid: the switch, fractional and capped moving seconds, a logged walk',(()=>{let q=emptyRhythm(NOW);q=setMotion(q,true);q=addMoved(q,12.5,NOW);q=addMoved(q,99_999,NOW);q=logReal(q,'walk',NOW);return validRhythm(q)&&q.motion===true&&q.days[ownerDay(NOW)].moved===86_400&&validRhythm(JSON.parse(JSON.stringify(q)))&&validRhythm(setMotion(q,false));})());
   ok('the moved finding never changes the memory it reads',(()=>{const m=withMoved([60,90,150]),b=JSON.stringify(m);findings(m,NOW);return JSON.stringify(m)===b;})());
+}
+
+{
+  // Hidden time is time alone, however it is cut up; the three-day limit is for the whole absence.
+  const H=3_600_000,now=new Date(2026,10,3,16).getTime(),at=(h:number)=>now-h*H,dog=(h:number)=>createPetState(at(h));
+  const one=decayToNow(dog(3),now,[[at(3),now]]),cut=decayToNow(dog(3),now,[[at(3),at(2)],[at(2)+4_000,at(1)],[at(1)+4_000,now]]);
+  ok('three hidden hours cost the same body clock in one stretch or three',Math.abs(one.life!.bladder-cut.life!.bladder)<1&&one.life!.bladder<decayToNow(dog(3),now,[]).life!.bladder-5,`${one.life!.bladder} ${cut.life!.bladder}`);
+  const capped=decayToNow(dog(72),now,[[at(48),now]]),week=decayToNow(dog(168),now,[[at(48),now]]);
+  ok('a week away with the tab hidden costs no more than three days',week.trust===capped.trust&&week.updatedAt===now,`${week.trust} ${capped.trust}`);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);
