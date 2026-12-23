@@ -72,7 +72,7 @@ function checkZoomies(name,samples){
         window.zoomiesFrames=[];
         const sample=t=>{
           const d=canvas.dataset;
-          if(d.trick==='zoomies')window.zoomiesFrames.push({t,frame:+d.motionFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
+          if(d.trick==='zoomies')window.zoomiesFrames.push({t,frame:+d.shownFrame,blend:+d.strideBlend,x:+d.x,facing:+d.facing});
           if(t-start<4050)requestAnimationFrame(sample);
         };
         requestAnimationFrame(sample);

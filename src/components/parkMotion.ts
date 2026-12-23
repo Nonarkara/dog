@@ -16,29 +16,34 @@ export const tileUv=(index:number)=>[1/MOTION_LAYOUT.columns,1/MOTION_LAYOUT.row
 /** A moment of movement: the drawing he is leaving, the one he is entering, and how far between them. */
 export interface MotionPlace{index:number;next:number;part:number}
 // The drawings each cycle really passes through, walked from one that is whole.
-const ring=(start:number)=>{const tiles=[start];for(let i=flow.next[start];i!==start;i=flow.next[i])tiles.push(i);return tiles;};
-const towardCycle=ring(MOTION_LAYOUT.towardStart);
-const followed=new Set([MOTION_LAYOUT.runStart,MOTION_LAYOUT.walkStart,MOTION_LAYOUT.turnStart,MOTION_LAYOUT.towardStart,MOTION_LAYOUT.awayStart].flatMap(ring));
+// Each dog has his own damaged drawings, so each has his own cycles.
+const cycles=Object.fromEntries(Object.entries(flow.next).map(([name,next])=>{
+ const ring=(start:number)=>{const tiles=[next[start]];for(let i=next[tiles[0]];i!==tiles[0];i=next[i])tiles.push(i);return tiles;};
+ return [name,{next,toward:ring(MOTION_LAYOUT.towardStart),followed:new Set([MOTION_LAYOUT.runStart,MOTION_LAYOUT.walkStart,MOTION_LAYOUT.turnStart,MOTION_LAYOUT.towardStart,MOTION_LAYOUT.awayStart].flatMap(ring))}];
+}));
 /**
  * Where a continuous position falls among the drawings of one cycle. `tile` maps a
  * whole step to its atlas tile. Drawings nothing leads to are smeared: passed over.
  */
-export function motionPlace(position:number,tile:(step:number)=>number):MotionPlace{
- let from=Math.floor(position),to=from+1;
+export function motionPlace(name:string,position:number,tile:(step:number)=>number):MotionPlace{
+ const {next,followed}=cycles[name];let from=Math.floor(position),to=from+1;
  while(!followed.has(tile(from)))from--;
  while(!followed.has(tile(to)))to++;
- const index=tile(from);return {index,next:flow.next[index],part:(position-from)/(to-from)};
+ const index=tile(from);return {index,next:next[index],part:(position-from)/(to-from)};
 }
 /** The whole drawings of him walking toward you, in order; played backwards he backs away. */
-export const towardTile=(name:string,step:number)=>{const n=towardCycle.length;return flow.dogs.includes(name)?towardCycle[((step%n)+n)%n]:MOTION_LAYOUT.towardStart+step%MOTION_LAYOUT.depthFrames;};
-export const towardFrames=(name:string)=>flow.dogs.includes(name)?towardCycle.length:MOTION_LAYOUT.depthFrames;
-export const turnTile=(step:number)=>MOTION_LAYOUT.turnStart+((step%32)+32)%32;
+export const towardTile=(name:string,step:number)=>{const toward=cycles[name]?.toward,n=toward?.length;return toward?toward[((step%n)+n)%n]:MOTION_LAYOUT.towardStart+step%MOTION_LAYOUT.depthFrames;};
+export const towardFrames=(name:string)=>cycles[name]?.toward.length??MOTION_LAYOUT.depthFrames;
+/** Hachiku's views from behind are drawn in each other's place, so his far side is read the other way. */
+export const turnTile=(name:string,step:number)=>{const k=((step%32)+32)%32;return MOTION_LAYOUT.turnStart+(k>16&&flow.swapped.includes(name)?48-k:k);};
 /** Joints at this moment, so the leg rig describes the blended drawing and not the one before it. */
 export function placeRig(name:MotionArtName,place:MotionPlace):Point[]{
  const from=sourceRig(name,place.index),to=sourceRig(name,place.next);
  return from.map((p,i)=>[p[0]+(to[i][0]-p[0])*place.part,p[1]+(to[i][1]-p[1])*place.part] as Point);
 }
 export const hasFlow=(name:string)=>flow.dogs.includes(name);
+/** He has whole drawings on both legs, so he can back away to where the floor is longer. */
+export const backsUp=(name:string)=>flow.backs.includes(name);
 export const FLOW_REACH=flow.reach,FLOW_EDGE=.5/flow.cell;
 export const MOTION_FLOOR=348/384;
 /** The run drawing closest to a standing dog (legs gathered under him): where a gallop begins, turns and ends. */
@@ -124,7 +129,7 @@ export function gaitRig(source:Point[],phase:number,amount:number,heading:number
  * half its frames for one refresh and half for two, which reads as stutter.
  * "fps" is the pace on a 60 Hz screen; faster screens may draw a little more often.
  */
-export const frameDue=(now:number,last:number,fps:number)=>!last||now-last>=630/fps;
+export const frameDue=(now:number,last:number,fps:number)=>!last||now-last>=1000/fps-6.2;
 
 /** Smooth 0..1 ramp between two edges (GLSL smoothstep). */
 export const smooth01=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
