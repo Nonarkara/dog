@@ -5,11 +5,14 @@
     python3 scripts/illustrated/build-flow.py --check        hold out known drawings and report the error
 
 Build-time only: needs opencv-python and numpy. It draws nothing and invents no art.
+src/components/motionFlow.json records which dogs have a map and what follows each tile,
+so the app and this file cannot disagree.
 One cell per atlas tile, same 12 x 11 layout. A cell describes the halfway moment
 between tile i and following(i):
     R,G  travel across/down, as a share of the tile: (value-128)/127*REACH
-    B    trust: 1 = blend both drawings, 0 = they disagree here, so change over at once
+    B    trust: above SURE = blend both drawings, below = they disagree here, so change over at once
 """
+import json
 import sys
 import cv2
 import numpy as np
@@ -17,12 +20,27 @@ import numpy as np
 TILE, COLS, ROWS, CELL, REACH = 320, 12, 11, 40, .25
 DIS = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 DIS.setFinestScale(0)
+SURE = .6   # poseBridge.ts uses the same number
 Y, X = np.mgrid[0:TILE, 0:TILE].astype(np.float32)
 
+# Halfway between two authored turn drawings the interpolator smeared the face, legs
+# and tail together. Those drawings are passed over: 5 travels straight to 7.
+# 21 and 25 are Expo's: a see-through muzzle and a ghost ear. Check each dog's own before adding him.
+SMEARED = {6, 10, 18, 21, 22, 25, 26, 30}
+
+# Coming toward you, half the drawings have cut or smeared legs. Six are whole: three on each leg,
+# so his steps stay even. The away drawings are whole on one leg only and get no such cycle.
+TOWARD = [95, 80, 81, 87, 88, 89]
+
 def following(i):
+    if i == 38: return 40                         # Expo's front paw dissolves into a curl on 118, 39 and 119
+    if i in TOWARD: return TOWARD[(TOWARD.index(i) + 1) % 6]
     if i < 32: return (i + 1) % 32
     if i < 48: return i + 80                      # authored walk drawing -> its in-between
-    if i < 80: return 48 + (i - 47) % 32
+    if i < 80:
+        k = (i - 47) % 32
+        while k in SMEARED: k = (k + 1) % 32
+        return 48 + k
     if i < 96: return 80 + (i - 79) % 16
     if i < 112: return 96 + (i - 95) % 16
     return 32 + (i - 111) % 16                    # in-between -> the next authored drawing
@@ -46,6 +64,9 @@ def cell(a, b):
     still = np.abs(a - b).mean(2)[ink].mean()
     if apart[ink].mean() > still * .8: m[:] = 0; apart = np.abs(a - b).mean(2)   # the travel explains nothing: do not move
     trust = 1 - np.clip((cv2.GaussianBlur(apart, (0, 0), 4) - .04) / .10, 0, 1)
+    # Doubt spreads: a lone trusted rim round a doubtful part would linger as a thread of the old drawing.
+    trust = cv2.GaussianBlur(cv2.erode(trust.astype(np.float32), np.ones((25, 25))), (0, 0), 5)
+    m *= .25 + .75 * trust[..., None]
     small = cv2.resize(np.dstack([m / TILE, trust]), (CELL, CELL), interpolation=cv2.INTER_AREA)
     small[..., :2] = np.clip(small[..., :2] / REACH, -1, 1)
     return small
@@ -54,7 +75,7 @@ def blend(a, b, c, t):
     """Exactly what the shader does."""
     c = cv2.resize(c, (TILE, TILE), interpolation=cv2.INTER_LINEAR)
     m, v = c[..., :2] * REACH * TILE, c[..., 2]
-    k = np.clip((t - .5) / np.maximum(v, .02) + .5, 0, 1)[..., None]
+    k = np.clip((t - .5) / np.where(v > SURE, v, .001) + .5, 0, 1)[..., None]
     return at(a, -m[..., 0] * t, -m[..., 1] * t) * (1 - k) + at(b, m[..., 0] * (1 - t), m[..., 1] * (1 - t)) * k
 
 def tiles(dog):
@@ -64,6 +85,7 @@ def tiles(dog):
 
 if __name__ == '__main__':
     check, dogs = '--check' in sys.argv, [a for a in sys.argv[1:] if a[0] != '-'] or ['expo', 'hachiku', 'mali', 'oreo', 'paolo']
+    made = []
     for dog in dogs:
         t = tiles(dog)
         if check:
@@ -82,3 +104,9 @@ if __name__ == '__main__':
             out[r:r + CELL, q:q + CELL] = np.dstack([c[..., 2] * 255, c[..., 1] * 127 + 128, c[..., 0] * 127 + 128]).round().astype(np.uint8)
         cv2.imwrite(f'public/dogs/motion/{dog}-flow.webp', out, [cv2.IMWRITE_WEBP_QUALITY, 101])
         print(dog, 'longest travel', round(float(reach * REACH), 3), 'of a tile')
+        made.append(dog)
+    if made:
+        path = 'src/components/motionFlow.json'
+        try: made = sorted({*json.load(open(path))['dogs'], *made})
+        except FileNotFoundError: pass
+        json.dump({'dogs': made, 'reach': REACH, 'cell': CELL, 'next': [following(i) for i in range(128)]}, open(path, 'w'), separators=(',', ':'))

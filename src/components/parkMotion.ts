@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {VERTEX,FRAGMENT} from './illustrationShaders';
 import frames from './parkLocomotionArt.json';
+import flow from './motionFlow.json';
 
 type Point=[number,number];
 export type MotionArtName=keyof typeof frames;
@@ -12,6 +13,33 @@ export const MOTION_LAYOUT={columns:12,rows:11,frames:128,runStart:0,runFrames:3
 export const walkIndex=(k:number)=>{const s=((k%32)+32)%32;return s%2?MOTION_LAYOUT.walkMidStart+(s-1)/2:MOTION_LAYOUT.walkStart+s/2;};
 /** Atlas uv rectangle for a tile: scale (x,y) and offset (z,w). One place, so the layout is never repeated as a literal. */
 export const tileUv=(index:number)=>[1/MOTION_LAYOUT.columns,1/MOTION_LAYOUT.rows,(index%MOTION_LAYOUT.columns)/MOTION_LAYOUT.columns,1-(Math.floor(index/MOTION_LAYOUT.columns)+1)/MOTION_LAYOUT.rows] as const;
+/** A moment of movement: the drawing he is leaving, the one he is entering, and how far between them. */
+export interface MotionPlace{index:number;next:number;part:number}
+// The drawings each cycle really passes through, walked from one that is whole.
+const ring=(start:number)=>{const tiles=[start];for(let i=flow.next[start];i!==start;i=flow.next[i])tiles.push(i);return tiles;};
+const towardCycle=ring(MOTION_LAYOUT.towardStart);
+const followed=new Set([MOTION_LAYOUT.runStart,MOTION_LAYOUT.walkStart,MOTION_LAYOUT.turnStart,MOTION_LAYOUT.towardStart,MOTION_LAYOUT.awayStart].flatMap(ring));
+/**
+ * Where a continuous position falls among the drawings of one cycle. `tile` maps a
+ * whole step to its atlas tile. Drawings nothing leads to are smeared: passed over.
+ */
+export function motionPlace(position:number,tile:(step:number)=>number):MotionPlace{
+ let from=Math.floor(position),to=from+1;
+ while(!followed.has(tile(from)))from--;
+ while(!followed.has(tile(to)))to++;
+ const index=tile(from);return {index,next:flow.next[index],part:(position-from)/(to-from)};
+}
+/** The whole drawings of him walking toward you, in order; played backwards he backs away. */
+export const towardTile=(name:string,step:number)=>{const n=towardCycle.length;return flow.dogs.includes(name)?towardCycle[((step%n)+n)%n]:MOTION_LAYOUT.towardStart+step%MOTION_LAYOUT.depthFrames;};
+export const towardFrames=(name:string)=>flow.dogs.includes(name)?towardCycle.length:MOTION_LAYOUT.depthFrames;
+export const turnTile=(step:number)=>MOTION_LAYOUT.turnStart+((step%32)+32)%32;
+/** Joints at this moment, so the leg rig describes the blended drawing and not the one before it. */
+export function placeRig(name:MotionArtName,place:MotionPlace):Point[]{
+ const from=sourceRig(name,place.index),to=sourceRig(name,place.next);
+ return from.map((p,i)=>[p[0]+(to[i][0]-p[0])*place.part,p[1]+(to[i][1]-p[1])*place.part] as Point);
+}
+export const hasFlow=(name:string)=>flow.dogs.includes(name);
+export const FLOW_REACH=flow.reach,FLOW_EDGE=.5/flow.cell;
 export const MOTION_FLOOR=348/384;
 /** The run drawing closest to a standing dog (legs gathered under him): where a gallop begins, turns and ends. */
 export const GATHERED=.44;

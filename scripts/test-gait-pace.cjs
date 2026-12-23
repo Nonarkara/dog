@@ -241,8 +241,11 @@ const RUN = [0, 32];
         return samples;
       });
       if(width<400){
-        assert(seen.every(s=>s.behaviour!=='wandering'&&s.behaviour!=='trotting'),'A room too narrow for a stride offers sniffing, not treadmill walking');
-        assert(seen.every(s=>s.frame<0),'No frozen gait artwork in a room with no walking space');
+        // He walks on a phone since December 2026: he steps back to where the floor is long enough.
+        // What must still never happen is walking on the spot. test-smooth-motion.cjs proves he does walk.
+        const sideOn=f=>(f>=32&&f<48)||f>=112;
+        const steps=seen.slice(1).map((s,i)=>[seen[i],s]).filter(([a,s])=>sideOn(a.frame)&&sideOn(s.frame)&&a.frame!==s.frame);
+        assert(steps.every(([a,s])=>a.x!==s.x),'When the walking legs move, the dog covers ground: no treadmill');
       }
       const stage=await phone.locator('.region-stage').boundingBox();
       assert(stage.height>=height*.5,'The dog keeps at least half of the phone screen');
