@@ -17,7 +17,8 @@ const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/
    const worst=Math.min(...(await ground(p,sel)).map(g=>ratio(ink,g)));if(worst<4.5)low.push(`${what} ${name} ${worst.toFixed(2)}`);};
   const dogs=await p.evaluate(()=>JSON.parse(localStorage.getItem('canine_os_save_v3')).dogs.map(d=>d.id));assert(dogs.length>=5);
   // Every dog brings its own palette, so every dog is checked in every room.
-  for(const dog of dogs)for(const home of HOMES){await p.evaluate(d=>localStorage.setItem('canine_os_active_dog_id',d),dog);await p.reload();await p.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>2);await p.save(`pet.home='${home}'`);await check('.dog-stage-captions',`${dog} ${home}`);}
+  // One reload sets both the room and the dog: on GitHub's machines the page load is nearly all of this test's time.
+  for(const home of HOMES)for(const dog of dogs){await p.evaluate(([d,home])=>{const k='canine_os_save_v3',s=JSON.parse(localStorage.getItem(k));s.pets[d]={...(s.pets[d]??Object.values(s.pets)[0]),home,updatedAt:Date.now()};localStorage.setItem(k,JSON.stringify(s));localStorage.setItem('canine_os_active_dog_id',d);},[dog,home]);await p.reload();await p.waitForFunction(d=>document.querySelector('canvas')?.dataset.dog===d&&+document.querySelector('canvas').dataset.frames>2,dog);assert.equal(await p.evaluate(d=>JSON.parse(localStorage.getItem('canine_os_save_v3')).pets[d].home,dog),home);await check('.dog-stage-captions',`${dog} ${home}`);}
   for(const home of HOMES){await p.save(`pet.home='${home}';pet.sleep={...pet.sleep,asleep:true}`);await check('.dog-snore',`asleep ${home}`);}
   await p.context().close();}));
  assert.deepEqual(low,[],'Captions keep 4.5:1');
