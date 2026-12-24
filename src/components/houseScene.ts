@@ -3,18 +3,19 @@ import { publicFile } from '../utils/portal';
  * The house as a space, not a backdrop: one vanishing point, a back wall open to the garden,
  * and a floor that runs from the garden to your feet. y=0 is still the seam behind his feet.
  */
-const INK='#614c37',WOOD='#845a2f',LINE=`stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+export const INK='#614c37',WOOD='#845a2f',LINE=`stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
 const VX=0,VY=-150,L=-150,R=132,TOP=-304,FLOOR=-58; // vanishing point; the back wall
 /** A point of the back wall, carried k times nearer to you. */
 const at=(x:number,y:number,k:number)=>`${(VX+(x-VX)*k).toFixed(1)} ${(VY+(y-VY)*k).toFixed(1)}`;
 const quad=(a:[number,number],b:[number,number],k0:number,k1:number)=>`M${at(...a,k0)}L${at(...b,k0)}L${at(...b,k1)}L${at(...a,k1)}Z`;
-const each=(n:number,f:(i:number)=>string)=>Array.from({length:n},(_,i)=>f(i)).join('');
+export const each=(n:number,f:(i:number)=>string)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const FAR=30,OX=-138,OW=236,OY=-292,OH=234; // the opening
-const cloud=(x:number,y:number,s:number,slow:string)=>`<g class="house-cloud${slow}"><path transform="translate(${x} ${y}) scale(${s})" d="M-60 14C-84 14-84-12-60-13C-58-36-26-42-14-26C-4-46 32-44 38-22C58-28 74-8 62 4C70 8 66 14 56 14Z" fill="#fbfaee"/></g>`;
+export const cloud=(x:number,y:number,s:number,slow:string)=>`<g class="house-cloud${slow}"><path transform="translate(${x} ${y}) scale(${s})" d="M-60 14C-84 14-84-12-60-13C-58-36-26-42-14-26C-4-46 32-44 38-22C58-28 74-8 62 4C70 8 66 14 56 14Z" fill="#fbfaee"/></g>`;
 /** Where the sun lands: a pane on the floor, leaning as it comes. */
 const sun=(x0:number,x1:number,k0:number,k1:number,lean:number)=>{const p=(x:number,k:number)=>`${(x*k+lean*(k-1)).toFixed(1)} ${(VY+(FLOOR-VY)*k).toFixed(1)}`;return `M${p(x0,k0)}L${p(x1,k0)}L${p(x1,k1)}L${p(x0,k1)}Z`;};
 
-export const HOUSE_BOX='-200 -330 400 330';
+/** The frame of every home drawn in depth. */
+export const DEEP_BOX='-200 -330 400 330';
 export const HOUSE={
  wall:`<rect x="-4000" y="-4000" width="8000" height="8000" fill="#f1e7d2"/>
 <path d="${quad([L,TOP],[R,TOP],1,FAR)}" fill="#dcc49a"/>

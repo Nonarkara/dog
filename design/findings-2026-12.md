@@ -380,3 +380,15 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Pass 4, PASS** on the final build.
 - **Open, minor:** with a phone held sideways the dog can walk in front of the bowl.
 - **Not verified:** a real phone, Safari or Firefox; frame rate after the last line changed.
+
+### December 24 · the Farm becomes open country with depth
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, on the built page at eight sizes from 320x568 to 1920x1080, five dogs, at morning, noon, dusk and night. The owner saw a picture and a film of it first and approved it.
+
+- **Changed:** the Farm home is drawn to one vanishing point: crop rows, hills, a winding path to the barn, silo, windmill, sheep, hen and chicks, and a tree with a tyre swing. Barn, tree, fence, hay and path stay, redrawn. The loft window lights at dusk. Slow motion stops when reduced motion is asked for. Hills and barn door take each dog's palette. No AI-drawn image is used.
+- **Pass 1, REVISE:** Paolo and Mali hid keepsakes on the fence rail; the resting bowl covered the caption with a phone held sideways; chicks pecked in unison; the hen was cut by the dog; the new test guarded less than it said. All fixed. Keepsakes now hang from the tree's branch, newest on top.
+- **Pass 2, PASS.** The other six rooms' keepsakes are identical to live.
+- **Measured by the reviewer, before the last fixes:** 59.5 to 60.0 frames per second against 54.8 to 62.7 live, at 4x slowdown.
+- **Tests:** `test-living-home` covers the farm's motion, stillness under reduced motion, loft light and moon, and bowl and toys at 844x390 in both drawn rooms.
+- **Open, minor:** on wide screens a fluffy tail hides the lowest of three keepsakes, and Hachiku's also part of the second; the hen peeks from behind Paolo and Mali; the brought bowl can meet a paw with a phone held sideways.
+- **Not verified:** a real phone, Safari or Firefox.
