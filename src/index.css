@@ -1276,9 +1276,39 @@ html {font-synthesis:none;}
 .home-prop[data-brought=true] {transform:translate(var(--bring),60%);}
 .home-prop--bowl {--bring:20cqw;}
 .home-prop--toys {--bring:-26cqw;}
+/* The house has side walls: on a stage wider than its floor, his things come in from them. */
+[data-home=house] .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
+[data-home=house] .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
-.home-glow {display:none;}
+.home-glow,.house-night {display:none;}
+/* The house breathes: clouds, leaves, curtains, a chime, dust in the sun. Slow, small, and off for reduced motion. */
+.home-scene :is(.house-curtain,.house-chime,.house-tree) {transform-box:fill-box;transform-origin:50% 0;}
+.home-scene .house-tree {transform-origin:50% 100%;}
+/* A daytime nap closes the curtains; at night they stay open for the moon. */
+.house-drawn {transform:scaleX(0);transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-drawn {transform:none;}
+.house-beam {transition:opacity 1.4s;}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-beam {opacity:.35;}
+@media(prefers-reduced-motion:reduce){.house-drawn,.house-beam {transition:none;}}
+.illustrated-stage[data-daylight=night] .house-night {display:inline;}
+.illustrated-stage[data-daylight=night] .house-beam {opacity:.32;}
+.illustrated-stage[data-daylight=night] :is(.house-bird,.house-cloud) {display:none;}
+.house-mote,.house-fly {opacity:0;}
+.illustrated-stage:is([data-daylight=dusk],[data-daylight=night]) .home-lamp path {fill:#f6dc8a;}
+@media(prefers-reduced-motion:no-preference){
+.house-cloud {animation:house-drift 60s ease-in-out infinite alternate;}.house-cloud--far {animation-duration:95s;animation-direction:alternate-reverse;}
+.house-curtain {animation:house-sway 7s ease-in-out infinite alternate;}.house-curtain--right {animation-duration:9s;animation-direction:alternate-reverse;}
+.house-chime {animation:house-swing 3.4s ease-in-out infinite alternate;}.house-tree {animation:house-lean 6s ease-in-out infinite alternate;}
+.house-mote {animation:house-float 15s linear infinite;}.house-fly {animation:house-glow 5s ease-in-out infinite;}
+.house-bird {animation:house-fly 38s linear infinite;}}
+@keyframes house-drift {from {transform:translateX(-14px);} to {transform:translateX(46px);}}
+@keyframes house-sway {from {transform:skewX(-1.2deg);} to {transform:skewX(2.4deg);}}
+@keyframes house-swing {from {transform:rotate(-6deg);} to {transform:rotate(7deg);}}
+@keyframes house-lean {from {transform:skewX(-.8deg);} to {transform:skewX(1deg);}}
+@keyframes house-float {from {transform:translate(0,14px);opacity:0;} 20%,80% {opacity:.9;} to {transform:translate(18px,-34px);opacity:0;}}
+@keyframes house-glow {0%,100% {transform:none;opacity:0;} 50% {transform:translate(12px,-9px);opacity:1;}}
+@keyframes house-fly {0% {transform:translate(-160px,-236px);} 40%,100% {transform:translate(130px,-268px);}}
 /* The park keeps the same hours as the home. The dogs stay a little brighter than the lawn. */
 .park-world[data-daylight=dusk] :is(.park-scenery,.park-foreground-props) {filter:sepia(.18) brightness(.9);}
 .park-world[data-daylight=night] :is(.park-scenery,.park-foreground-props) {filter:sepia(.32) brightness(.45);}
@@ -1289,10 +1319,10 @@ html {font-synthesis:none;}
 .park-world[data-daylight=night] .park-watch-title {color:#fbfaee;}
 /* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
 .illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
-.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f6d98a;}
-.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;}
+.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f8c86a;--house-light:#f3a254;}
+.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;--house-light:#a9c4f2;}
 .illustrated-stage[data-daylight=dusk] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.18) brightness(.9);}
-.illustrated-stage[data-daylight=night] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.32) brightness(.45);}
+.illustrated-stage[data-daylight=night] :is(.home-wall,.home-floor):not(.home-light) {filter:brightness(.45) saturate(1.05);}
 .illustrated-stage[data-daylight=night] .home-lamp {filter:brightness(.95);}
 .illustrated-stage[data-daylight=night] .dog-art-layer canvas {filter:brightness(.84);}
 .illustrated-stage:is([data-daylight=dusk],[data-daylight=night]) .home-glow {display:inline;}

@@ -366,3 +366,17 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tried and dropped:** leading the turn by matching points (eyes, ears, paws). The biggest jump fell 15 to 20 per cent but the body bent out of shape.
 - **Open, minor:** the turn still jumps at about six wide gaps; when he stops after walking toward you his tail goes and his hind legs appear in one change. Both need new drawings by the owner. Some far hind legs (Oreo 49 and 63) are greyer than the next view; Paolo 55 keeps a faint smudge on one paw; a stray tick on Expo 104.
 - **Not verified:** a real phone, Safari, how smooth it feels at real speed; park walks after the last rebuild of the flow maps.
+
+### December 24 · the House becomes a room with depth and a garden
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, on the built page at seven sizes from 320x568 to 1920x1080, five dogs, at morning, noon, dusk and night. The owner saw a picture of the room first and approved it.
+
+- **Changed:** the House home is drawn in one-point perspective: beamed ceiling, side walls, floorboards, a wide opening onto a garden, light on the floor that follows the hour, and slow motion that stops when reduced motion is asked for. Lamp, sofa, rug, curtains and hill painting stay. A daytime nap draws the curtains. Night dimming is cleaner in all seven rooms, and the lamp shade lights at dusk. The other six rooms keep their drawings.
+- **Pass 1, REVISE:** bowl and toys on the wall when a phone is held sideways; the sofa ran through the wall; a slit in the closed curtains; stars over the tree and cloud; four small points. All fixed.
+- **Pass 2, REVISE:** the shortened sofa read as an armchair, one star was still on the tree. Both fixed with the drawing the reviewer tried.
+- **Measured by the reviewer:** house captions 5.2:1 or better where the reading was valid; 54 to 56 frames per second against 54 to 57 live, at 4x slowdown.
+- **Tests:** `test-living-home` now covers the garden, the moon, reduced motion, the nap curtains, and bowl and toys on the floor at 844x390.
+- **Pass 3, REVISE for one line:** the floor light tinted the sofa's left end. The light now stops at the sofa's outline.
+- **Pass 4, PASS** on the final build.
+- **Open, minor:** with a phone held sideways the dog can walk in front of the bowl.
+- **Not verified:** a real phone, Safari or Firefox; frame rate after the last line changed.
