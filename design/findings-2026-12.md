@@ -392,3 +392,16 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** `test-living-home` covers the farm's motion, stillness under reduced motion, loft light and moon, and bowl and toys at 844x390 in both drawn rooms.
 - **Open, minor:** on wide screens a fluffy tail hides the lowest of three keepsakes, and Hachiku's also part of the second; the hen peeks from behind Paolo and Mali; the brought bowl can meet a paw with a phone held sideways.
 - **Not verified:** a real phone, Safari or Firefox.
+
+### December 25 · the Apartment becomes a corner room above the city
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, on the built page at eight sizes from 320x568 to 1920x1080, five dogs, at morning, noon, dusk and night. The owner saw a picture and a film of it first and approved it.
+
+- **Changed:** the Apartment home is drawn to one vanishing point: glass behind him and at his left, a skyline, a park, a train and rooftops outside. Window, shelves, plant and lamp stay, redrawn. New: a rug, a low cabinet with a record player, and his lead on the wall. City windows light after dark, and a daytime nap lowers the blinds. No AI-drawn image is used.
+- **Pass 1, REVISE:** with a phone held sideways he walked out through the glass and stood over the rooftops; the city stopped short; train and plane appeared in view; lit windows crossed a bar and a neighbouring tower; the moon overlapped a tower; floor light climbed the skirting; one pot was drawn twice. All fixed.
+- **Shared code:** `floorReach` keeps him between the side walls in the House and the Apartment. At ordinary sizes the stage edge limits him first, so his range there is unchanged; the other rooms keep the full width.
+- **Pass 2, PASS.** After it, a seam in the repeated rooftops (sideways only) was fixed by repeating each row on its own; checked by the builder only.
+- **Measured by the reviewer, before the last fixes:** 61.2 to 62.7 page frames per second against 61.7 to 62.5 live, at 4x slowdown.
+- **Tests:** `test-living-home` covers the apartment's motion, stillness, lamp, moon, blinds, bowl and toys, and that he stays between the walls at 900x420. That last check failed on the first build at -1.38 stage heights.
+- **Open, minor:** the wall check cannot fail in a run where he happens to stay put. `test-motion-depth` fails now and then on the live build too (2 of 8 runs; 0 of 8 here).
+- **Not verified:** a real phone, Safari or Firefox; frame rate after the fixes.
