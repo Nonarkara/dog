@@ -431,16 +431,17 @@ export function IllustratedPark(props:Props){
       if(gaitNow==='run')a.stride=Math.floor(a.stride)+GATHERED;
       a.gait=gaitNow;a.gaitAt=now;
      }
-     const turnView=(((Math.PI-a.view)/(Math.PI*2))%1+1)%1*32,turned=motionPlace(a.motionFile!,turnView,step=>turnTile(a.motionFile!,step)),map=a.motionMap;
-     const place=map?side?motionPlace(a.motionFile!,a.stride*32,running?step=>((step%32)+32)%32:walkIndex):depth?Math.sin(a.view)>0?motionPlace(a.motionFile!,a.stride*towardFrames(a.motionFile!),step=>towardTile(a.motionFile!,step)):motionPlace(a.motionFile!,a.stride*16,step=>96+((step%16)+16)%16):turned:null;
-     const index=place?place.index:side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):depth?(Math.sin(a.view)>0?80:96)+Math.floor(a.stride*16)%16:turned.part<.5?turned.index:turned.next;
+     const turnView=(((Math.PI-a.view)/(Math.PI*2))%1+1)%1*32,map=a.motionMap;
+     const facing=!depth?motionPlace(a.motionFile!,turnView,step=>turnTile(a.motionFile!,step)):Math.sin(a.view)>0?motionPlace(a.motionFile!,a.stride*towardFrames(a.motionFile!),step=>towardTile(a.motionFile!,step)):motionPlace(a.motionFile!,a.stride*16,step=>96+((step%16)+16)%16);
+     const place=map?side?motionPlace(a.motionFile!,a.stride*32,running?step=>((step%32)+32)%32:walkIndex):facing:null;
+     const index=place?place.index:side?(running?Math.floor(a.stride*32)%32:walkIndex(Math.floor(a.stride*32))):facing.part<.5?facing.index:facing.next;
      a.place=place;a.shownTile=place&&place.part>.5?place.next:index;
      a.motionFrame=index;a.raster=a.motionFrames[index];a.facing=side&&Math.cos(a.view)>0?-1:1;
      const from=place?placeRig(a.motionFile!,place):sourceRig(a.motionFile!,index),gait=gaitRig(from,a.stride,0,a.heading,index===56||index===72,a.w/standWidth(a));
      // IN-BETWEENS: a walk has 32 drawings (16 authored, 16 RIFE in-betweens), about 16 a second. Between two drawings the
      // legs are warped from this drawing's joints toward the next one's, so the stride
      // moves every frame instead of in stop-motion steps.
-     {const walking=side&&!running,cycle=side?32:depth?16:0,strideEase=smooth01(.06,.56,a.blend);if(cycle){const f=a.stride*cycle,t=(f-Math.floor(f))*strideEase,base=index-(Math.floor(f)%cycle),next=place?from:sourceRig(a.motionFile!,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle),standRig=sourceRig(a.motionFile!,48+Math.round(turnView)%32);for(let j=4;j<16;j++){const gx=from[j][0]+(next[j][0]-from[j][0])*t,gy=from[j][1]+(next[j][1]-from[j][1])*t;gait.points[j][0]=standRig[j][0]+(gx-standRig[j][0])*strideEase;gait.points[j][1]=standRig[j][1]+(gy-standRig[j][1])*strideEase;}}}
+     {const walking=side&&!running,cycle=side?32:depth?16:0,strideEase=smooth01(.06,.56,a.blend);if(cycle){const f=a.stride*cycle,t=(f-Math.floor(f))*strideEase,base=index-(Math.floor(f)%cycle),next=place||depth?from:sourceRig(a.motionFile!,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle),standRig=sourceRig(a.motionFile!,48+Math.round(turnView)%32);for(let j=4;j<16;j++){const gx=from[j][0]+(next[j][0]-from[j][0])*t,gy=from[j][1]+(next[j][1]-from[j][1])*t;gait.points[j][0]=standRig[j][0]+(gx-standRig[j][0])*strideEase;gait.points[j][1]=standRig[j][1]+(gy-standRig[j][1])*strideEase;}}}
      if(side&&!running)registerWalkStance(a.motionFile!,a.stride*32,gait.points,smooth01(.06,.56,a.blend));
      a.strideSize=(running?.46:WALK_STRIDE_RATIO)*(a.own?166:142)*unit*growth.scale/standWidth(a)*gaitFit(a.motionFile!,index);motionPoints=gait.points;contactFlags=frameArt(a.motionFile!,index).feet.map(point=>point[1]>.883);
      u.running.value=running?1:0;u.runNeck.value.set(...runNeckFor(index));u.settling.value=!reduced.matches?Math.sin(smooth01(0,1,a.blend)*Math.PI)*.09:0;

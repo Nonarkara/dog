@@ -6,7 +6,7 @@ import flow from './motionFlow.json';
 type Point=[number,number];
 export type MotionArtName=keyof typeof frames;
 // 12 x 11 tiles of 320 px = 3840 x 3520: inside the 4096 px texture limit of older phones.
-// Frames 0..111 never move. 112..127 are RIFE in-betweens for the walk: 112+j is
+// Every frame keeps its place in the sheet. 112..127 are RIFE in-betweens for the walk: 112+j is
 // the drawing between authored walk frames 32+j and 32+(j+1)%16.
 export const MOTION_LAYOUT={columns:12,rows:11,frames:128,runStart:0,runFrames:32,walkStart:32,walkFrames:16,walkMidStart:112,walkSteps:32,turnStart:48,turnFrames:32,towardStart:80,awayStart:96,depthFrames:16} as const;
 /** Atlas tile for step k (0..31) of the 32-drawing walk: even = authored, odd = in-between. */
@@ -42,8 +42,6 @@ export function placeRig(name:MotionArtName,place:MotionPlace):Point[]{
  return from.map((p,i)=>[p[0]+(to[i][0]-p[0])*place.part,p[1]+(to[i][1]-p[1])*place.part] as Point);
 }
 export const hasFlow=(name:string)=>flow.dogs.includes(name);
-/** He has whole drawings on both legs, so he can back away to where the floor is longer. */
-export const backsUp=(name:string)=>flow.backs.includes(name);
 export const FLOW_REACH=flow.reach,FLOW_EDGE=.5/flow.cell;
 export const MOTION_FLOOR=348/384;
 /** The run drawing closest to a standing dog (legs gathered under him): where a gallop begins, turns and ends. */
@@ -51,7 +49,8 @@ export const GATHERED=.44;
 /** Signed angle from one view to another. A full about-face goes round by the front, where his face is. */
 export function viewGap(view:number,goal:number){
  const gap=Math.atan2(Math.sin(goal-view),Math.cos(goal-view));
- return Math.abs(gap)<3?gap:Math.cos(view)<0?-Math.abs(gap):Math.abs(gap);
+ // Already facing you or away, both ways round are the same: keep to one, or he flips between them for ever.
+ return Math.abs(gap)<3?gap:Math.cos(view)<-.15?-Math.abs(gap):Math.abs(gap);
 }
 export const turnAngle=(from:number,to:number,limit:number)=>from+Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(to-from),Math.cos(to-from))));
 // A stride is advanced by distance, never by a free-running animation clock.

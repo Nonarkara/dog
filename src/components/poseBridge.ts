@@ -108,7 +108,8 @@ export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform 
   if(flowing<.5)return texture2D(art,u*artTile.xy+artTile.zw);
   vec3 m=texture2D(flow,clamp(u,${FLOW_EDGE},${1-FLOW_EDGE})*artTile.xy+artTile.zw).rgb;
   vec2 d=(m.rg*255.-128.)/127.*vec2(${FLOW_REACH},-${FLOW_REACH});
-  vec4 c=mix(tap(artTile,u-d*part),tap(nextTile,u+d*(1.-part)),clamp((part-.5)/(m.b>.6?m.b:.001)+.5,0.,1.));
+  // .4995, not .5: where the drawings disagree and he stops exactly halfway, one of them must win.
+  vec4 c=mix(tap(artTile,u-d*part),tap(nextTile,u+d*(1.-part)),clamp((part-.4995)/(m.b>.6?m.b:.001)+.5,0.,1.));
   c.rgb/=max(c.a,.001);
   // The drawings were cut from a green screen; no dog is green.
   c.g=min(c.g,max(c.r,c.b));return c;}`)

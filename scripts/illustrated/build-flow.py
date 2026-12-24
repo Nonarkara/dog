@@ -28,15 +28,14 @@ Y, X = np.mgrid[0:TILE, 0:TILE].astype(np.float32)
 # The drawing before a gap travels straight to the one after it.
 DAMAGED = {
     'expo': {118, 39, 119, 54, 58, 66, 69, 70, 73, 74, 78},
-    'paolo': {112, 33, 113, 114, 35, 37, 118, 39, 124, 45, 127, 53, 54, 57, 58, 66, 69, 70, 71, 74, 75, 78, 86, 87, 94, 99, 102, 107},
-    'oreo': {112, 33, 35, 53, 54, 57, 58, 59, 66, 69, 70, 71, 74, 78, 102, 110},
-    'mali': {33, 116, 37, 117, 43, 123, 124, 45, 47, 127, 54, 58, 66, 69, 70, 71, 73, 74, 75, 78, 98, 102, 106, 110},
-    'hachiku': {37, 39, 45, 47, 54, 57, 58, 65, 66, 74, 78, 79, 86, 87, 94, 98, 103, 106, 110},
+    'paolo': {112, 33, 113, 114, 35, 37, 118, 39, 124, 45, 127, 53, 54, 57, 58, 66, 69, 70, 71, 74, 75, 78},
+    'oreo': {112, 33, 35, 53, 54, 57, 58, 59, 66, 69, 70, 71, 74, 78},
+    'mali': {33, 116, 37, 117, 43, 123, 124, 45, 47, 127, 54, 58, 66, 69, 70, 71, 73, 74, 75, 78},
+    'hachiku': {37, 39, 45, 47, 54, 57, 58, 65, 66, 74, 78, 79},
 }
-# Coming toward you, half the drawings have cut or smeared legs. These dogs have six whole ones,
-# three on each leg, so their steps stay even and they can also back away. Paolo and Hachiku have
-# whole drawings on one leg only.
-TOWARD = {'expo': [95, 80, 81, 87, 88, 89], 'mali': [95, 80, 81, 87, 88, 89], 'oreo': [81, 83, 84, 91, 92, 93]}
+# Toward you and away, a step is four drawings: one leg, both, the other leg, both.
+# scripts/illustrated/draw-steps.py makes them from the one whole authored drawing of each.
+DEPTH = [[80, 84, 88, 92], [96, 100, 104, 108]]
 
 # His two views from behind are drawn in each other's place: in tile order his head jumps to the
 # other side halfway round. The far side of his turn is played the other way.
@@ -52,13 +51,12 @@ def step(dog, i):
     if i < 80:
         if dog in SWAPPED and i >= 64: return 79 if i == 64 else 48 if i == 65 else i - 1
         return 48 + (i - 47) % 32
-    if i < 96: return 80 + (i - 79) % 16
-    if i < 112: return 96 + (i - 95) % 16
     return 32 + (i - 111) % 16                    # in-between -> the next authored drawing
 
 def following(dog, i):
-    toward = TOWARD.get(dog)
-    if toward and 80 <= i < 96: return toward[(toward.index(i) + 1) % 6] if i in toward else toward[0]
+    if 80 <= i < 112:
+        ring = DEPTH[i >= 96]
+        return ring[(ring.index(i) + 1) % 4] if i in ring else ring[0]
     i = step(dog, i)
     while i in DAMAGED[dog]: i = step(dog, i)
     return i
@@ -94,7 +92,7 @@ def blend(a, b, c, t):
     """Exactly what the shader does."""
     c = cv2.resize(c, (TILE, TILE), interpolation=cv2.INTER_LINEAR)
     m, v = c[..., :2] * REACH * TILE, c[..., 2]
-    k = np.clip((t - .5) / np.where(v > SURE, v, .001) + .5, 0, 1)[..., None]
+    k = np.clip((t - .4995) / np.where(v > SURE, v, .001) + .5, 0, 1)[..., None]
     return at(a, -m[..., 0] * t, -m[..., 1] * t) * (1 - k) + at(b, m[..., 0] * (1 - t), m[..., 1] * (1 - t)) * k
 
 def tiles(dog):
@@ -108,14 +106,13 @@ if __name__ == '__main__':
     for dog in dogs:
         t = tiles(dog)
         if check:
-            for name, held in {'walk': range(32, 48), 'run': range(32), 'turn': range(48, 80), 'toward': range(80, 96), 'away': range(96, 112)}.items():
+            for name, held in {'walk': range(32, 48), 'run': range(32), 'turn': range(48, 80)}.items():   # a step toward or away swaps legs at every drawing, which nothing can predict
                 before, after = [], []
                 for i in held:
                     j = following(dog, i); k = following(dog, j); ink = t[j][..., 3] > .1
                     before.append(np.abs(t[i] - t[j])[ink].mean() * 255); after.append(np.abs(blend(t[i], t[k], cell(t[i], t[k]), .5) - t[j])[ink].mean() * 255)
                 print(f'{dog:8}{name:7} held {np.mean(before):5.1f}  blended {np.mean(after):5.1f}  worst {max(after):5.1f}')
-                # A six-drawing walk toward you swaps legs at the held-out step, which nothing can predict: only ask that it is no worse.
-                assert np.mean(after) < np.mean(before) * (1 if name == 'toward' else .75), f'{dog} {name}: the map no longer earns its place'
+                assert np.mean(after) < np.mean(before) * .75, f'{dog} {name}: the map no longer earns its place'
             continue
         out = np.zeros((ROWS * CELL, COLS * CELL, 3), np.uint8); reach = 0
         for i in range(128):
@@ -129,4 +126,4 @@ if __name__ == '__main__':
         path = 'src/components/motionFlow.json'
         try: made = sorted({*json.load(open(path))['dogs'], *made})
         except FileNotFoundError: pass
-        json.dump({'dogs': made, 'reach': REACH, 'cell': CELL, 'backs': sorted(TOWARD), 'swapped': SWAPPED, 'next': {d: [following(d, i) for i in range(128)] for d in made}}, open(path, 'w'), separators=(',', ':'))
+        json.dump({'dogs': made, 'reach': REACH, 'cell': CELL, 'swapped': SWAPPED, 'next': {d: [following(d, i) for i in range(128)] for d in made}}, open(path, 'w'), separators=(',', ':'))
