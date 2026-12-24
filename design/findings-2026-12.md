@@ -352,3 +352,17 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **One colour on purpose:** each chart shows one series, so none needs a legend or a new colour.
 - **Open, minor:** on wide screens a need bubble or "Dreaming" passes over keepsakes; a resting Hachiku covers one in school and house, and Paolo covers the oldest of three on the farm; at 900x420 they are too small to read. The notebook lists them all. If the device clock is moved back, training stops counting until it catches up.
 - **Not verified:** a completed cups game, a real phone, Safari, a screen reader, a fluent reading of the new Thai sentence.
+
+### December 24 · walking toward you and away, and turns without green
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, over three passes on the built page at 390x844 and 1280x720, five dogs, full and small art.
+
+- **Changed:** a walk toward you or away is four whole drawings for every dog (one leg, both, the other leg, both), made from the one authored drawing of each and as tall as the standing view. Paolo and Hachiku can now back up and walk on a phone. The generated in-between views of the turn lost their green-screen tint; the authored views are untouched. No AI-drawn image is used.
+- **Fixed, older:** a park dog sent away while facing you flipped for ever; a dog stopping exactly between two drawings that disagree showed both at once; without a flow map the park mixed smeared walking drawings in.
+- **Measured, walking toward you, biggest change between two frames, live to new:** Expo 4.3 to 2.2, Paolo 10.9 to 5.6, Mali 8.2 to 4.3, Oreo 7.7 to 4.1, Hachiku 7.0 to 4.3.
+- **Pass 1, BLOCK:** new model-drawn turn views froze as a double image where a dog holds still, tore Paolo's face and were off-model. All removed; the turn keeps its drawings and route.
+- **Pass 2, PASS.** The size jump, the park without a map, and the weakened tests were fixed.
+- **Pass 3, PASS**, after the green was removed: worst used view 1169 green pixels before, 16 after; outlines identical.
+- **Tried and dropped:** leading the turn by matching points (eyes, ears, paws). The biggest jump fell 15 to 20 per cent but the body bent out of shape.
+- **Open, minor:** the turn still jumps at about six wide gaps; when he stops after walking toward you his tail goes and his hind legs appear in one change. Both need new drawings by the owner. Some far hind legs (Oreo 49 and 63) are greyer than the next view; Paolo 55 keeps a faint smudge on one paw; a stray tick on Expo 104.
+- **Not verified:** a real phone, Safari, how smooth it feels at real speed; park walks after the last rebuild of the flow maps.

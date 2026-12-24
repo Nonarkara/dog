@@ -1,6 +1,6 @@
 import {loadMotionAtlas,loadMotionMap,readMotionFile,prepareSheet} from '../utils/motionAtlas';
 import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,showPlace,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
-import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,backsUp,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
+import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
 import {nextStep} from '../domain/nextStep';
 import {growthStage} from '../domain/growth';
 import {chooseBehaviour,type DogBehaviour,type Starts} from './dogBehaviour';
@@ -441,7 +441,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // A phone may have room to sniff but not to complete a stride. Do not
       // advertise walking or cycle feet against a wall when there is no floor.
       // On a phone the floor is long enough only further back, so he walks there first.
-      if((idle==='wandering'||idle==='trotting')&&atlas&&walkingRoom<.25&&!reduced.matches&&backsUp(artName)&&t>=nextStepBack){
+      if((idle==='wandering'||idle==='trotting')&&atlas&&walkingRoom<.25&&!reduced.matches&&hasFlow(artName)&&t>=nextStepBack){
         const back=(camera.right-camera.left-barSpace-.10-.5)/(4*floorBox.half*baseSize);
         if(back>=.55&&runDepth===1&&shownPose==='stand'&&now-poseChangedAt>=transitionDuration&&canPlay()){stepDepth=Math.min(.9,back);dailyUntil+=STEP_BACK_SECONDS+2*QUARTER_TURN;nextStepBack=t+12;runTrick('stepback');}
       }
@@ -683,7 +683,7 @@ function IllustratedStage(props: Props & {url:string}) {
         // Interpolate the leg joints between authored stride drawings, as in
         // the park: animation advances each display frame without new textures.
         // The walk is 32 drawings (16 authored + 16 in-betweens at 112..127), so its
-        // legs blend between neighbouring drawings; toward/away still use 16.
+        // legs blend between neighbouring drawings; toward/away use four.
         const walking=(index>=MOTION_LAYOUT.walkStart&&index<MOTION_LAYOUT.turnStart)||index>=MOTION_LAYOUT.walkMidStart;
         const depthKind=index>=MOTION_LAYOUT.towardStart&&index<MOTION_LAYOUT.walkMidStart;
         const cycle=index<32||walking?32:depthKind?16:0;

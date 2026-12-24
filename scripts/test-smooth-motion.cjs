@@ -8,7 +8,7 @@
  *   3. On a phone he steps back to where the floor is long enough, walks side-on, and comes home.
  *   4. A small sheet that fails at first is asked for again, and he still walks.
  *   5. Without the map he still walks: the map is an extra, never a requirement. Refused or never answered.
- *   6. Drawings with a cut or smeared leg (behind him, and half of those facing you) stay off the home stage.
+ *   6. Of the walks toward you and away, only the whole drawings are shown.
  *   7. Walking home after a stroll says nothing: only a trick you asked for speaks.
  *   8. The park asks again for a sheet that failed, like home does.
  */
@@ -40,7 +40,7 @@ async function watch(browser,viewport,seconds,setup=async()=>{},enough=()=>false
   }finally{await page.close();}
 }
 const ids={Paolo:'paolo-pug',Oreo:'oreo-frenchie',Mali:'mali-2022',Hachiku:'shiba-chai'};
-const cut=m=>m>=96&&m<112||[39,118,119,82,83,84,85,86,90,91,92,93,94].includes(m);
+const STEPS=[[80,84,88,92],[96,100,104,108]],cut=m=>m>=80&&m<112&&!STEPS.flat().includes(m)||[39,118,119].includes(m);
 const flow=require('../src/components/motionFlow.json');
 /** Every drawing a dog's cycles really pass through, and the order of his turn. */
 const cycle=(next,start)=>{const c=[next[start]];while(next[c.at(-1)]!==c[0])c.push(next[c.at(-1)]);return c;};
@@ -84,18 +84,19 @@ const held=seen=>{let same=0,total=0;for(let i=1;i<seen.length;i++){const a=seen
   try{
     const phone={width:390,height:844};let refused=0;
     // Found by eye, so written out: a rebuilt map must not bring one of these back.
-    const damaged={paolo:[33,35,54,58,66,70,74,86,94,99,112,113,114],oreo:[33,54,58,59,66,69,70,74,78,86,94,102,110,112],mali:[37,54,58,70,74,86,94,102,110,117,123,124],hachiku:[54,58,65,66,79,86,94,98,106]};
+    const damaged={paolo:[33,35,54,58,66,70,74,112,113,114],oreo:[33,54,58,59,66,69,70,74,78,112],mali:[37,54,58,70,74,117,123,124],hachiku:[54,58,65,66,79]};
     for(const [dog,bad] of Object.entries(damaged)){const used=[0,32,48,80,96].flatMap(start=>cycle(flow.next[dog],start));assert.deepEqual(bad.filter(m=>used.includes(m)),[],dog+' shows no damaged drawing');}
+    for(const [dog,next] of Object.entries(flow.next))for(const ring of STEPS)assert.deepEqual(cycle(next,ring[3]),ring,dog+' steps on one leg, both, the other, both');
     // Seen from behind, Hachiku's head is on the right in 75..77 and on the left in 67..69.
     assert.deepEqual(flow.swapped,['hachiku'],'Only his far side was drawn in reverse');const round=cycle(flow.next.hachiku,48);assert(round.indexOf(76)<round.indexOf(72)&&round.indexOf(72)<round.indexOf(68),'Hachiku turns round one way');
-    for(const [dog,backs] of [['Paolo',false],['Oreo',true],['Mali',true],['Hachiku',false]]){
+    for(const dog of ['Paolo','Oreo','Mali','Hachiku']){
       // He strolls when he feels like it, so wait for enough of a walk, not for a time.
       const strolled=n=>s=>sideOn(s.m)&&--n<0;
-      const [there,room]=await Promise.all([watch(browser,phone,backs?150:20,undefined,s=>s.trick==='stepback',dog),watch(browser,{width:1280,height:720},150,undefined,strolled(120),dog)]);
+      const [there,room]=await Promise.all([watch(browser,phone,150,undefined,s=>s.trick==='stepback',dog),watch(browser,{width:1280,height:720},150,undefined,strolled(120),dog)]);
       const seen=[...there,...room],walk=held(seen),used=new Set([0,32,48,80,96].flatMap(start=>cycle(flow.next[dog.toLowerCase()],start)));
       assert.equal(walk.same,0,dog+': every frame of a walk is a new moment');assert(walk.total>60,`${dog} walks (${walk.total} frames)`);
       assert.deepEqual([...new Set(seen.filter(s=>s.map==='true'&&s.m>=0&&!used.has(s.m)).map(s=>s.m))],[],dog+' stays on his whole drawings');
-      assert.equal(there.some(s=>s.trick==='stepback'),backs,backs?dog+' backs up on a phone to walk':dog+' has no whole drawings to back up with');
+      assert(there.some(s=>s.trick==='stepback'),dog+' backs up on a phone to walk');
       console.log(`${dog}: ${walk.total} walking frames, none held`);
     }
     // Fewer frames must not mean a slower dog; and with no map he still passes over his damaged drawings.

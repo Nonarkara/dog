@@ -371,7 +371,7 @@ for (let i = 0; i < 400; i++) {
 ok('a spotted coat has spots, and is mostly not spots', darkSpots > 20 && darkSpots < 250, `${darkSpots}/400 dark`);
 
 import {decayToNow} from '../utils/dogCalculators';
-import {frameDue,viewGap} from '../components/parkMotion';
+import {frameDue,motionPlace,turnTile,viewGap} from '../components/parkMotion';
 import {bodyPoseFor,trainingMotion} from '../components/trainingMotion';
 const sessionDog={...createPetState(),lessons:{sit:{...newLesson(),skill:.87,stage:2 as const,streak:4,sessionTrials:8,sessionStartedAt:1000},down:{...newLesson(),sessionTrials:7,sessionStartedAt:2000}}};
 const ended=endPracticeSession(sessionDog);
@@ -1169,6 +1169,9 @@ for(const hz of [59.94,60,60.5,75,90,120,120.5,144,165]){
   for(let i=1;i<2000;i++){const now=1+i*1000/hz;if(frameDue(now,last,60)){gaps.add(Math.round((now-last)*hz/1000));last=now;}}
   ok(`a moving dog is drawn on an even beat at ${hz} Hz`,gaps.size===1,[...gaps].join('/'));
 }
+// Side, front, side and back are where he stops: a stop halfway between two drawings shows two dogs at once.
+for(const name of ['expo','paolo','mali','oreo','hachiku'])ok(name+' stops on whole drawings',[0,8,16,24].every(view=>motionPlace(name,view,step=>turnTile(name,step)).part===0));
+{let view=Math.PI/2+.01,turned=0;for(let i=0;i<60;i++){const gap=viewGap(view,-Math.PI/2);view+=Math.sign(gap)*Math.min(.12,Math.abs(gap));turned=Math.max(turned,Math.abs(Math.sin(view)-1));}ok('sent away while facing you, he turns round',turned>1.99);}
 // A full about-face goes round by the front, from either side.
 ok('he turns by the front',viewGap(Math.PI,0)<-3&&viewGap(0,Math.PI)>3&&Math.abs(viewGap(.2,.5)-.3)<1e-9);
 
