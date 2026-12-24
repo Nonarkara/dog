@@ -1277,14 +1277,14 @@ html {font-synthesis:none;}
 .home-prop--bowl {--bring:20cqw;}
 .home-prop--toys {--bring:-26cqw;}
 /* The house has side walls: on a stage wider than its floor, his things come in from them. */
-[data-home=house] .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
-[data-home=house] .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
+:is([data-home=house],[data-home=farm]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
+:is([data-home=house],[data-home=farm]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
 .home-glow,.house-night {display:none;}
 /* The house breathes: clouds, leaves, curtains, a chime, dust in the sun. Slow, small, and off for reduced motion. */
-.home-scene :is(.house-curtain,.house-chime,.house-tree) {transform-box:fill-box;transform-origin:50% 0;}
-.home-scene .house-tree {transform-origin:50% 100%;}
+.home-scene :is(.house-curtain,.house-chime,.house-tree,.farm-swing,.farm-mill,.farm-peck,.farm-graze) {transform-box:fill-box;transform-origin:50% 0;}
+.home-scene .house-tree {transform-origin:50% 100%;}.home-scene .farm-mill {transform-origin:50% 50%;}.home-scene .farm-peck {transform-origin:20% 90%;}.home-scene .farm-graze {transform-origin:0 0;}
 /* A daytime nap closes the curtains; at night they stay open for the moon. */
 .house-drawn {transform:scaleX(0);transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
 .illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-drawn {transform:none;}
@@ -1301,7 +1301,11 @@ html {font-synthesis:none;}
 .house-curtain {animation:house-sway 7s ease-in-out infinite alternate;}.house-curtain--right {animation-duration:9s;animation-direction:alternate-reverse;}
 .house-chime {animation:house-swing 3.4s ease-in-out infinite alternate;}.house-tree {animation:house-lean 6s ease-in-out infinite alternate;}
 .house-mote {animation:house-float 15s linear infinite;}.house-fly {animation:house-glow 5s ease-in-out infinite;}
-.house-bird {animation:house-fly 38s linear infinite;}}
+.house-bird {animation:house-fly 38s linear infinite;}
+.farm-mill {animation:farm-turn 14s linear infinite;}.farm-swing {animation:house-swing 4.2s ease-in-out infinite alternate;}
+.farm-peck {animation:farm-peck 6s ease-in-out infinite;}.farm-graze {animation:farm-peck 11s ease-in-out infinite;}}
+@keyframes farm-turn {to {transform:rotate(1turn);}}
+@keyframes farm-peck {0%,52%,70%,100% {transform:none;} 58%,64% {transform:rotate(38deg);}}
 @keyframes house-drift {from {transform:translateX(-14px);} to {transform:translateX(46px);}}
 @keyframes house-sway {from {transform:skewX(-1.2deg);} to {transform:skewX(2.4deg);}}
 @keyframes house-swing {from {transform:rotate(-6deg);} to {transform:rotate(7deg);}}

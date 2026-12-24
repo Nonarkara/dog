@@ -1,6 +1,7 @@
 import { publicFile } from '../utils/portal';
 import type {PetState} from '../domain/types';
-import {HOUSE,HOUSE_BOX} from './houseScene';
+import {HOUSE,DEEP_BOX} from './houseScene';
+import {FARM} from './farmScene';
 import {dailyMood} from '../domain/dailyLife';
 import {keepsakes,KEEPSAKES_SHOWN,type KeepsakeId} from '../domain/keepsakes';
 /**
@@ -35,14 +36,8 @@ const pane=(x:number,y:number,w:number,h:number,frame:string)=>`<rect x="${x}" y
 const skirting=(fill:string)=>`<path d="M-4000-10H4000V0H-4000Z" fill="${fill}" stroke="${INK}" stroke-width="2"/>`;
 
 const SCENES:Record<HomeId,{wall:string;floor:string}>={
-  house:{wall:svg(HOUSE_BOX,'xMidYMax meet',HOUSE.wall),floor:svg('-200 0 400 120','xMidYMin slice',HOUSE.floor)},
-  farm:{
-    wall:wall('var(--home-open,#e6eff0)',`<circle cx="30" cy="-226" r="16" fill="var(--home-sun,#f2df9e)"/><path d="M-4000-50C-300-120-160-70-20-96S220-130 4000-60V0H-4000Z" fill="#c8d4b4"/><path d="M-4000-24C-260-64-120-30 40-56S260-70 4000-30V0H-4000Z" fill="#bbc6a9"/>
-<path d="M-224-130L-148-180L-72-130V0H-224Z" fill="#a8553a" ${LINE}/><path d="M-234-122L-148-190L-62-122" fill="none" stroke="${INK}" stroke-width="7"/><rect x="-178" y="-70" width="60" height="70" fill="#8e4630" ${LINE}/><path d="M-178-70L-118 0M-118-70L-178 0" stroke="#fbfaee" stroke-width="4"/><rect x="-158" y="-152" width="22" height="22" fill="#fbfaee" ${LINE}/>
-${tree(170,-126,.75)}<path d="M80-44H4000M80-24H4000" stroke="#845a2f" stroke-width="6"/>${lines(4,i=>`<path d="M${92+i*48}-58V0" stroke="#77624e" stroke-width="7"/>`)}
-<path d="M-70-44H0V0H-70Z" fill="#e2c47c" ${LINE}/><path d="M-70-29H0M-70-14H0" stroke="#c9a85a" stroke-width="2.5"/>`),
-    floor:floor('#cfdcbc',`<path d="M-110 0C-90 50-40 76 10 120H140C90 76 50 40 34 0Z" fill="#e2d3b0"/>${lines(16,i=>`<path d="M${-280+i*36} ${24+(i*37)%80}l-4-6m4 6l4-7" stroke="#a9b994" stroke-width="2.5" fill="none"/>`)}`),
-  },
+  house:{wall:svg(DEEP_BOX,'xMidYMax meet',HOUSE.wall),floor:svg('-200 0 400 120','xMidYMin slice',HOUSE.floor)},
+  farm:{wall:svg(DEEP_BOX,'xMidYMax meet',FARM.wall),floor:''},
   apartment:{
     wall:wall('#eceae2',`<rect x="-196" y="-250" width="170" height="168" fill="#deebed" stroke="#4f5550" stroke-width="6"/>
 <path d="M-193-85V-150h20v-24h18v-34h16v50h20v-26h22v72h18v-90h20v34h18v56h12V-85Z" fill="#b3c4c5"/>${lines(8,i=>`<rect x="${-186+(i%4)*40}" y="${-140+Math.floor(i/4)*24}" width="6" height="8" fill="#fbfaee"/>`)}<path d="M-111-250V-82M-196-166H-26" stroke="#4f5550" stroke-width="4"/>
@@ -81,8 +76,9 @@ ${[[-80,-230],[70,-250],[110,-160],[-150,-126],[40,-190]].map(([x,y])=>`<path d=
 // Inline SVG inherits the selected dog's palette. Keep wood, plants and sky
 // material colors; wall, upholstery and cushions carry the companion's identity.
 // A lamp is its own layer, so the evening can dim the room around it.
-const LAMPS:Partial<Record<HomeId,{at:string;art:string}>>={
+const LAMPS:Partial<Record<HomeId,{at:string;art:string;far?:number}>>={
   house:{at:'cx="-196" cy="-124"',art:`<path d="M-196-112V-4M-214-4H-178M-196-112Q-218-112-222-136H-170Q-174-112-196-112Z" fill="#e2c47c" ${LINE}/>`},
+  farm:{at:'cx="-175" cy="-192"',far:.45,art:`<path d="M-183-184V-200H-167V-184Z" fill="#fbfaee" ${LINE}/>`},
   apartment:{at:'cx="184" cy="-183"',art:`<path d="M184 0V-170M168 0H200M184-170Q168-170 164-196H204Q200-170 184-170Z" fill="#e2c47c" ${LINE}/>`},
 };
 /** What stands on the floor comes from his real state: food in the bowl while he is fed, toys out when he is bored, a bed under him when he sleeps. */
@@ -104,17 +100,18 @@ const KEEPSAKES:Record<KeepsakeId,string>={
  diploma:`<path d="M0 10H30V32H0Z" fill="#fbfaee" ${LINE}/><path d="M6 16H24M6 21H24" stroke="${INK}" stroke-width="1.5"/><path d="M20 26l-2 11 4-2 4 2-2-11Z" fill="#a8553a" ${LINE}/><circle cx="22" cy="26" r="4" fill="#e2c47c" ${LINE}/>`,
  collar:`<ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="#a8553a" stroke-width="3.5"/><circle cx="15" cy="32" r="5" fill="#e2c47c" ${LINE}/>`,
 };
-const boxOf=(id:HomeId)=>id==='house'?HOUSE_BOX:'-200 -260 400 260';
-/** Each room's own free spot, in the wall's drawing units: a nail in the wall, the farm's fence rail, a cloud in heaven. */
-const KEEP_AT:Record<HomeId,{x:number;y:number;along?:true}>={house:{x:124,y:-286},farm:{x:184,y:-44,along:true},apartment:{x:22,y:-262},studio:{x:28,y:-262},school:{x:42,y:-262},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
+const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light};
+const boxOf=(id:HomeId)=>LIGHT[id]?DEEP_BOX:'-200 -260 400 260';
+/** Each room's own free spot, in the wall's drawing units (the farm's lowest can meet a tail, so its newest hangs on top): a nail in the wall, a branch of the farm's tree, a cloud in heaven. */
+const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:22,y:-262},studio:{x:28,y:-262},school:{x:42,y:-262},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
 export function keepsakeWall(id:HomeId,state:PetState):string{
  const have=keepsakes(state).slice(-KEEPSAKES_SHOWN);if(!have.length)return '';
- const at=KEEP_AT[id],step=at.along?-26:31;
- return svg(boxOf(id),'xMidYMax meet',dress(`${at.along?'':`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>`}${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x+(at.along?(have.length-1-i)*step:0)-11} ${at.y+(at.along?0:i*step+2)}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
+ const at=KEEP_AT[id],step=31;
+ return svg(boxOf(id),'xMidYMax meet',dress(`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x-11} ${at.y+(at.newestUp?have.length-1-i:i)*step+2}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
 }
 const dress=(art:string)=>art.replaceAll('#f1e7d2','var(--home-wall, #f1e7d2)').replaceAll('#bbc6a9','var(--home-cloth, #bbc6a9)').replaceAll('#a9b994','var(--home-cloth, #a9b994)').replaceAll('#e2c47c','var(--home-cushion, #e2c47c)').replaceAll('#deebed','var(--home-sky, #deebed)');
 export const homeScene=(id:HomeId)=>{
  const scene=SCENES[id];
  const lamp=LAMPS[id];
- return {wall:dress(scene.wall),floor:dress(scene.floor),lamp:lamp?svg(boxOf(id),'xMidYMax meet',`${id==='house'?HOUSE.light:''}<g class="home-glow"><circle ${lamp.at} r="58" fill="#f2df9e" opacity=".2"/><circle ${lamp.at} r="38" fill="#f6dc8a" opacity=".25"/><circle ${lamp.at} r="22" fill="#fbe9ad" opacity=".4"/></g><g class="home-lamp">${dress(lamp.art)}</g>`):''};
+ return {wall:dress(scene.wall),floor:dress(scene.floor),lamp:lamp?svg(boxOf(id),'xMidYMax meet',`${LIGHT[id]??''}<g class="home-glow"><circle ${lamp.at} r="${58*(lamp.far??1)}" fill="#f2df9e" opacity=".2"/><circle ${lamp.at} r="${38*(lamp.far??1)}" fill="#f6dc8a" opacity=".25"/><circle ${lamp.at} r="${22*(lamp.far??1)}" fill="#fbe9ad" opacity=".4"/></g><g class="home-lamp">${dress(lamp.art)}</g>`):''};
 };
