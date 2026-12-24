@@ -21,7 +21,7 @@ import {TreatGame} from './TreatGame';
 import {PLAY_PERSONALITIES,type Trick} from './dogPlay';
 import { sound } from '../utils/proceduralAudio';
 import {trainingMotion,type PerformanceProps} from './trainingMotion';
-import {homeProps,homeScene,isHome,keepsakeWall} from './homeScenes';
+import {floorReach,homeProps,homeScene,isHome,keepsakeWall} from './homeScenes';
 import {daylight} from '../domain/daylight';
 
 interface Props extends PerformanceProps {
@@ -568,7 +568,9 @@ function IllustratedStage(props: Props & {url:string}) {
       // The floor he can actually walk on: the stage, less his own width,
       // less the toy basket. Too short and he turns before a stride is done.
       const inkHalf=floorBox.half*2*size;
-      const floorLo=camera.left+inkHalf+.05,floorHi=Math.max(floorLo,camera.right-barSpace-inkHalf-.05);
+      // Held sideways, a phone shows more than the room: he stays between its side walls.
+      const reach=floorReach(latest.current.petState.home),tall=camera.top-camera.bottom;
+      const floorLo=Math.max(camera.left+.05,reach?-reach.left*tall:-Infinity)+inkHalf,floorHi=Math.max(floorLo,Math.min(camera.right-barSpace-.05,reach?reach.right*tall:Infinity)-inkHalf);
       const paceSpan=floorHi-floorLo;
       const runAnchor=THREE.MathUtils.clamp(paceX,floorLo,floorHi);
       const runRoom=camera.right-Math.max(barSpace/2,Math.abs(runAnchor));
