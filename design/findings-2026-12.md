@@ -405,3 +405,16 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** `test-living-home` covers the apartment's motion, stillness, lamp, moon, blinds, bowl and toys, and that he stays between the walls at 900x420. That last check failed on the first build at -1.38 stage heights.
 - **Open, minor:** the wall check cannot fail in a run where he happens to stay put. `test-motion-depth` fails now and then on the live build too (2 of 8 runs; 0 of 8 here).
 - **Not verified:** a real phone, Safari or Firefox; frame rate after the fixes.
+
+### December 25 · the small apartment becomes one room that does everything
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, on the built page at eight sizes from 320x568 to 1920x1080, at morning, noon, dusk and night. The owner saw a picture and a film of it first and approved it.
+
+- **Changed:** the small apartment is drawn to one vanishing point: bed along the left wall, kitchen along the right. The window, shelf, cups, kettle, bed and cupboards stay, redrawn. New: the neighbours across the way with their washing and a cat, a round rug, pans, a plant and a string of bulbs. A daytime nap lowers the blind. No AI-drawn image is used.
+- **Shared code:** `floorReach` now keeps him between the side walls here too.
+- **Pass 1, REVISE:** the moon covered the chimney's corner; the cat's tail showed as a stray dot past the window bar, and after dark the cat never left. All fixed.
+- **Pass 2, PASS,** on those fixes at 1440x900 only.
+- **Measured by the reviewer, before the last fixes:** captions 4.7:1 at worst; 62.5 to 62.7 page frames per second at 4x slowdown, new and live alike; the other six rooms' markup and compared styles match live.
+- **Tests:** `test-living-home` covers this room's motion, stillness, lamp, moon, blind, bowl and toys. Its wall check now always makes him walk, which closes the gap noted for the Apartment: with the limit removed it failed 2 of 2 runs, at -1.49 and -1.71 stage heights.
+- **Open, minor:** Oreo's ear covers 13 to 14% of the middle keepsake at 1440 and 1920, Expo 15% of the lowest at 1440; in Paolo's sideways zoomies a hind paw touches the skirting. `test-motion-depth` still fails now and then, here and on the live build.
+- **Not verified:** a real phone, Safari or Firefox; the walking range at ordinary sizes against live; three dogs walking sideways.

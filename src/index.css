@@ -1277,8 +1277,8 @@ html {font-synthesis:none;}
 .home-prop--bowl {--bring:20cqw;}
 .home-prop--toys {--bring:-26cqw;}
 /* The house has side walls: on a stage wider than its floor, his things come in from them. */
-:is([data-home=house],[data-home=farm],[data-home=apartment]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
-:is([data-home=house],[data-home=farm],[data-home=apartment]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
 .home-glow,.house-night {display:none;}
@@ -1288,11 +1288,13 @@ html {font-synthesis:none;}
 /* A daytime nap closes the curtains; at night they stay open for the moon. */
 .house-drawn {transform:scaleX(0);transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
 .illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-drawn {transform:none;}
-.apt-blind {transform:scaleY(0);transform-origin:0 -292px;transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
-.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .apt-blind {transform:none;}
+.apt-blind,.studio-blind {transform:scaleY(0);transform-origin:0 -292px;transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] :is(.apt-blind,.studio-blind) {transform:none;}
+.studio-blind {transform-origin:0 -266px;}
+.studio-steam {opacity:0;}
 .house-beam {transition:opacity 1.4s;}
 .illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-beam {opacity:.35;}
-@media(prefers-reduced-motion:reduce){.house-drawn,.house-beam,.apt-blind {transition:none;}}
+@media(prefers-reduced-motion:reduce){.house-drawn,.house-beam,.apt-blind,.studio-blind {transition:none;}}
 .illustrated-stage[data-daylight=night] .house-night {display:inline;}
 .illustrated-stage[data-daylight=night] .house-beam {opacity:.32;}
 .illustrated-stage[data-daylight=night] :is(.house-bird,.house-cloud) {display:none;}
@@ -1306,7 +1308,11 @@ html {font-synthesis:none;}
 .house-bird {animation:house-fly 38s linear infinite;}
 .farm-mill {animation:farm-turn 14s linear infinite;}.farm-swing {animation:house-swing 4.2s ease-in-out infinite alternate;}
 .farm-peck {animation:farm-peck 6s ease-in-out infinite;}.farm-graze {animation:farm-peck 11s ease-in-out infinite;}
-.apt-train {animation:apt-train 48s linear infinite;}.apt-plane {animation:apt-plane 44s linear infinite;}.apt-blink {animation:apt-blink 2.4s steps(2,jump-none) infinite;}}
+.apt-train {animation:apt-train 48s linear infinite;}.apt-plane {animation:apt-plane 44s linear infinite;}.apt-blink {animation:apt-blink 2.4s steps(2,jump-none) infinite;}
+.studio-steam {animation:studio-steam 5s ease-out infinite;}.studio-twinkle {animation:studio-twinkle 4s ease-in-out infinite alternate;}.studio-cat {animation:studio-cat 70s step-end infinite;}}
+@keyframes studio-steam {from {transform:translateY(8px);opacity:0;} 30% {opacity:.85;} to {transform:translateY(-14px);opacity:0;}}
+@keyframes studio-twinkle {from {opacity:.6;} to {opacity:1;}}
+@keyframes studio-cat {from {opacity:1;} 60% {opacity:0;} 85% {opacity:1;}}
 @keyframes apt-train {from {transform:translateX(-2400px);} to {transform:translateX(90px);}}
 @keyframes apt-plane {from {transform:translate(-620px,-214px);opacity:0;} 6% {opacity:1;} 85%,to {transform:translate(24px,-286px);opacity:1;}}
 @keyframes apt-blink {from {opacity:1;} to {opacity:.15;}}
