@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [game, spatial, rendered]
+        suite: [game, spatial, rendered, rooms]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -66,10 +66,15 @@ jobs:
         run: npm run test:law
         env:
           DOG_BUNDLED_CHROMIUM: '1'
+      - name: Rooms and hours (14 minutes on these machines, so a job of its own)
+        if: matrix.suite == 'rooms'
+        run: npm run test:release-smoke -- rooms
+        env:
+          DOG_BUNDLED_CHROMIUM: '1'
       - if: matrix.suite == 'game'
         run: command -v pdftotext || sudo apt-get install -y poppler-utils
       - if: matrix.suite == 'game'
-        run: npm run test:release-smoke
+        run: npm run test:release-smoke -- rest
         env:
           DOG_BUNDLED_CHROMIUM: '1'
       - if: matrix.suite == 'game'

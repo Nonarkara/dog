@@ -19,7 +19,7 @@ export interface Step{text:string;act?:StepAct;why:'need'|'call'|'wish'|'idle'}
 /** Wishes a single control can answer. Tricks open Practice; the cups are the icon on the stage. */
 const WISH_ACT:Partial<Record<string,StepAct>>={walk:'walk',play:'play',pet:'pet',trick:'practice',cups:'cups'};
 
-export function nextStep(s:PetState,name:string,now:number,canPlayCups=true):Step{
+export function nextStep(s:PetState,name:string,now:number,canPlayCups=true,bowlOut=false):Step{
   const life=dailyLife(s),mess=(s.poopCount??0)+life.peeCount,mood=dailyMood(s);
   const need=(text:string,act?:StepAct):Step=>({text,act,why:'need'});
   if(s.away)return need(`${name} slipped out to the park. Find and pet gently.`,'findDog');
@@ -33,13 +33,15 @@ export function nextStep(s:PetState,name:string,now:number,canPlayCups=true):Ste
   if(mood==='toilet')return need(`${name} needs a toilet break. Walk before an accident.`,'walk');
   if(mood==='hungry')return need(`${name} is hungry. Food first.`,'feed');
   if(mood==='tired')return need(`${name} is tired. Tuck in for a nap.`,'bed');
-  if(mood==='dirty')return need(mess?`${name}'s stage has ${mess} mess. Clean up to protect health.`:`${name} needs a groom.`,mess?'clean':'groom');
+  if(mood==='dirty')return need(mess?`${name}'s stage has ${mess} mess. Clean up to protect health.`:`${name} needs a brush and clean.`,mess?'clean':'groom');
   if(s.call){
     const first=ANSWERS[s.call.reason][0];
     return {text:`${name} ${CALL_TEXT[s.call.reason]}.`,act:first as StepAct,why:'call'};
   }
   if(mood==='bored')return need(`${name} is bored. A game or a sniff walk helps.`,'play');
   if(s.calmSince!==undefined)return {text:`${name} is resting quietly: watch, then reward.`,act:'rewardCalm',why:'idle'};
+  // He pushed his bowl over: the picture and the panel ask for the same thing.
+  if(bowlOut)return {text:`${name} would like a meal.`,act:'feed',why:'call'};
   const w=wishFor(s,now);
   if(!w.done&&(w.kind!=='cups'||canPlayCups))return {text:w.kind==='cups'?`Today ${name} wants the cups game.`:`Today ${name} ${WISH_TEXT[w.kind]}.`,act:WISH_ACT[w.kind],why:'wish'};
   if(s.trust<35)return {text:`${name} is wary. A gentle stroke each visit helps.`,act:'pet',why:'idle'};
@@ -59,7 +61,7 @@ export function nextStep(s:PetState,name:string,now:number,canPlayCups=true):Ste
   return {text:`${name} is comfortable. Nothing is urgent.`,why:'idle'};
 }
 
-export const STEP_LABEL:Record<StepAct,string>={feed:'Feed',pet:'Pet',play:'Play',walk:'To park',groom:'Groom',clean:'Clean',medicine:'Medicine',bed:'Bed',practice:'Practice',settle:'Quiet',rewardCalm:'Reward',cups:'Cups',findDog:'Find dog'};
+export const STEP_LABEL:Record<StepAct,string>={feed:'Feed',pet:'Pet',play:'Play',walk:'To park',groom:'Clean',clean:'Clean',medicine:'Medicine',bed:'Bed',practice:'Practice',settle:'Quiet',rewardCalm:'Reward',cups:'Cups',findDog:'Find dog'};
 
 /** Meters that moved by this much or more are worth showing. Decay drifts a point at a time. */
 export const DELTA_MIN=2;

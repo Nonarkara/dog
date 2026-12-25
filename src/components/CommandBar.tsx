@@ -55,7 +55,7 @@ const BASE_ACTIONS = [
 const GERUND: Record<CareAction, string> = {
   pet: 'Petting',
   feed: 'Feeding',
-  groom: 'Grooming',
+  groom: 'Cleaning',
   walk: 'Walking',
   play: 'Playing with',
   medicine: 'Giving medicine to',
@@ -215,6 +215,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
               >
                 <CurrentIcon size={20} aria-hidden="true" />
                 <span className="sr-only">{busy ? GERUND[currentAction] : currentLabel}</span>
+                <span className="command-label" aria-hidden="true">{label}</span>
               </button>
             );
           })}
@@ -225,12 +226,12 @@ export const CommandBar: React.FC<CommandBarProps> = ({
               type="button"
               onClick={() => onInteract('medicine')}
               disabled={isInteracting}
-              aria-label={`Administer medicine to ${dog.name}`}
-              title="Administer medicine (M)"
+              aria-label={`Meds: give ${dog.name} medicine`}
+              title="Meds: give medicine (M)"
               className={`btn px-2.5 text-[11px] font-semibold whitespace-nowrap min-w-[34px] min-h-[34px] h-[34px] ${needsMedicine?'btn-accent':'btn-quiet border-hairline'}`}
             >
               <Pill size={20} aria-hidden="true" />
-              <span className="sr-only">Medicine</span>
+              <span className="command-label">Meds</span>
             </button>
           )}
         </div>
@@ -244,7 +245,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           title={`${dog.name} game vitals (V)`}
         >
           <Stethoscope size={20} aria-hidden="true" />
-          <span className="sr-only">Vitals</span>
+          <span className="command-label">Vitals</span>
         </button>
 
         {/* Bed control */}
@@ -261,7 +262,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           title={asleep ? `${dog.name} is asleep · Bedtime options` : 'Bedtime and wake options (6)'}
         >
           <Moon size={20} aria-hidden="true" />
-          <span className="sr-only">{asleep ? 'Asleep' : 'Bed'}</span>
+          <span className="command-label">Bed</span>
         </button>
 
         {/* Compact label reader: the phone has no hover and no `?` key. */}
@@ -273,12 +274,12 @@ export const CommandBar: React.FC<CommandBarProps> = ({
             'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]',
             labelsVisible ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
           ].join(' ')}
-          aria-label={`Show control labels for ${dog.name}`}
+          aria-label={`Help: show control labels for ${dog.name}`}
           aria-pressed={labelsVisible}
           title="Control labels"
         >
           <CircleHelp size={20} aria-hidden="true" />
-          <span className="sr-only">Labels</span>
+          <span className="command-label">Help</span>
         </button>
 
       </div>
@@ -320,11 +321,11 @@ export function ControlLegend({ onClose }: { onClose: () => void }) {
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Pill size={14} aria-hidden="true" />
-          Medicine (M)
+          Meds (M)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <CircleHelp size={14} aria-hidden="true" />
-          Labels (?)
+          Help (?)
         </span>
       </div>
     </section>

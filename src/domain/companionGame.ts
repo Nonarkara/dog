@@ -1,7 +1,8 @@
 import type {PetState} from './types';
 import {dailyLife} from './dailyLife';
 /** Virtual game economy only; meals never depend on performing a trick. */
-export interface CompanionGame {coins:number;portions:number;paidMinutes:number;extras:number;wakeMinute:number;bedMinute:number;wakeBark:boolean;homes:string[];socialVisits:number;lastGreetingAt?:number;lastOutingAt?:number;touchDiscoveries:string[];}
+export interface Friendship {met:number;last:number}
+export interface CompanionGame {coins:number;portions:number;paidMinutes:number;extras:number;wakeMinute:number;bedMinute:number;wakeBark:boolean;homes:string[];socialVisits:number;/** Neighbours this dog has met: how often, and when last. */friends:Record<string,Friendship>;lastGreetingAt?:number;lastOutingAt?:number;touchDiscoveries:string[];}
 const finite=(x:unknown,d:number)=>typeof x==='number'&&Number.isFinite(x)?x:d;
 /**
  * THE HOUSE'S EVENING.
@@ -13,9 +14,22 @@ export const DEFAULT_BEDTIME=22*60,BEDTIME_EARLIEST=20*60,BEDTIME_LATEST=25*60;
 export const WAKE_MINUTES:Record<string,number>={'expo-2021':375,'mali-2022':420,'oreo-frenchie':360,'paolo-pug':450,'shiba-chai':390};
 /** True while the owner has not chosen their own hours: bedtime and wake time are still what a new dog gets. */
 export const atDefaultHours=(g:Pick<CompanionGame,'wakeMinute'|'bedMinute'>,id:string)=>g.bedMinute===DEFAULT_BEDTIME&&g.wakeMinute===(WAKE_MINUTES[id]??390);
+/** Saved friendships, believed only for the household's own dogs. */
+const friendsOf=(x:unknown):Record<string,Friendship>=>{
+ const out:Record<string,Friendship>={};
+ if(x&&typeof x==='object')for(const id of Object.keys(WAKE_MINUTES)){const f=(x as Record<string,Partial<Friendship>|undefined>)[id],met=Math.floor(finite(f?.met,0));if(met>0)out[id]={met,last:finite(f?.last,0)};}
+ return out;
+};
+/** Time since `then`; a moment in the future means the clock was moved back, and must not freeze the dog out. */
+const sinceThen=(now:number,then:number|undefined)=>then===undefined||then>now?Infinity:now-then;
+/** One meeting counts every ten minutes, so friendship grows from outings and not from standing still. */
+export const MEETING_GAP_MS=10*60_000,FRIEND_AT=4,CLOSE_FRIEND_AT=12;
+/** 0 a stranger, 1 met, 2 a friend, 3 a close friend. */
+export const friendLevel=(f:Friendship|undefined):0|1|2|3=>!f?0:f.met>=CLOSE_FRIEND_AT?3:f.met>=FRIEND_AT?2:1;
+export const FRIEND_WORD=['','has met','friend','close friend'] as const;
 export function gameState(state:Pick<PetState,'game'|'together'>,id=''):CompanionGame{
  const g=state.game,minutes=Math.floor(Math.max(0,finite(state.together?.totalSec,0))/60),paid=Math.max(0,Math.floor(finite(g?.paidMinutes,0)));
- return {coins:Math.min(200,Math.max(0,finite(g?.coins,18))+Math.max(0,minutes-paid)*3),portions:Math.max(0,Math.floor(finite(g?.portions,3))),paidMinutes:Math.max(minutes,paid),extras:Math.max(0,finite(g?.extras,0)),wakeMinute:Math.floor(Math.min(600,Math.max(240,finite(g?.wakeMinute,WAKE_MINUTES[id]??390)))),bedMinute:Math.round(Math.min(BEDTIME_LATEST,Math.max(BEDTIME_EARLIEST,finite(g?.bedMinute,DEFAULT_BEDTIME)))/30)*30,homes:Array.isArray(g?.homes)?g.homes.filter((x:unknown)=>typeof x==='string'):[],wakeBark:g?.wakeBark===true,socialVisits:Math.max(0,finite(g?.socialVisits,0)),lastGreetingAt:g?.lastGreetingAt,lastOutingAt:g?.lastOutingAt,touchDiscoveries:Array.isArray(g?.touchDiscoveries)?g.touchDiscoveries.filter(x=>typeof x==='string'):[]};
+ return {coins:Math.min(200,Math.max(0,finite(g?.coins,18))+Math.max(0,minutes-paid)*3),portions:Math.max(0,Math.floor(finite(g?.portions,3))),paidMinutes:Math.max(minutes,paid),extras:Math.max(0,finite(g?.extras,0)),wakeMinute:Math.floor(Math.min(600,Math.max(240,finite(g?.wakeMinute,WAKE_MINUTES[id]??390)))),bedMinute:Math.round(Math.min(BEDTIME_LATEST,Math.max(BEDTIME_EARLIEST,finite(g?.bedMinute,DEFAULT_BEDTIME)))/30)*30,homes:Array.isArray(g?.homes)?g.homes.filter((x:unknown)=>typeof x==='string'):[],wakeBark:g?.wakeBark===true,socialVisits:Math.max(0,finite(g?.socialVisits,0)),friends:friendsOf(g?.friends),lastGreetingAt:g?.lastGreetingAt,lastOutingAt:g?.lastOutingAt,touchDiscoveries:Array.isArray(g?.touchDiscoveries)?g.touchDiscoveries.filter(x=>typeof x==='string'):[]};
 }
 export function buyFood(state:PetState):{state:PetState;note:string}{
  const g=gameState(state);if(g.coins<6)return {state,note:'A food pouch costs 6 paw coins. A minute of active time together earns 3.'};
@@ -35,7 +49,7 @@ export type TouchPart='cheeks'|'chest'|'back'|'shoulders';
 export const TOUCH_PREFERENCES:Record<string,TouchPart>={'expo-2021':'chest','mali-2022':'shoulders','oreo-frenchie':'back','paolo-pug':'cheeks','shiba-chai':'chest'};
 export function touchPart(x:number,y:number):TouchPart{return x<.37&&y<.55?'cheeks':x<.48&&y>=.55?'chest':x<.58?'shoulders':'back';}
 export function discoverTouch(state:PetState,id:string,part:TouchPart):PetState {const g=gameState(state,id);return {...state,game:{...g,touchDiscoveries:[...new Set([...g.touchDiscoveries,part])]}};}
-export function socialize(state:PetState,now:number):PetState {const g=gameState(state);if(state.sleep.asleep||state.sick||now-(g.lastGreetingAt??0)<30000)return state;return {...state,game:{...g,socialVisits:g.socialVisits+1,lastGreetingAt:now},personality:{...state.personality,sociability:Math.min(1,state.personality.sociability+.02)},arousal:Math.min(65,state.arousal+2)};}
+export function socialize(state:PetState,now:number,friend?:string):PetState {const g=gameState(state);if(state.sleep.asleep||state.sick||sinceThen(now,g.lastGreetingAt)<30000)return state;const known=friend?g.friends[friend]:undefined,friends=friend&&friend in WAKE_MINUTES&&sinceThen(now,known?.last)>=MEETING_GAP_MS?{...g.friends,[friend]:{met:(known?.met??0)+1,last:now}}:g.friends;return {...state,game:{...g,friends,socialVisits:g.socialVisits+1,lastGreetingAt:now},personality:{...state.personality,sociability:Math.min(1,state.personality.sociability+.02)},arousal:Math.min(65,state.arousal+2)};}
 
 /** Credit an actual outing on return, not opening the park or repeated Home taps. */
 export function completeParkWalk(state:PetState,now:number,movingSeconds:number,distance:number):PetState {

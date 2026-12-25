@@ -32,8 +32,8 @@ import type { BehaviourName, PetState } from './types';
 import { timingQuality } from './training';
 
 export const STAGES = [
-  { id: 'lure', label: 'Lure', act: 'Lure', how: "Hold a treat at your dog's nose and move your hand to guide your dog into the position." },
-  { id: 'signal', label: 'Hand signal', act: 'Signal', how: 'Same hand movement, but with no treat in that hand. The treat comes from your other hand after the marker.' },
+  { id: 'lure', label: 'Follow the treat', act: 'Guide', how: "Hold a treat at your dog's nose and move your hand to guide your dog into the position." },
+  { id: 'signal', label: 'Hand signal', act: 'Signal', how: 'Same hand movement, but with no treat in that hand. The treat comes from your other hand, after “Yes!”.' },
   { id: 'wordSignal', label: 'Word, then signal', act: 'Word + signal', how: 'Say the word once, pause a beat, then give the hand signal. The word starts to predict the signal.' },
   { id: 'word', label: 'Word only', act: 'Say it', how: 'Say the word once and keep your hands still. If there is no response in three seconds, go back a stage.' },
   { id: 'proof', label: 'Anywhere', act: 'Say it', how: 'The word alone, with a little distance, duration or distraction. Raise only one at a time.' },
@@ -127,11 +127,11 @@ export function scoreTrial(lesson: Lesson, input: TrialInput, now: number = Date
 
   if(input.prematureReward){
     next.streak=0;
-    return {lesson:next,score:0,verdict:'Reward offered before the action finished.',tip:'Wait for the action, mark, then reward.',trustDelta,stageChange};
+    return {lesson:next,score:0,verdict:'Reward offered before the action finished.',tip:'Wait for the action, say “Yes!”, then treat.',trustDelta,stageChange};
   }
   if(input.markedBeforeCompletion){
     next.streak=0;next.skill=clamp01(lesson.skill-.03);
-    return {lesson:next,score:.1,verdict:'Marked before the dog finished moving.',tip:input.treatDelayMs===undefined?'Even an early marker still promises a reward.':'Watch the completed action, then mark and reward.',trustDelta,stageChange};
+    return {lesson:next,score:.1,verdict:'“Yes!” came before the dog finished moving.',tip:input.treatDelayMs===undefined?'Even an early “Yes!” still promises a treat.':'Watch until the action is finished, then say “Yes!” and treat.',trustDelta,stageChange};
   }
 
   if (!input.responded) {
@@ -139,8 +139,8 @@ export function scoreTrial(lesson: Lesson, input: TrialInput, now: number = Date
     next.misses = lesson.misses + 1;
     if (repeated) {
       next.skill = clamp01(lesson.skill - 0.04);
-      verdict = 'No response, and the cue was repeated.';
-      tip = 'Say it once. Repeating it teaches your dog that the cue is "sit, sit, sit".';
+      verdict = 'No response, and the word was repeated.';
+      tip = 'Say it once. Repeating it teaches your dog that the word is "sit, sit, sit".';
     } else {
       verdict = 'No response within three seconds.';
       tip = 'Good — you waited and did not repeat yourself.';
@@ -161,16 +161,16 @@ export function scoreTrial(lesson: Lesson, input: TrialInput, now: number = Date
 
   if (input.markDelayMs === undefined) {
     next.streak = 0;
-    verdict = 'Action completed; no marker recorded in this drill.';
-    tip = 'This drill practises a marker followed by a reward. In real training, prompt rewards can also work without a marker.';
+    verdict = 'Done, but “Yes!” was not said.';
+    tip = 'This drill practises “Yes!” and then a treat. With a real dog, a prompt treat can also work on its own.';
     return { lesson: next, score: 0.1, verdict, tip, trustDelta, stageChange };
   }
 
   if (input.markDelayMs < 0) {
     next.streak = 0;
     next.skill = clamp01(lesson.skill - 0.03);
-    verdict = `Marked ${Math.abs(Math.round(input.markDelayMs))} ms before the dog finished.`;
-    tip = 'An early marker pays for "almost". Wait until the behaviour is complete.';
+    verdict = `“Yes!” came ${Math.abs(Math.round(input.markDelayMs))} ms before the dog finished.`;
+    tip = 'An early “Yes!” pays for "almost". Wait until it is finished.';
     return { lesson: next, score: 0.1, verdict, tip, trustDelta, stageChange };
   }
 
@@ -189,26 +189,26 @@ export function scoreTrial(lesson: Lesson, input: TrialInput, now: number = Date
   const ms = Math.round(input.markDelayMs);
   verdict =
     timing === 1
-      ? `Marked ${ms} ms after the dog finished: on time.`
+      ? `“Yes!” came ${ms} ms after the dog finished: on time.`
       : timing > 0
-        ? `Marked ${ms} ms after the dog finished: reduced game timing credit.`
-        : `Marked ${ms} ms after the dog finished: outside the game timing target.`;
+        ? `“Yes!” came ${ms} ms after the dog finished: a little late, so it counts for less.`
+        : `“Yes!” came ${ms} ms after the dog finished: too late to count.`;
   tip = repeated
-    ? 'Done, but you said the cue more than once. Next time say it once and wait.'
+    ? 'Done, but you said the word more than once. Next time say it once and wait.'
     : !treated
-      ? 'The marker is a promise. Always follow it with a treat, or the marker stops meaning anything.'
+      ? '“Yes!” is a promise. Always follow it with a treat, or it stops meaning anything.'
       : !treatOnTime
-        ? 'Treat within two seconds of the marker.'
+        ? 'Treat within two seconds of “Yes!”.'
         : timing < 1
-          ? 'Watch for the moment it is complete, and mark exactly then.'
-          : 'Clean rep. Cue, wait, mark, treat.';
+          ? 'Watch for the moment it is finished, and say “Yes!” exactly then.'
+          : 'Well done. Ask, wait, “Yes!”, treat.';
 
   if (next.skill >= 0.8 && next.streak >= 5 && lesson.stage < 4) {
     next.stage = (lesson.stage + 1) as StageIndex;
     next.skill = 0.3;
     next.streak = 0;
     stageChange = 1;
-    tip = `Five clean reps in a row. Moving on to: ${STAGES[next.stage].label}.`;
+    tip = `Five good tries in a row. Moving on to: ${STAGES[next.stage].label}.`;
   }
   return { lesson: next, score, verdict, tip, trustDelta, stageChange };
 }
@@ -243,35 +243,35 @@ export function sessionAdvice(lesson: Lesson, lastScore: number, now: number = D
  */
 export const REAL_DOG: Record<BehaviourName, { lure: string; mistake: string }> = {
   sit: {
-    lure: "Treat at your dog's nose, move it slowly up and back over your dog's head. The bottom drops as the head rises. Mark the moment it touches the floor.",
-    mistake: 'Pushing the bottom down. Let the lure do it.',
+    lure: "Treat at your dog's nose, move it slowly up and back over your dog's head. The bottom drops as the head rises. Say “Yes!” the moment it touches the floor.",
+    mistake: 'Pushing the bottom down. Let the treat do it.',
   },
   down: {
-    lure: "From a sit, take the treat from your dog's nose straight down to between the front paws, then slowly along the floor. Mark when the elbows touch.",
+    lure: "From a sit, take the treat from your dog's nose straight down to between the front paws, then slowly along the floor. Say “Yes!” when the elbows touch.",
     mistake: 'Moving the hand too fast; your dog stands up to follow it.',
   },
   stay: {
-    lure: 'Ask for a sit, show a flat palm, wait one second, mark, and treat IN position. Add seconds before you add distance.',
+    lure: 'Ask for a sit, show a flat palm, wait one second, say “Yes!”, and treat IN position. Add seconds before you add distance.',
     mistake: 'Adding distance and time together. Raise one at a time.',
   },
   come: {
-    lure: 'Say your dog\'s name and the word once in a happy voice, then back away. Mark on arrival and treat at your feet.',
+    lure: 'Say your dog\'s name and the word once in a happy voice, then back away. Say “Yes!” on arrival and treat at your feet.',
     mistake: 'Calling your dog to end the fun or for something unpleasant. Coming must always pay.',
   },
   paw: {
-    lure: 'Hold a treat in a closed fist near a front paw. When your dog paws at it, mark and open your hand.',
+    lure: 'Hold a treat in a closed fist near a front paw. When your dog paws at it, say “Yes!” and open your hand.',
     mistake: 'Grabbing the paw. Let your dog offer it.',
   },
   wait: {
-    lure: 'At a doorway or food bowl, hold still. The moment your dog pauses, mark and release with "OK".',
+    lure: 'At a doorway or food bowl, hold still. The moment your dog pauses, say “Yes!” and release with "OK".',
     mistake: 'Releasing when your dog pushes forward. Only stillness opens the door.',
   },
   leaveIt: {
-    lure: 'Show a treat in a closed fist. Ignore sniffing and licking. The moment your dog backs off, mark and pay from your OTHER hand.',
+    lure: 'Show a treat in a closed fist. Ignore sniffing and licking. The moment your dog backs off, say “Yes!” and pay from your OTHER hand.',
     mistake: 'Paying with the treat that was meant to be left.',
   },
   fetch: {
-    lure: 'Mark and treat any touch of the toy. Then only when your dog picks it up. Then only when your dog brings it closer.',
+    lure: 'Say “Yes!” and treat any touch of the toy. Then only when your dog picks it up. Then only when your dog brings it closer.',
     mistake: 'Chasing your dog for the toy. That turns fetch into keep-away.',
   },
 };

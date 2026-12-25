@@ -1,7 +1,12 @@
 import {growCompanion,growthStage} from './growth';
 import {rescorlaWagner, rescorlaWagnerCompound, reinforceCue, extinguishCue, spontaneousRecovery} from './conditioning';
 import {gameState,buyFood,takeMeal,fetchLearned,discoverTouch,socialize,completeParkWalk,TOUCH_PREFERENCES,moveHome,ownsHome,HOME_PRICES,DEFAULT_BEDTIME,BEDTIME_EARLIEST,BEDTIME_LATEST} from './companionGame';
-import {DOG_BEHAVIOURS,behaviourPool,chooseBehaviour} from '../components/dogBehaviour';
+import {DOG_BEHAVIOURS,behaviourPool,chooseBehaviour,startsSomething} from '../components/dogBehaviour';
+import {lastDays,noteDay,readDays} from './diary';
+import {keepsakes} from './keepsakes';
+import {inPark,outAt} from './parkHours';
+import {FRIEND_AT,CLOSE_FRIEND_AT,MEETING_GAP_MS,friendLevel} from './companionGame';
+import {bowlLevel} from '../components/homeScenes';
 import {newIdle,stepIdle,idlePool,idleWeight, type IdleContext} from '../components/fallbackIdle';
 import {recordSources,recordExport} from '../utils/recordProvenance';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
@@ -28,7 +33,7 @@ import {grownCare,emptyRhythm,addActive,addOpen,addCare,answerAsk,logReal,unlogR
 
 import { sickCause } from './pet';
 import {nextStep,meterChanges} from './nextStep';
-import {welcomeBack,UNMET_NEED} from './absence';
+import {welcomeBack,whileAway,UNMET_NEED} from './absence';
 import {wishFor as wishOf} from './life';
 import { createPetState, decay, decayBehaviour, interact, observe, performChance, readiness, getBehaviour, happiness, communicate } from './pet';
 import { applyRep, readinessToAdvance, recordRep, scheduleEffect, setCue, timingQuality, timingVerdict, nextApproximation, primaryCue } from './training';
@@ -365,7 +370,8 @@ for (let i = 0; i < 400; i++) {
 }
 ok('a spotted coat has spots, and is mostly not spots', darkSpots > 20 && darkSpots < 250, `${darkSpots}/400 dark`);
 
-import {frameDue,viewGap} from '../components/parkMotion';
+import {decayToNow} from '../utils/dogCalculators';
+import {frameDue,motionPlace,turnTile,viewGap} from '../components/parkMotion';
 import {bodyPoseFor,trainingMotion} from '../components/trainingMotion';
 const sessionDog={...createPetState(),lessons:{sit:{...newLesson(),skill:.87,stage:2 as const,streak:4,sessionTrials:8,sessionStartedAt:1000},down:{...newLesson(),sessionTrials:7,sessionStartedAt:2000}}};
 const ended=endPracticeSession(sessionDog);
@@ -606,11 +612,40 @@ ok('sleeping or sick dogs cannot earn exercise rewards',completeParkWalk({...bef
 ok('invalid movement evidence cannot award a walk',completeParkWalk(beforeOuting,noon,NaN,180)===beforeOuting);
 const hello=socialize(pantry,noon);
 ok('social greeting grows gently and cannot farm repeated frames',hello.personality.sociability>pantry.personality.sociability&&socialize(hello,noon+1000)===hello);
+{const at=(h:number,m=0)=>new Date(2026,10,4,h,m).getTime(),all=['expo-2021','mali-2022','oreo-frenchie','paolo-pug','shiba-chai'],out=(yours:string,t:number)=>all.filter(id=>id!==yours&&inPark(id,yours,t)).length;
+ ok('the whole pack is out from 07:30 to 20:00',all.every(y=>[at(7,30),at(12),at(19,59)].every(t=>out(y,t)===4)));
+ ok('the park is quiet at night and never empty',all.every(y=>out(y,at(3))===1&&out(y,at(23))===1));
+ ok('dogs go home and come back by the clock',!inPark('paolo-pug','expo-2021',at(20))&&inPark('mali-2022','expo-2021',at(20))&&!inPark('mali-2022','expo-2021',at(21))&&outAt('paolo-pug')==='07:30');
+ let s=pantry,t=noon;const met=()=>gameState(s).friends['mali-2022']?.met??0;
+ s=socialize(s,t,'mali-2022');s=socialize(s,t+60_000,'mali-2022');
+ ok('one meeting counts every ten minutes',met()===1&&friendLevel(gameState(s).friends['mali-2022'])===1);
+ for(let i=1;i<FRIEND_AT;i++)s=socialize(s,t+=MEETING_GAP_MS,'mali-2022');const friend=friendLevel(gameState(s).friends['mali-2022']);
+ for(let i=FRIEND_AT;i<CLOSE_FRIEND_AT;i++)s=socialize(s,t+=MEETING_GAP_MS,'mali-2022');
+ ok('friendship grows from repeated meetings',friend===2&&friendLevel(gameState(s).friends['mali-2022'])===3);
+ ok('an unknown or damaged friend is not believed',Object.keys(gameState(socialize(pantry,noon,'stranger')).friends).length===0&&Object.keys(gameState({...pantry,game:{...gameState(pantry),friends:{'mali-2022':{met:'x'},evil:{met:9,last:0}} as never}}).friends).length===0&&Object.keys(gameState({...pantry,game:{...gameState(pantry),friends:undefined as never}}).friends).length===0);}
+ok('a clock moved back does not freeze a friendship',gameState(socialize({...pantry,game:{...gameState(pantry),lastGreetingAt:noon+9e8,friends:{'mali-2022':{met:3,last:noon+9e8}}}},noon,'mali-2022')).friends['mali-2022'].met===4);
 ok('sleeping dog cannot socialize',socialize({...pantry,sleep:{...pantry.sleep,asleep:true}},noon).game===undefined);
 ok('repertoire has twenty distinct expressions',DOG_BEHAVIOURS.length===20&&new Set(DOG_BEHAVIOURS).size===20);
 ok('sleep has no playful idle candidates',behaviourPool({...pantry,sleep:{...pantry.sleep,asleep:true}}).every(b=>b==='sleeping'));
 ok('low energy never selects zooming or play bow',!behaviourPool({...pantry,needs:{...pantry.needs,energy:10}}).some(b=>['trotting','play-bow'].includes(b)));
 ok('lonely dog seeks contact',behaviourPool({...pantry,call:{reason:'lonely',since:noon}}).includes('paw-screen'));
+{// The diary: lows only fall, care adds up, unchanged moments write nothing, missing days stay missing.
+ const t=new Date(2026,10,4,12).getTime(),day=86_400_000,at=(hunger:number)=>({...createPetState(t),needs:{hunger,energy:50,hygiene:60}});
+ const a=noteDay({},at(70),1,t),b=noteDay(a,at(40),0,t+60_000),c=noteDay(b,at(90),2,t+120_000);
+ ok('a diary day keeps the lowest reading and adds up care',c['2026-11-04'].low[0]===40&&c['2026-11-04'].care===3);
+ ok('nothing new writes nothing',noteDay(c,at(90),0,t+180_000)===c);
+ const later=lastDays(noteDay(c,at(80),0,t+2*day),t+2*day);
+ ok('a day without a visit stays empty',later.length===14&&!!later[13].page&&later[12].page===null&&later[11].page?.care===3&&later[0].page===null);
+ ok('after midnight still belongs to the evening before',Object.keys(noteDay({},at(70),0,new Date(2026,10,5,1).getTime()))[0]==='2026-11-04');
+ ok('the diary forgets after four weeks',Object.keys(Array.from({length:40},(_,i)=>i).reduce((d,i)=>noteDay(d,at(70),0,t+i*day),{})).length===28);
+ ok('four weeks are calendar weeks, also for a rare visitor',Object.keys(Array.from({length:12},(_,i)=>i).reduce((d,i)=>noteDay(d,at(70),0,t+i*7*day),{})).length===4);
+ ok('a page from a clock set ahead is dropped',Object.keys(noteDay({'2027-01-01':{low:[1,1,1,1],care:1}},at(70),0,t)).join()==='2026-11-04');
+ ok('a damaged diary is not believed',Object.keys(readDays({'2026-11-04':{low:[1,2,3],care:1},'2026-11-05':{low:[1,2,3,400],care:1},'2026-11-06':null,x:{low:[1,2,3,4],care:1},'2026-11-07':{low:[1,2,3,4],care:-1}})).length===0&&Object.keys(readDays('x')).length===0);
+ // Life stages and keepsakes come from the record alone.
+ const grown=(n:number)=>({...createPetState(t),trust:20,growth:{adoptedAt:t,seed:'x',careDays:Array.from({length:n},(_,i)=>String(i)),day:'',daySeconds:0}});
+ ok('a puppy invites play before he trusts you; an adult waits for trust; an old dog naps instead of trotting',behaviourPool(grown(0)).includes('play-bow')&&!behaviourPool(grown(8)).includes('play-bow')&&behaviourPool({...grown(8),trust:90,needs:{hunger:90,energy:90,hygiene:90}}).includes('trotting')&&!behaviourPool({...grown(28),trust:90,needs:{hunger:90,energy:90,hygiene:90}}).includes('trotting')&&behaviourPool({...grown(28),needs:{hunger:90,energy:90,hygiene:90}}).includes('resting'));
+ ok('a new dog has no keepsakes, and a dog that never was a puppy has no puppy collar',keepsakes(grown(0)).length===0&&keepsakes(createPetState(t)).length===0&&keepsakes(grown(7)).map(k=>k.id).join()==='paw'&&keepsakes(grown(28)).map(k=>k.id).join()==='paw,collar');
+}
 ok('random idle choice does not immediately repeat',chooseBehaviour(pantry,'watching',()=>0).kind!=='watching');
 const earlyRiser={...pantry,game:{...gameState(pantry),wakeMinute:360},sleep:{...pantry.sleep,asleep:true,fellAsleepAt:new Date(2026,9,29,22).getTime()},updatedAt:new Date(2026,9,30,5,55).getTime(),needs:{...pantry.needs,energy:90}};
 const lateSleeper={...earlyRiser,game:{...gameState(earlyRiser),wakeMinute:450}};
@@ -985,6 +1020,21 @@ ok('the last cup left is always the bone', pickCup(2, [2], 0, () => .99) === 2);
   ok('a short gap greets no one',welcomeBack(then,at(.2),n)===null);
   ok('a few hours away: glad you are back',/glad you are back/.test(welcomeBack(then,at(2),n)||''));
   ok('half a day away: he missed you',/missed you/.test(welcomeBack(then,at(8),n)||''));
+  {const well={...then,needs:{hunger:90,energy:90,hygiene:90},life:{...then.life!,boredom:0,bladder:0}} as typeof then,need=(needs:object,life:object={},extra:object={})=>({...well,needs:{...well.needs,...needs},life:{...well.life!,...life},...extra}) as typeof then;
+   ok('a contented dog starts nothing',startsSomething(well,noon,null)===null);
+   ok('bored, he brings his toys, also while he calls about it',startsSomething(need({},{boredom:95}),noon,null)==='toys'&&startsSomething(need({},{boredom:95},{call:{reason:'bored',since:noon}}),noon,null)==='toys');
+   const h=new Date(noon).getHours()*60;
+   ok('peckish, he pushes the bowl over; sooner around the hour you usually arrive',startsSomething(need({hunger:50}),noon,null)==='bowl'&&startsSomething(need({hunger:65}),noon,null)===null&&startsSomething(need({hunger:65}),noon,h)==='bowl'&&startsSomething(need({hunger:65}),noon,h+61)===null&&startsSomething(need({hunger:70}),noon,h)===null);
+   ok('an arrival after midnight counts too',startsSomething(need({hunger:65}),new Date(2026,10,4,0,30).getTime(),1440+20)==='bowl');
+   ok('a bowl he pushes over is never full, and can always be filled',[...Array(101).keys()].every(hunger=>{const st=need({hunger});return startsSomething(st,noon,h)!=='bowl'||(bowlLevel(hunger)!=='full'&&takeMeal(st).allowed);}));
+   ok('the panel asks for the meal the bowl asks for',nextStep(need({hunger:50}),n,noon,true,true).act==='feed'&&nextStep(need({hunger:50}),n,noon).act!=='feed');
+   ok('he starts nothing asleep, sick, settling, away or while calling for something else',([{sleep:{...well.sleep,asleep:true}},{sick:true},{calmSince:noon},{away:true},{call:{reason:'toilet',since:noon}}] as object[]).every(x=>startsSomething(need({hunger:50},{boredom:95},x),noon,null)===null));
+   const later=(hours:number,needs:object,life:object={})=>({...need(needs,life),updatedAt:well.updatedAt+hours*3_600_000});
+   ok('nothing is told about a short absence',whileAway(well,later(.5,{energy:95}),n)===null);
+   ok('the story follows what changed, two things at most',whileAway(need({energy:50}),later(5,{energy:80},{boredom:70}),n)===`${n} had a nap and chewed an old toy.`);
+   ok('a quiet long absence: he watched the window',whileAway(well,later(4,{energy:80},{boredom:30}),n)===`${n} watched the window.`&&whileAway(well,later(4,{energy:80}),n)===null);
+   ok('a sick dog tells no story',whileAway(well,{...later(5,{energy:95},{boredom:70}),sick:true},n)===null);
+   ok('a dog who ran away tells no story',whileAway(well,{...later(5,{}),away:true as never},n)===null);}
   ok('a dog who ran away does not greet you',welcomeBack(then,{...at(8),away:true as never},n)===null);
 }
 
@@ -1119,6 +1169,9 @@ for(const hz of [59.94,60,60.5,75,90,120,120.5,144,165]){
   for(let i=1;i<2000;i++){const now=1+i*1000/hz;if(frameDue(now,last,60)){gaps.add(Math.round((now-last)*hz/1000));last=now;}}
   ok(`a moving dog is drawn on an even beat at ${hz} Hz`,gaps.size===1,[...gaps].join('/'));
 }
+// Side, front, side and back are where he stops: a stop halfway between two drawings shows two dogs at once.
+for(const name of ['expo','paolo','mali','oreo','hachiku'])ok(name+' stops on whole drawings',[0,8,16,24].every(view=>motionPlace(name,view,step=>turnTile(name,step)).part===0));
+{let view=Math.PI/2+.01,turned=0;for(let i=0;i<60;i++){const gap=viewGap(view,-Math.PI/2);view+=Math.sign(gap)*Math.min(.12,Math.abs(gap));turned=Math.max(turned,Math.abs(Math.sin(view)-1));}ok('sent away while facing you, he turns round',turned>1.99);}
 // A full about-face goes round by the front, from either side.
 ok('he turns by the front',viewGap(Math.PI,0)<-3&&viewGap(0,Math.PI)>3&&Math.abs(viewGap(.2,.5)-.3)<1e-9);
 
@@ -1504,6 +1557,16 @@ console.log('\nWALK TOGETHER');
   ok('setMotion is the same memory when nothing changes, and never set means off',(()=>{const m=mem({});return setMotion(m,false)===m&&setMotion(m,true).motion===true&&setMotion(setMotion(m,true),false).motion===false;})());
   ok('what the app writes stays valid: the switch, fractional and capped moving seconds, a logged walk',(()=>{let q=emptyRhythm(NOW);q=setMotion(q,true);q=addMoved(q,12.5,NOW);q=addMoved(q,99_999,NOW);q=logReal(q,'walk',NOW);return validRhythm(q)&&q.motion===true&&q.days[ownerDay(NOW)].moved===86_400&&validRhythm(JSON.parse(JSON.stringify(q)))&&validRhythm(setMotion(q,false));})());
   ok('the moved finding never changes the memory it reads',(()=>{const m=withMoved([60,90,150]),b=JSON.stringify(m);findings(m,NOW);return JSON.stringify(m)===b;})());
+}
+
+{
+  // Hidden time is time alone, however it is cut up; the three-day limit is for the whole absence.
+  const H=3_600_000,now=new Date(2026,10,3,16).getTime(),at=(h:number)=>now-h*H,dog=(h:number)=>createPetState(at(h));
+  const one=decayToNow(dog(3),now,[[at(3),now]]),cut=decayToNow(dog(3),now,[[at(3),at(2)],[at(2)+4_000,at(1)],[at(1)+4_000,now]]);
+  ok('three hidden hours cost the same body clock in one stretch or three',Math.abs(one.life!.bladder-cut.life!.bladder)<1&&one.life!.bladder<decayToNow(dog(3),now,[]).life!.bladder-5,`${one.life!.bladder} ${cut.life!.bladder}`);
+  const capped=decayToNow(dog(72),now,[[at(48),now]]),week=decayToNow(dog(168),now,[[at(48),now]]);
+  ok('a week away with the tab hidden costs no more than three days',week.trust===capped.trust&&week.updatedAt===now,`${week.trust} ${capped.trust}`);
+  ok('after the clock is set back, an old hidden stretch does not slow time on screen',decayToNow(dog(.5),now,[[at(1),at(-1)]]).life!.bladder===decayToNow(dog(.5),now,[]).life!.bladder&&decayToNow(dog(.5),now,[[at(1),Infinity]]).life!.bladder<decayToNow(dog(.5),now,[]).life!.bladder);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed.`);

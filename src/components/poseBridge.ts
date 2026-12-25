@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import {FRAGMENT} from './illustrationShaders';
 import {poseAnchors,type ArtPose} from './illustratedRig';
-import {MOTION_LAYOUT,tileUv,smooth01,type MotionArtName} from './parkMotion';
+import {MOTION_LAYOUT,FLOW_REACH,FLOW_EDGE,tileUv,smooth01,type MotionArtName,type MotionPlace} from './parkMotion';
 
 type Point=[number,number];
 /** fit: draw this gait this much bigger. face: where the eyes sit in its tile. */
@@ -89,30 +89,49 @@ export async function prepareParkShape(image:CanvasImageSource,columns:number,ro
  }
 }
 
-export const bridgeUniforms=()=>({bridge:{value:1},legs:{value:0},fromArt:{value:null as THREE.Texture|null},fromShape:{value:null as THREE.Texture|null},toShape:{value:null as THREE.Texture|null},fromTile:{value:new THREE.Vector4(1,1,0,0)},fromMap:{value:new THREE.Vector4(1,1,0,0)},faces:{value:new THREE.Vector4()}});
-export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform float opacity,bridge,legs;uniform vec4 artTile,fromTile,fromMap,faces;uniform sampler2D fromArt,fromShape,toShape;
+export const bridgeUniforms=()=>({bridge:{value:1},legs:{value:0},fromArt:{value:null as THREE.Texture|null},fromShape:{value:null as THREE.Texture|null},toShape:{value:null as THREE.Texture|null},fromTile:{value:new THREE.Vector4(1,1,0,0)},fromMap:{value:new THREE.Vector4(1,1,0,0)},faces:{value:new THREE.Vector4()},flow:{value:null as THREE.Texture|null},flowing:{value:0},part:{value:0},nextTile:{value:new THREE.Vector4(1,1,0,0)}});
+/** Show this moment of movement. Without a motion map he holds the drawing he is in. */
+export function showPlace(u:{artTile:{value:THREE.Vector4}}&Pick<ReturnType<typeof bridgeUniforms>,'flow'|'flowing'|'part'|'nextTile'>,place:MotionPlace,map:THREE.Texture|null){
+ u.artTile.value.set(...tileUv(place.index));u.nextTile.value.set(...tileUv(place.next));u.part.value=place.part;u.flow.value=map;u.flowing.value=map?1:0;
+}
+export const BRIDGE_FRAGMENT=FRAGMENT.replace('uniform float opacity;',`uniform float opacity,bridge,legs,flowing,part;uniform vec4 artTile,nextTile,fromTile,fromMap,faces;uniform sampler2D fromArt,fromShape,toShape,flow;
  float edge(sampler2D s,vec4 t,vec2 u){return (texture2D(s,clamp(u,.012,.988)*t.xy+t.zw).r-.5)*${(REACH*2).toFixed(2)};}
  // Inside the drawing, the drawing itself, ink line and all. Beyond it, the nearest fur.
  vec3 fur(sampler2D a,sampler2D s,vec4 t,vec2 u){
   for(int i=0;i<3;i++){float d=edge(s,t,u);if(d<-.004){vec2 g=vec2(edge(s,t,u+vec2(.02,0.))-edge(s,t,u-vec2(.02,0.)),edge(s,t,u+vec2(0.,.02))-edge(s,t,u-vec2(0.,.02)));u+=g/max(length(g),.0001)*(.02-d);}}
   return texture2D(a,clamp(u,.004,.996)*t.xy+t.zw).rgb;}
- float raw(sampler2D a,vec4 t,vec2 u){vec2 q=step(vec2(.002),u)*step(u,vec2(.998));return texture2D(a,clamp(u,.004,.996)*t.xy+t.zw).a*q.x*q.y;}`)
- .replace('gl_FragColor=texture2D(art,vUv);',`if(bridge>=1.)gl_FragColor=texture2D(art,vUv*artTile.xy+artTile.zw);
+ float raw(sampler2D a,vec4 t,vec2 u){vec2 q=step(vec2(.002),u)*step(u,vec2(.998));return texture2D(a,clamp(u,.004,.996)*t.xy+t.zw).a*q.x*q.y;}
+ vec4 tap(vec4 t,vec2 u){vec2 q=step(vec2(0.),u)*step(u,vec2(1.));vec4 c=texture2D(art,clamp(u,.002,.998)*t.xy+t.zw);c.a*=q.x*q.y;return vec4(c.rgb*c.a,c.a);}
+ // Every part of him travels toward its place in the next drawing (scripts/illustrated/build-flow.py),
+ // so the two drawings agree wherever they are mixed. Where they do not, one replaces the other at once.
+ vec4 motion(vec2 u){
+  if(flowing<.5)return texture2D(art,u*artTile.xy+artTile.zw);
+  vec3 m=texture2D(flow,clamp(u,${FLOW_EDGE},${1-FLOW_EDGE})*artTile.xy+artTile.zw).rgb;
+  vec2 d=(m.rg*255.-128.)/127.*vec2(${FLOW_REACH},-${FLOW_REACH});
+  // .4995, not .5: where the drawings disagree and he stops exactly halfway, one of them must win.
+  vec4 c=mix(tap(artTile,u-d*part),tap(nextTile,u+d*(1.-part)),clamp((part-.4995)/(m.b>.6?m.b:.001)+.5,0.,1.));
+  c.rgb/=max(c.a,.001);
+  // The drawings were cut from a green screen; no dog is green.
+  c.g=min(c.g,max(c.r,c.b));return c;}`)
+ .replace('gl_FragColor=texture2D(art,vUv);',`if(bridge>=1.)gl_FragColor=motion(vUv);
  else{
   // Both drawings lean so their faces share one path; the planted feet do not move.
   vec2 face=mix(faces.xy,faces.zw,bridge);float lean=smoothstep(face.y-.57,face.y-.12,vUv.y);
   vec2 b=vUv-(face-faces.zw)*lean,a=(vUv-(face-faces.xy)*lean)*fromMap.xy+fromMap.zw;
   float d=mix(edge(fromShape,fromTile,a),edge(toShape,artTile,b),bridge),aa=max(fwidth(d),.002);
   float ends=smoothstep(0.,.12,bridge)*(1.-smoothstep(.88,1.,bridge));
-  float was=raw(fromArt,fromTile,a),is=raw(art,artTile,b);
+  vec4 now=motion(b);vec2 inTile=step(vec2(.002),b)*step(b,vec2(.998));
+  // The change runs through him from head to tail. Each part steps over once, face whole, so nothing is
+  // ever see-through (a blend of two dogs is a ghost) and no single frame changes all of him.
+  float behind=smoothstep(.16,.80,abs(vUv.x-face.x)),at=.36+.28*behind,soft=.002+.015*min(1.,behind*8.),swap=smoothstep(at-soft,at+soft,bridge);
+  float was=raw(fromArt,fromTile,a),is=now.a*inTile.x*inTile.y;
   // What both drawings share never thins: ear tips stay sharp.
-  float alpha=mix(bridge<.5?was:is,max(smoothstep(-aa,aa,d),min(was,is)),ends);
+  float alpha=mix(mix(was,is,swap),max(smoothstep(-aa,aa,d),min(was,is)),ends);
   // Thin legs in two places cancel out and leave stubs: into and out of a walk they step over in one frame.
   // Ears ride on the aligned face, so they change the same way.
   float ears=smoothstep(.07,.12,vUv.y-face.y)*(1.-smoothstep(.13,.19,abs(vUv.x-face.x)));
-  alpha=mix(alpha,bridge<.5?was:is,max(ears,legs*(1.-smoothstep(.30,.42,vUv.y))));
-  // The fur changes in one frame: a blend of two faces is a ghost.
-  gl_FragColor=vec4(bridge<.5?fur(fromArt,fromShape,fromTile,a):fur(art,toShape,artTile,b),alpha);
+  alpha=mix(alpha,mix(was,is,swap),max(ears,legs*(1.-smoothstep(.30,.42,vUv.y))));
+  gl_FragColor=vec4(mix(fur(fromArt,fromShape,fromTile,a),mix(fur(art,toShape,artTile,b),now.rgb,is),swap),alpha);
  }`);
 
 export interface Drawing{key:string;art:THREE.Texture;tile:readonly [number,number,number,number];shape:THREE.Texture|null;face:Point|null}

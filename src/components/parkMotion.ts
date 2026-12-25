@@ -1,24 +1,56 @@
 import * as THREE from 'three';
 import {VERTEX,FRAGMENT} from './illustrationShaders';
 import frames from './parkLocomotionArt.json';
+import flow from './motionFlow.json';
 
 type Point=[number,number];
 export type MotionArtName=keyof typeof frames;
 // 12 x 11 tiles of 320 px = 3840 x 3520: inside the 4096 px texture limit of older phones.
-// Frames 0..111 never move. 112..127 are RIFE in-betweens for the walk: 112+j is
+// Every frame keeps its place in the sheet. 112..127 are RIFE in-betweens for the walk: 112+j is
 // the drawing between authored walk frames 32+j and 32+(j+1)%16.
 export const MOTION_LAYOUT={columns:12,rows:11,frames:128,runStart:0,runFrames:32,walkStart:32,walkFrames:16,walkMidStart:112,walkSteps:32,turnStart:48,turnFrames:32,towardStart:80,awayStart:96,depthFrames:16} as const;
 /** Atlas tile for step k (0..31) of the 32-drawing walk: even = authored, odd = in-between. */
 export const walkIndex=(k:number)=>{const s=((k%32)+32)%32;return s%2?MOTION_LAYOUT.walkMidStart+(s-1)/2:MOTION_LAYOUT.walkStart+s/2;};
 /** Atlas uv rectangle for a tile: scale (x,y) and offset (z,w). One place, so the layout is never repeated as a literal. */
 export const tileUv=(index:number)=>[1/MOTION_LAYOUT.columns,1/MOTION_LAYOUT.rows,(index%MOTION_LAYOUT.columns)/MOTION_LAYOUT.columns,1-(Math.floor(index/MOTION_LAYOUT.columns)+1)/MOTION_LAYOUT.rows] as const;
+/** A moment of movement: the drawing he is leaving, the one he is entering, and how far between them. */
+export interface MotionPlace{index:number;next:number;part:number}
+// The drawings each cycle really passes through, walked from one that is whole.
+// Each dog has his own damaged drawings, so each has his own cycles.
+const cycles=Object.fromEntries(Object.entries(flow.next).map(([name,next])=>{
+ const ring=(start:number)=>{const tiles=[next[start]];for(let i=next[tiles[0]];i!==tiles[0];i=next[i])tiles.push(i);return tiles;};
+ return [name,{next,toward:ring(MOTION_LAYOUT.towardStart),followed:new Set([MOTION_LAYOUT.runStart,MOTION_LAYOUT.walkStart,MOTION_LAYOUT.turnStart,MOTION_LAYOUT.towardStart,MOTION_LAYOUT.awayStart].flatMap(ring))}];
+}));
+/**
+ * Where a continuous position falls among the drawings of one cycle. `tile` maps a
+ * whole step to its atlas tile. Drawings nothing leads to are smeared: passed over.
+ */
+export function motionPlace(name:string,position:number,tile:(step:number)=>number):MotionPlace{
+ const {next,followed}=cycles[name];let from=Math.floor(position),to=from+1;
+ while(!followed.has(tile(from)))from--;
+ while(!followed.has(tile(to)))to++;
+ const index=tile(from);return {index,next:next[index],part:(position-from)/(to-from)};
+}
+/** The whole drawings of him walking toward you, in order; played backwards he backs away. */
+export const towardTile=(name:string,step:number)=>{const toward=cycles[name]?.toward,n=toward?.length;return toward?toward[((step%n)+n)%n]:MOTION_LAYOUT.towardStart+step%MOTION_LAYOUT.depthFrames;};
+export const towardFrames=(name:string)=>cycles[name]?.toward.length??MOTION_LAYOUT.depthFrames;
+/** Hachiku's views from behind are drawn in each other's place, so his far side is read the other way. */
+export const turnTile=(name:string,step:number)=>{const k=((step%32)+32)%32;return MOTION_LAYOUT.turnStart+(k>16&&flow.swapped.includes(name)?48-k:k);};
+/** Joints at this moment, so the leg rig describes the blended drawing and not the one before it. */
+export function placeRig(name:MotionArtName,place:MotionPlace):Point[]{
+ const from=sourceRig(name,place.index),to=sourceRig(name,place.next);
+ return from.map((p,i)=>[p[0]+(to[i][0]-p[0])*place.part,p[1]+(to[i][1]-p[1])*place.part] as Point);
+}
+export const hasFlow=(name:string)=>flow.dogs.includes(name);
+export const FLOW_REACH=flow.reach,FLOW_EDGE=.5/flow.cell;
 export const MOTION_FLOOR=348/384;
 /** The run drawing closest to a standing dog (legs gathered under him): where a gallop begins, turns and ends. */
 export const GATHERED=.44;
 /** Signed angle from one view to another. A full about-face goes round by the front, where his face is. */
 export function viewGap(view:number,goal:number){
  const gap=Math.atan2(Math.sin(goal-view),Math.cos(goal-view));
- return Math.abs(gap)<3?gap:Math.cos(view)<0?-Math.abs(gap):Math.abs(gap);
+ // Already facing you or away, both ways round are the same: keep to one, or he flips between them for ever.
+ return Math.abs(gap)<3?gap:Math.cos(view)<-.15?-Math.abs(gap):Math.abs(gap);
 }
 export const turnAngle=(from:number,to:number,limit:number)=>from+Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(to-from),Math.cos(to-from))));
 // A stride is advanced by distance, never by a free-running animation clock.
@@ -96,7 +128,7 @@ export function gaitRig(source:Point[],phase:number,amount:number,heading:number
  * half its frames for one refresh and half for two, which reads as stutter.
  * "fps" is the pace on a 60 Hz screen; faster screens may draw a little more often.
  */
-export const frameDue=(now:number,last:number,fps:number)=>!last||now-last>=630/fps;
+export const frameDue=(now:number,last:number,fps:number)=>!last||now-last>=1000/fps-6.2;
 
 /** Smooth 0..1 ramp between two edges (GLSL smoothstep). */
 export const smooth01=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};

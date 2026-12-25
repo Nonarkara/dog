@@ -30,7 +30,7 @@ const ownedOffline: Plugin = {
     const app=Object.keys(bundle).filter(name=>name.startsWith('assets/')).sort();
     const staticFiles=[
       ...readdirSync('public/dogs').filter(name=>name.endsWith('.webp')).sort().map(name=>`dogs/${name}`),
-      ...readdirSync('public/dogs/motion').filter(name=>name.endsWith('-lite.webp')).sort().map(name=>`dogs/motion/${name}`),
+      ...readdirSync('public/dogs/motion').filter(name=>name.endsWith('-lite.webp')||name.endsWith('-flow.webp')).sort().map(name=>`dogs/motion/${name}`),
       ...readdirSync('public/fonts').filter(name=>/\.(woff2|css)$/.test(name)).sort().map(name=>`fonts/${name}`),
     ];
     const build=createHash('sha256').update(JSON.stringify(app));

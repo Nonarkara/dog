@@ -1,5 +1,6 @@
 import type {PetState} from '../domain/types';
 import {dailyMood} from '../domain/dailyLife';
+import {growthStage} from '../domain/growth';
 /** Twenty everyday expressions, authored from body-language references in the design note.
  * These are context-dependent game animations, not a diagnostic body-language classifier. */
 export const DOG_BEHAVIOURS=['watching','looking','sniffing','wandering','sitting','stretching','yawning','ear-twitch','head-tilt','tail-wag','shake','scratch','paw-screen','nose-nudge','play-bow','trotting','resting','sighing','sleeping','toileting'] as const;
@@ -19,7 +20,22 @@ export function behaviourPool(state:PetState):DogBehaviour[]{
  if(state.needs.hygiene<70)pool.push('scratch','shake');else pool.push('shake');
  if(state.needs.energy>45&&state.trust>50)pool.push('stretching','play-bow','trotting');
  if(state.needs.energy<65)pool.push('resting','sighing');
+ // A puppy invites play even before he trusts you; an old dog naps and stretches, and leaves the trotting to the young.
+ const stage=growthStage(state).name;
+ if(stage==='Puppy'&&state.needs.energy>45)return [...new Set<DogBehaviour>([...pool,'play-bow','trotting'])];
+ if(stage==='Senior')return [...new Set<DogBehaviour>([...pool.filter(k=>k!=='trotting'),'resting','stretching'])];
  return pool;
+}
+/** What he starts by himself. Bored, he brings his toys; peckish, or around the hour you usually arrive, he pushes his bowl over. Never during sleep, sickness, quiet time or another call. */
+export type Starts='toys'|'bowl'|null;
+export const ARRIVAL_WINDOW_MIN=60;
+export function startsSomething(state:PetState,now:number,arrival:number|null):Starts{
+ if(state.calmSince!==undefined||state.away||(state.call&&state.call.reason!=='bored'))return null;
+ const mood=dailyMood(state);
+ if(mood==='bored')return 'toys';
+ if(mood!=='content')return null;
+ const d=new Date(now),off=Math.abs(d.getHours()*60+d.getMinutes()-(arrival??0))%1440,near=arrival!==null&&Math.min(off,1440-off)<=ARRIVAL_WINDOW_MIN; // an owner-day runs past midnight
+ return state.needs.hunger<(near?70:55)?'bowl':null;
 }
 /** Give walking enough weight to appear between quiet acts. */
 function behaviourWeight(kind:DogBehaviour, familiarity:number):number {

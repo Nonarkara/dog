@@ -226,10 +226,13 @@ const RUN = [0, 32];
       await phone.addInitScript(installRigProbe);
       await phone.goto(base+'/?mode=play');
       await phone.waitForFunction(()=>+document.querySelector('canvas')?.dataset.frames>5);
+      // The first frames centre him beside the controls; measure once his place has held for 20 frames.
+      await phone.waitForFunction(()=>{const x=document.querySelector('canvas')?.dataset.x;window.held=x===window.heldAt?(window.held||0)+1:0;window.heldAt=x;return window.held>=20;});
       const initial=await phone.locator('.region-stage canvas').evaluate(c=>({x:+c.dataset.x,frames:+c.dataset.frames}));
-      await phone.waitForFunction(()=>document.querySelector('canvas')?.dataset.motionReady==='true');
-      const loaded=await phone.locator('.region-stage canvas').evaluate(c=>({x:+c.dataset.x,frames:+c.dataset.frames}));
-      assert(Math.abs(initial.x-loaded.x)<.02,'Loading optional motion cannot move a still dog');
+      await phone.waitForFunction(()=>{const d=document.querySelector('canvas')?.dataset;window.strolled||=/^(wandering|trotting)$/.test(d?.behaviour);return d?.motionReady==='true';});
+      const strolled=await phone.evaluate(()=>window.strolled),loaded=await phone.locator('.region-stage canvas').evaluate(c=>({behaviour:c.dataset.behaviour,x:+c.dataset.x,frames:+c.dataset.frames}));
+      // He may set off on his own walk while the art loads; only a dog who stays put must not move.
+      assert(strolled||Math.abs(initial.x-loaded.x)<.02,'Loading optional motion cannot move a still dog');
       await phone.waitForTimeout(9000);
       const seen=await phone.evaluate(async()=>{
         const samples=[];
@@ -241,8 +244,11 @@ const RUN = [0, 32];
         return samples;
       });
       if(width<400){
-        assert(seen.every(s=>s.behaviour!=='wandering'&&s.behaviour!=='trotting'),'A room too narrow for a stride offers sniffing, not treadmill walking');
-        assert(seen.every(s=>s.frame<0),'No frozen gait artwork in a room with no walking space');
+        // He walks on a phone since December 2026: he steps back to where the floor is long enough.
+        // What must still never happen is walking on the spot. test-smooth-motion.cjs proves he does walk.
+        const sideOn=f=>(f>=32&&f<48)||f>=112;
+        const steps=seen.slice(1).map((s,i)=>[seen[i],s]).filter(([a,s])=>sideOn(a.frame)&&sideOn(s.frame)&&a.frame!==s.frame);
+        assert(steps.every(([a,s])=>a.x!==s.x),'When the walking legs move, the dog covers ground: no treadmill');
       }
       const stage=await phone.locator('.region-stage').boundingBox();
       assert(stage.height>=height*.5,'The dog keeps at least half of the phone screen');

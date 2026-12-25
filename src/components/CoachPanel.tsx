@@ -1,3 +1,4 @@
+import {nextTeachable} from '../domain/capture';
 import type {CommitPet} from '../utils/progressStore';
 /**
  * THE COACH PANEL.
@@ -107,7 +108,7 @@ const signed = (value: number): string =>
 export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStateChange, onPose,busy,onRepActive,requestedBehaviour,petPulse,onSay }) => {
   /** PRACTICE trains the dog on the stage; LOG records reps with the real one. */
   const [mode, setMode] = useState<'practice' | 'log'>('practice');
-  const [behaviourName, setBehaviourName] = useState<BehaviourName>(requestedBehaviour??'sit');
+  const [behaviourName, setBehaviourName] = useState<BehaviourName>(requestedBehaviour??nextTeachable(petState));
   useEffect(()=>{if(requestedBehaviour)setBehaviourName(requestedBehaviour);},[requestedBehaviour]);
   const [cueText, setCueText] = useState('');
   const [phase, setPhase] = useState<RepPhase>('idle');
@@ -409,7 +410,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({ dog, petState, onPetStat
       </div>
 
       {mode === 'practice' ? (
-        <PracticeDeck dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} onRepActive={setDeckOn} petPulse={petPulse??0} onSay={onSay}/>
+        <PracticeDeck onName={setBehaviourName} dog={dog} petState={petState} onPetStateChange={onPetStateChange} onPose={onPose ?? (async () => null)} requestedBehaviour={requestedBehaviour} busy={busy} onRepActive={setDeckOn} petPulse={petPulse??0} onSay={onSay}/>
       ) : (
       <div className="panel-body coach-log">
         {/* ---- all eight behaviours -----------------------------------------

@@ -4,12 +4,13 @@ import {householdDefaults,modeKey,playMode,readAdoption,OWN_SAVE_KEY} from './pl
 import {dayKey} from '../domain/attention';
 import type {PetState} from '../domain/types';
 import type {DogProfile} from '../types/dog';
-import {createPetState,decay,happiness} from '../domain/pet';
+import {createPetState,happiness} from '../domain/pet';
 import {DEFAULT_DOGS} from '../data/defaultDogs';
-import {loadStoredDogs,loadStoredPetStates,normalizeDogs,normalizePetStates} from './dogCalculators';
+import {decayToNow,hiddenPage,loadStoredDogs,loadStoredPetStates,normalizeDogs,normalizePetStates} from './dogCalculators';
 import {readSave,SAVE_KEY,validSave} from './saveFormat';
 import {addCare,grownCare,validRhythm} from '../domain/rhythm';
 import {updateRhythm,writeRhythm} from './rhythmStore';
+import {forgetDiary,writeDiary} from './diaryStore';
 export type PetMutation=(latest:PetState)=>PetState;
 export type CommitPet=(update:PetMutation)=>Promise<PetState|null>;
 export type DogMutation=(latest:DogProfile)=>DogProfile;
@@ -68,16 +69,14 @@ function write(save:ReturnType<typeof current>){
   window.dispatchEvent(new Event('tdc-saved'));
 }
 
-/** True while the page exists and is not on screen. */
-export const hiddenPage=()=>typeof document!=='undefined'&&document.visibilityState==='hidden';
 export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk'|'groom'):Promise<PetState>{
   return exclusive(()=>{
     const save=current(),now=Date.now();
     if(!save.dogs.some(dog=>dog.id===id))throw new Error('This dog is no longer in the saved record.');
     let initial=save.pets[id];
     if(!initial){initial=createPetState(now);const adoption=playMode()==='own'?readAdoption():null;if(adoption)initial={...initial,growth:{adoptedAt:adoption.at,seed:adoption.seed,careDays:[],day:dayKey(now),daySeconds:0}};}
-    // Background commits use the alone pace. Apply elapsed time once before each mutation.
-    const before=decay(initial,now,hiddenPage()?false:undefined),next=update(before);
+    // Hidden time runs at the alone pace. Apply elapsed time once before each mutation.
+    const before=decayToNow(initial,now),next=update(before);
     save.pets[id]=next;
     const lastKey=care&&next!==before&&!(care==='feed'&&next.needs.hunger<=before.needs.hunger)?({feed:'lastFed',play:'lastPlayed',walk:'lastWalked',groom:'lastGroomed'} as const)[care]:undefined;
     save.dogs=save.dogs.map(dog=>dog.id!==id?dog:{...dog,tamagotchi:{...dog.tamagotchi,
@@ -87,6 +86,10 @@ export function mutatePet(id:string,update:PetMutation,care?:'feed'|'play'|'walk
     // The care log only ever grows, so what grew in this commit is what the owner just did. Recorded after the save, outside the reducer.
     const grew=grownCare(before.careLog,next.careLog,hiddenPage());
     if(grew.length)updateRhythm(r=>grew.reduce((a,k)=>addCare(a,k,now),r));
+    // One tap is one act of care, whatever it was: cleaning and medicine log nothing by name, and answering his call is part of the same act.
+    // A stroke given as the training reward saves the stroke and then the lesson, moments apart: still one act.
+    const cared=next.lastCareAt!==before.lastCareAt||(grew.some(k=>k!=='answered')&&now-before.lastCareAt>2000);
+    if(!hiddenPage())writeDiary(id,next,cared?1:0,now);
     return next;
   });
 }
@@ -100,6 +103,7 @@ export function resetProgress():Promise<(string | undefined)[]>{
     save.dogs = householdDefaults();
     delete save.pets[save.dogs[0].id];
     write(save);
+    forgetDiary();
     return modelUrls;
   });
 }

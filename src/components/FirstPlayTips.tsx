@@ -12,14 +12,14 @@ const TIPS={
  wake:{title:'A little morning woof',text:'Opt in to wake-up barking. Keep the app open with sound allowed; this is not a lock-screen alarm.'},
  talk:{title:'Words become familiar',text:'Pair a short word with care. Repeating it patiently gives it meaning to this dog.'},
  calm:{title:'Reward relaxation',text:'Meet needs first, offer quiet time, then watch the body soften before giving a reward.'},
- coach:{title:'Short and kind',text:'Three to five minutes, end on a win. No response? Make it easier instead of repeating the cue.'},
+ coach:{title:'Short and kind',text:'Three to five minutes, end on a win. No response? Make it easier instead of repeating the word.'},
  record:{title:'Your dog’s notebook',text:'Starter health examples are unverified.'},
  care:{title:'Read the dog',text:'Six symbols show needs and mood. Follow the next-action sentence; History opens the full details.'},
  park:{title:'Your little universe',text:'Pet a dog or tap a place to walk. Pinch to come closer.'},
  dogs:{title:'Meet the pack',text:'Each dog keeps separate care, training and personality. Switching dogs never transfers progress.'},
  tricks:{title:'A little invitation',text:'Try a gesture and watch the response. Let a tired or unwell dog rest instead.'},
- marker:{title:'That exact moment',text:'Your marker promises a reward. Follow it with a treat, even if your timing wasn’t perfect.'},
- treat:{title:'Keep your promise',text:'Deliver a small reward promptly after the marker. Start new skills with consistent rewards.'},
+ marker:{title:'That exact moment',text:'“Yes!” promises a treat. Give one even if your timing wasn’t perfect.'},
+ treat:{title:'Keep your promise',text:'Give one small treat right after “Yes!”. New skills need a treat every time.'},
  zoom:{title:'Come closer',text:'Zoom changes the camera, not the dog. Find my dog brings your companion back into view.'},
 } as const;
 type TipKey=keyof typeof TIPS;
@@ -42,12 +42,12 @@ export function useFirstPlayTips(){
   if(element.closest('.wake-bark')){show('wake');return;}
   // Coach teaches its first action in pictures beside the button.
   if(element.getAttribute('role')==='tab'&&label==='Coach'){setTip(null);return;}
-  if(element.getAttribute('role')==='tab'&&['Care','Coach','Record','Commons'].includes(label)){show(({Care:'care',Coach:'coach',Record:'record',Commons:'park'} as const)[label as 'Care'|'Coach'|'Record'|'Commons']);return;}
+  if(element.getAttribute('role')==='tab'&&['Care','Coach','Record','Park'].includes(label)){show(({Care:'care',Coach:'coach',Record:'record',Park:'park'} as const)[label as 'Care'|'Coach'|'Record'|'Park']);return;}
   if(/Open Commons park/.test(label)){show('park');return;}
   if(/Zoom in|Zoom out|Find my dog/.test(label)){show('zoom');return;}
-  if(/Yes!.*mark/.test(label)){show('marker');return;}
+  if(/Yes!/.test(label)){show('marker');return;}
   if(label==='Treat'){show('treat');return;}
-  if(/^Teach .+ ↗|^Lure$/.test(label)){show('coach');return;}
+  if(/^Teach .+ ↗|^Guide$/.test(label)){show('coach');return;}
   if(/3 meals/.test(label)){show('coins');return;}
   if(/Serve a meal|^Feed /.test(label)){show('feed');return;}
   if(/Tuck .+ in|^Put .+ to bed|^Bedtime and wake options/.test(label)){show('bed');return;}
@@ -91,8 +91,12 @@ export function FirstPlayTip({ tip, onClose, stage = false, response }: {
     const observer = new ResizeObserver(measure);
     observer.observe(paragraph);
     observer.observe(frame);
+    // The dog moves his floor line after the frame resizes; measured before that, a tip that fits stays collapsed.
+    const floorLine = new MutationObserver(measure);
+    const authored = frame.querySelector('.illustrated-stage');
+    if (authored) floorLine.observe(authored, { attributes: true, attributeFilter: ['style'] });
     measure();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); floorLine.disconnect(); };
   }, [stage, tip, response]);
 
   useEffect(() => {

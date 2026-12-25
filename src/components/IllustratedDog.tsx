@@ -1,8 +1,9 @@
-import {loadMotionAtlas,readMotionFile,prepareSheet} from '../utils/motionAtlas';
-import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
-import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,tileUv,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName} from './parkMotion';
+import {loadMotionAtlas,loadMotionMap,readMotionFile,prepareSheet} from '../utils/motionAtlas';
+import {PoseBridge,BRIDGE_FRAGMENT,bridgeUniforms,showPlace,shapeField,prepareParkShape,atlasDrawing,poseFace,gaitFit} from './poseBridge';
+import {PARK_VERTEX,frameDue,GATHERED,poseSettling,smooth01,MOTION_LAYOUT,MOTION_FLOOR,WALK_STRIDE_RATIO,walkIndex,motionPlace,turnTile,towardTile,towardFrames,hasFlow,placeRig,unwarpMotionPoint,motionTouchPart,runNeckFor,frameArt,sourceRig,registerWalkStance,writeRig,type MotionArtName,type MotionPlace} from './parkMotion';
+import {nextStep} from '../domain/nextStep';
 import {growthStage} from '../domain/growth';
-import {chooseBehaviour,type DogBehaviour} from './dogBehaviour';
+import {chooseBehaviour,type DogBehaviour,type Starts} from './dogBehaviour';
 import {fetchLearned,touchPart,TOUCH_PREFERENCES,type TouchPart} from '../domain/companionGame';
 import {nextTeachable,isLearned} from '../domain/capture';
 import {BEHAVIOURS,type BehaviourName} from '../domain/types';
@@ -20,12 +21,15 @@ import {TreatGame} from './TreatGame';
 import {PLAY_PERSONALITIES,type Trick} from './dogPlay';
 import { sound } from '../utils/proceduralAudio';
 import {trainingMotion,type PerformanceProps} from './trainingMotion';
-import {homeScene,isHome} from './homeScenes';
+import {clockMinutes,floorReach,homeProps,homeScene,isHome,keepsakeWall} from './homeScenes';
+import {daylight} from '../domain/daylight';
 
 interface Props extends PerformanceProps {
   controlsHost?: HTMLElement|null;
   carePending?: boolean;
   cupsRequest?: number;
+  /** What he has started by himself; the care panel is told the same. */
+  starts?: Starts;
   dog: DogProfile; petState: PetState; pose?: AvatarPose;
   interactionTrigger: AvatarInteractionTrigger; onInteractionEnd?: () => void;
   onCare?: (action: Interaction) => void;
@@ -56,6 +60,8 @@ const TURN_MS=640,REST_MS=900;
 const APPROACH_SECONDS=1.8;
 // A quarter turn is eight drawings. Spread over the half turn's 640 ms each one sat still for 80 ms.
 const QUARTER_TURN=.34;
+/** On a narrow stage he turns, walks this long to the back of the room, and turns side-on to stroll there. */
+const STEP_BACK_SECONDS=1.5;
 /** Unhurried (4 November): one there-and-back for most dogs, half a lap more for the quick one. */
 const ZOOM_HALF_LAPS=(pace:number)=>pace>=1?3:2;
 /** Each end of a lap is an authored turn; the straight between them is the gallop. */
@@ -128,14 +134,14 @@ function IllustratedStage(props: Props & {url:string}) {
   const clearCheer=()=>{if(cheerTimer.current)clearTimeout(cheerTimer.current);setCheer(null);};
   const showCheer=(text:string)=>{if(cheerTimer.current)clearTimeout(cheerTimer.current);setCheer({id:performance.now(),text});cheerTimer.current=setTimeout(()=>setCheer(null),2000);};
   const canPlay=()=>{const p=latest.current;return readyRef.current&&!p.petState.sick&&!p.petState.sleep?.asleep&&p.petState.calmSince===undefined&&(!p.pose||p.pose==='stand')&&!p.interactionTrigger&&p.petState.needs.energy>15;};
-  const runTrick=(kind:Trick,fromGame=false)=>{
+  const runTrick=(kind:Trick,fromGame=false,quiet=false)=>{
     const p=latest.current;if(!readyRef.current||p.petState.sick||p.petState.sleep?.asleep||p.pose&&p.pose!=='stand')return;
     if(!fromGame&&(!canPlay()||gameRef.current||findingRef.current))return;
     if(funTimer.current)clearTimeout(funTimer.current);if(!fromGame)setFetchConfused(false);
-    const now=performance.now(),next={kind,started:now,until:now+(kind==='highfive'?8000:kind==='zoomies'||kind==='come'?4000:kind==='turn'?2000:kind==='away'?60000:kind==='back'?600:2400)};
+    const now=performance.now(),next={kind,started:now,until:now+(kind==='highfive'?8000:kind==='zoomies'||kind==='come'?4000:kind==='turn'?2000:kind==='stepback'?(STEP_BACK_SECONDS+2*QUARTER_TURN)*1000:kind==='away'?60000:kind==='back'?600:2400)};
     fun.current=next;setTrick(next);boop.current=false;
     const text=kind==='highfive'?'Tap my paw!':kind==='bow'?'Come on, let’s play!':kind==='zoomies'?(dog.id==='paolo-pug'?'Tiny pug zoomies!':'Zoomies!'):kind==='tilt'?'Did you say… treat?':kind==='come'?'Let me have a sniff!':kind==='turn'?'A little look around.':personality.greeting;
-    if(!findingRef.current&&kind!=='away'&&kind!=='back')showCheer(text);
+    if(!quiet&&!findingRef.current&&kind!=='away'&&kind!=='back'&&kind!=='stepback')showCheer(text);
     // The renderer may start the trick's clock late (he stands up first), so ask again at the end.
     const finish=()=>{const left=next.until-performance.now();if(left>8){funTimer.current=setTimeout(finish,left);return;}fun.current=null;setTrick(null);};
     funTimer.current=setTimeout(finish,next.until-now);
@@ -267,7 +273,7 @@ function IllustratedStage(props: Props & {url:string}) {
     const maskCanvas=document.createElement('canvas');maskCanvas.width=maskCanvas.height=192;
     const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
     const loader=new THREE.TextureLoader();
-    let atlas:{texture:THREE.Texture;shape:THREE.Texture;alpha:Uint8ClampedArray;width:number;tile:number}|null=null,hitAtlasFrame=-1,motionPhase=0,lastMotionX=0;
+    let atlas:{texture:THREE.Texture;shape:THREE.Texture;map:THREE.Texture|null;alpha:Uint8ClampedArray;width:number;tile:number}|null=null,hitAtlasFrame=-1,shownTile=0,motionPhase=0,lastMotionX=0;
     // The widest the dog ever draws, measured once from the atlas. The floor
     // he stands on is fixed to that, so the clamp never moves from under his
     // feet and a stride always advances by the ground he truly covered.
@@ -292,6 +298,7 @@ function IllustratedStage(props: Props & {url:string}) {
     // Load optional movement after the base dog is usable; actions never rebuild
     // the renderer or wait for this atlas, and a failed atlas preserves care.
     const atlasTimer=window.setTimeout(()=>{
+      const motionMap=loadMotionMap(artName,motionRequests.signal);
       void loadMotionAtlas(artName,!matchMedia('(pointer: coarse)').matches&&renderer.capabilities.maxTextureSize>=3840,motionRequests.signal,readMotionFile).then(async file=>{
         const {sheet,flipY,small}=await prepareSheet(file,MOTION_LAYOUT.columns*64,MOTION_LAYOUT.rows*64,motionRequests.signal);
         if(disposed)return;
@@ -305,8 +312,11 @@ function IllustratedStage(props: Props & {url:string}) {
         // The outlines are measured in short bursts, so the dog keeps breathing while they are.
         const shape=await prepareParkShape(small,MOTION_LAYOUT.columns,MOTION_LAYOUT.rows,motionRequests.signal);
         // Upload before the first step so walking never waits on the GPU transfer.
-        renderer.initTexture(texture);atlas={texture,shape,alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
-        setMotionReady(true);
+        if(disposed)return;
+        renderer.initTexture(texture);const loaded:typeof atlas={texture,shape,map:null,alpha,width:mask.width,tile:mask.width/MOTION_LAYOUT.columns};
+        atlas=loaded;setMotionReady(true);
+        // The motion map is an extra: he walks without it and smooths out when it lands.
+        void motionMap.then(map=>{if(!map)return;if(disposed){map.dispose();return;}renderer.initTexture(map);loaded.map=map;});
       }).catch(()=>{/* The base dog and care poses still work if both sheets fail. */});
     },1200);
     let optionalPoseTimer=0;
@@ -374,7 +384,7 @@ function IllustratedStage(props: Props & {url:string}) {
     let renders=0,last=0,start=performance.now();
     const times:number[]=[];let ambientLabel='watching',dailyAct:DogBehaviour='watching',dailyUntil=4,wasSleeping=false,wakePending=false,wakeStarted=-Infinity;let wasTravelling=false,wasLocomoting=false,wasMoving=false,locomotionChangedAt=-Infinity,movementStartedAt=-Infinity,driftX=0,paceX=0,paceGoal=1,paceDir=1,pacePhase='idle',paceTurnUntil=0,fitRatio=1,strideShown=0,nextBlink=performance.now()+2500,blinkStarted=-Infinity,nextGreeting=performance.now()+18000,nextDream=performance.now()+5000;
     let timedTrick:typeof fun.current=null,poseWait=0,gatherTime=0;
-    let runDepth=1,depthFrom=1,paceWalkAt=0;
+    let runDepth=1,stepDepth=1,depthFrom=1,paceWalkAt=0,nextStepBack=0;
     let approachScale=1,zoomFun:typeof fun.current=null,zoomFrom=0;
     const animate=(now:number)=>{
       frame=requestAnimationFrame(animate);if(document.hidden){last=0;times.length=0;return;}
@@ -391,7 +401,7 @@ function IllustratedStage(props: Props & {url:string}) {
       const dt=last?Math.min((now-last)/1000,.1):1/60;last=now;
       if(!uniforms.art.value)return;
       if(now-lastChromeRead>350){measureChrome();lastChromeRead=now;}
-      uniforms.art.value=textures.get(shownPose)||uniforms.art.value;uniforms.artTile.value.set(1,1,0,0);uniforms.locomotion.value=0;uniforms.running.value=0;hitAtlasFrame=-1;
+      uniforms.art.value=textures.get(shownPose)||uniforms.art.value;uniforms.artTile.value.set(1,1,0,0);uniforms.flowing.value=0;uniforms.locomotion.value=0;uniforms.running.value=0;hitAtlasFrame=-1;
       const p=latest.current,asleep=!!p.petState.sleep?.asleep,t=(now-start)/1000;
       if(now>nextBlink){blinkStarted=now;nextBlink=now+3200+Math.random()*4200;}
       const blinkPhase=(now-blinkStarted)/190;uniforms.blink.value=!asleep&&!reduced.matches&&blinkPhase<1?Math.sin(Math.max(0,blinkPhase)*Math.PI):0;canvas.dataset.blink=uniforms.blink.value.toFixed(2);
@@ -401,7 +411,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // He gets to his feet before he sets off. Counting from the tap skipped
       // the first half of the turn and dropped him into the middle of it.
       if(timedTrick!==activeFun){timedTrick=activeFun;poseWait=0;gatherTime=0;}
-      if(activeFun&&['zoomies','come','turn'].includes(activeFun.kind)&&!reduced.matches){
+      if(activeFun&&['zoomies','come','turn','stepback'].includes(activeFun.kind)&&!reduced.matches){
         const settlingPose=poseWait<1500&&(shownPose!=='stand'||now-poseChangedAt<transitionDuration);
         if(settlingPose||activeFun.kind==='zoomies'&&gatherTime<GATHER_MS){
           const wait=now-activeFun.started;
@@ -421,14 +431,20 @@ function IllustratedStage(props: Props & {url:string}) {
       if(free&&!asleep&&!p.petState.sick&&wakePending){wakePending=false;wakeStarted=t;}
       // He finishes the walk he is on: stopping dead in mid-stride reads as a glitch.
       if(free&&t>=dailyUntil&&!midWalk){const act=chooseBehaviour(p.petState,dailyAct);dailyAct=act.kind;dailyUntil=t+act.duration/personality.pace;}
-      let idle:string=free?(mood==='sleeping'?'sleeping':mood==='sick'?'sick':toilet?'toileting':mood==='toilet'?'toilet':t-wakeStarted<2.3?'stretching':t-wakeStarted<4.6?'yawning':runDepth<.97?'watching':dailyAct):'watching';
+      const atBack=stepDepth<1&&runDepth<=stepDepth+.01&&(dailyAct==='wandering'||dailyAct==='trotting');
+      let idle:string=free?(mood==='sleeping'?'sleeping':mood==='sick'?'sick':toilet?'toileting':mood==='toilet'?'toilet':t-wakeStarted<2.3?'stretching':t-wakeStarted<4.6?'yawning':runDepth<.97&&!atBack?'watching':dailyAct):'watching';
       if(reduced.matches&&!['sleeping','sick','resting','sitting'].includes(idle))idle='watching';
       const growth=growthStage(p.petState);
       const stageFit=Math.min((camera.top+.82-.07)/(2*(.90625-floorBox.top)),(camera.right-camera.left-barSpace-.10)/(4*floorBox.half));
       const baseSize=Math.min(growth.scale,stageFit);
-      const walkingRoom=camera.right-camera.left-barSpace-.10-4*floorBox.half*baseSize;
+      const walkingRoom=camera.right-camera.left-barSpace-.10-4*floorBox.half*baseSize*(atBack?runDepth:1);
       // A phone may have room to sniff but not to complete a stride. Do not
       // advertise walking or cycle feet against a wall when there is no floor.
+      // On a phone the floor is long enough only further back, so he walks there first.
+      if((idle==='wandering'||idle==='trotting')&&atlas&&walkingRoom<.25&&!reduced.matches&&hasFlow(artName)&&t>=nextStepBack){
+        const back=(camera.right-camera.left-barSpace-.10-.5)/(4*floorBox.half*baseSize);
+        if(back>=.55&&runDepth===1&&shownPose==='stand'&&now-poseChangedAt>=transitionDuration&&canPlay()){stepDepth=Math.min(.9,back);dailyUntil+=STEP_BACK_SECONDS+2*QUARTER_TURN;nextStepBack=t+12;runTrick('stepback');}
+      }
       if((idle==='wandering'||idle==='trotting')&&(!atlas||walkingRoom<.25))idle='sniffing';
       // A tired dog lies down and dozes where he stands: eyes closed, still
       // awake — anything that needs him brings him straight up.
@@ -448,7 +464,7 @@ function IllustratedStage(props: Props & {url:string}) {
       // An indoor trot is the walk at a brisker pace. The gallop drawings are
       // about 0.7 of the standing dog's size, so he shrank in a single frame.
       const fastGait=zoomies,gathering=zoomies&&activeFun!.started===now;
-      const travelling=!!activeFun&&['zoomies','come','turn','away','back'].includes(activeFun.kind);
+      const travelling=!!activeFun&&['zoomies','come','turn','away','back','stepback'].includes(activeFun.kind);
       if((wasTravelling||travelling)&&zoomFun!==activeFun)paceX=lastMotionX;
       wasTravelling=travelling;
       const petting=now<reaction.current.petUntil||action==='pet'||wiggling;
@@ -530,11 +546,13 @@ function IllustratedStage(props: Props & {url:string}) {
       if(zoomies&&!reduced.matches){
         if(elapsed===0)depthFrom=runDepth;
         runDepth=THREE.MathUtils.lerp(THREE.MathUtils.lerp(depthFrom,farRun,smooth01(0,.6,elapsed)),1,smooth01(3.2,3.95,elapsed));
-      }else if(runDepth<1){
+      }else if(kind==='stepback'&&!reduced.matches){
+        runDepth=THREE.MathUtils.lerp(1,stepDepth,smooth01(0,STEP_BACK_SECONDS,elapsed-QUARTER_TURN));
+      }else if(runDepth<1&&!strolling){
         // Caught at the back of the room he stays under your hand, then walks up to you.
         if(canApproach){if(approachTime<=0)depthFrom=runDepth;runDepth=THREE.MathUtils.lerp(depthFrom,1,approachProgress);}
-        else if(asleep||p.petState.sick||request||reduced.matches||runDepth>.97)runDepth=Math.min(1,runDepth+dt*.5);
-        else if(free&&shownPose==='stand'&&transition===1&&canPlay())runTrick('come');
+        else if(asleep||p.petState.sick||p.petState.needs.energy<=15||request||reduced.matches||runDepth>.97)runDepth=Math.min(1,runDepth+dt*.5);
+        else if(free&&shownPose==='stand'&&transition===1&&canPlay()){dailyUntil=Math.min(dailyUntil,t);runTrick('come',false,true);}
       }
       // Further back on the floor is higher on the screen.
       const floorLift=.34*(1-runDepth);
@@ -550,7 +568,9 @@ function IllustratedStage(props: Props & {url:string}) {
       // The floor he can actually walk on: the stage, less his own width,
       // less the toy basket. Too short and he turns before a stride is done.
       const inkHalf=floorBox.half*2*size;
-      const floorLo=camera.left+inkHalf+.05,floorHi=Math.max(floorLo,camera.right-barSpace-inkHalf-.05);
+      // Held sideways, a phone shows more than the room: he stays between its side walls.
+      const reach=floorReach(latest.current.petState.home),tall=camera.top-camera.bottom;
+      const floorLo=Math.max(camera.left+.05,reach?-reach.left*tall:-Infinity)+inkHalf,floorHi=Math.max(floorLo,Math.min(camera.right-barSpace-.05,reach?reach.right*tall:Infinity)-inkHalf);
       const paceSpan=floorHi-floorLo;
       const runAnchor=THREE.MathUtils.clamp(paceX,floorLo,floorHi);
       const runRoom=camera.right-Math.max(barSpace/2,Math.abs(runAnchor));
@@ -600,7 +620,7 @@ function IllustratedStage(props: Props & {url:string}) {
       skin.position.y=(leap.current.direction&&!reduced.matches?Math.sin(jump*Math.PI)*Math.min(.2,Math.max(0,camera.top-.94*size)):0)+Math.abs(Math.sin(zTime*3))*.055*zoom*personality.bounce-.82*(1-size)+floorLift;
       const turning=pacing&&pacePhase==='turn';
       const pivoting=!reduced.matches&&!!atlas&&shownPose==='stand'&&transition===1&&!request&&(Math.abs(facingE.v)<.96||turning);
-      const movement=!!atlas&&!reduced.matches&&!gathering&&!asleep&&!p.petState.sick&&shownPose==='stand'&&transition===1&&(!request||request.pose==='stand')&&(!action||action==='walk')&&!turning&&(zoomies||(pacing&&pacePhase==='walk')||kind==='come'||kind==='turn'||kind==='away'||kind==='back');
+      const movement=!!atlas&&!reduced.matches&&!gathering&&!asleep&&!p.petState.sick&&shownPose==='stand'&&transition===1&&(!request||request.pose==='stand')&&(!action||action==='walk')&&!turning&&(zoomies||(pacing&&pacePhase==='walk')||kind==='come'||kind==='turn'||kind==='away'||kind==='back'||kind==='stepback');
       const locomoting=!!(movement||pivoting)&&!!atlas;
       if(locomoting!==wasLocomoting){wasLocomoting=locomoting;locomotionChangedAt=now;}
       if(movement&&!wasMoving)movementStartedAt=now;
@@ -609,7 +629,7 @@ function IllustratedStage(props: Props & {url:string}) {
         uniforms.settling.value+=poseSettling((now-locomotionChangedAt)/260,false)*.42;
         
       }
-      canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
+      canvas.dataset.motionReady=String(!!atlas);canvas.dataset.motionFrame=canvas.dataset.shownFrame='-1';canvas.dataset.pivoting='false';canvas.dataset.strideBlend='0';
       if(locomoting&&atlas){
         const delta=skin.position.x-lastMotionX;
         // The stride is measured against the drawing, not against a guess: the
@@ -625,18 +645,27 @@ function IllustratedStage(props: Props & {url:string}) {
         if(zoomies){if(!runTurning)motionPhase=GATHERED+1+crossing;}
         else if(movement&&pacing)motionPhase+=Math.min(.1,Math.abs(delta))/stride;
         strideShown=zoomies?runStride:stride;
-        let index:number,face=facingE.v<0?-1:1;
-        if(pivoting&&!movement)index=48+Math.round(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8)%32; // the turn ends on the standing drawing, not one short of it
-        else if(kind==='turn')index=MOTION_LAYOUT.turnStart+Math.round(smooth01(0,1.5,elapsed)*32)%MOTION_LAYOUT.turnFrames;
+        const map=atlas.map;
+        // With a motion map the position between drawings is kept; without one he shows the nearest drawing.
+        const turnAt=(view:number)=>{const place=motionPlace(artName,view,step=>turnTile(artName,step));return map?place:{index:place.part<.5?place.index:place.next,next:0,part:0};};
+        const cycleAt=(position:number,tile:(step:number)=>number)=>map?motionPlace(artName,position,tile):{index:tile(Math.floor(position)),next:0,part:0};
+        let depthWalked=approachProgress,place:MotionPlace,face=facingE.v<0?-1:1;
+        if(pivoting&&!movement)place=turnAt(faceTarget<0?(1-facingE.v)*8:16+(1+facingE.v)*8); // the turn ends on the standing drawing, not one short of it
+        else if(kind==='turn')place=turnAt(smooth01(0,1.5,elapsed)*32);
         // Three cups: turn until his back is to you (frame 24 of the turn), hold, then turn home.
-        else if(kind==='away')index=MOTION_LAYOUT.turnStart+Math.round(smooth01(0,1,elapsed)*24);
-        else if(kind==='back')index=elapsed>=.5?MOTION_LAYOUT.turnStart:MOTION_LAYOUT.turnStart+24+Math.min(7,Math.floor(elapsed/.5*8));
+        else if(kind==='away')place=turnAt(smooth01(0,1,elapsed)*24);
+        else if(kind==='back')place=turnAt(24+Math.min(1,elapsed/.5)*8);
+        else if(kind==='stepback'){
+          const side=facingE.v>=0?0:16,walked=smooth01(0,STEP_BACK_SECONDS,elapsed-QUARTER_TURN),home=smooth01(0,QUARTER_TURN,elapsed-QUARTER_TURN-STEP_BACK_SECONDS);
+          if(elapsed<QUARTER_TURN||home>0)place=turnAt(THREE.MathUtils.lerp(side,8,home>0?1-home:smooth01(0,QUARTER_TURN,elapsed)));
+          else{place=cycleAt((1-walked)*2*towardFrames(artName),step=>towardTile(artName,step));depthWalked=walked;}
+        }
         else if(kind==='come'){
           const side=faceTarget<0?16:0,front=8;
           const returnProgress=THREE.MathUtils.clamp((elapsed-3)/approachTurn,0,1);
-          if(approachTime<0)index=MOTION_LAYOUT.turnStart+Math.round(THREE.MathUtils.lerp(side,front,smooth01(0,approachTurn,elapsed)));
-          else if(approachTime<APPROACH_SECONDS)index=MOTION_LAYOUT.towardStart+Math.floor(approachProgress*2*MOTION_LAYOUT.depthFrames)%MOTION_LAYOUT.depthFrames;
-          else index=MOTION_LAYOUT.turnStart+Math.round(THREE.MathUtils.lerp(front,side,smooth01(0,1,returnProgress)));
+          if(approachTime<0)place=turnAt(THREE.MathUtils.lerp(side,front,smooth01(0,approachTurn,elapsed)));
+          else if(approachTime<APPROACH_SECONDS)place=cycleAt(approachProgress*2*towardFrames(artName),step=>towardTile(artName,step));
+          else place=turnAt(THREE.MathUtils.lerp(front,side,smooth01(0,1,returnProgress)));
         }else{
           const d=zoomies?Math.cos(zLap):delta;
           if(runTurning){
@@ -644,29 +673,30 @@ function IllustratedStage(props: Props & {url:string}) {
             // (16 → 8 → 0) or the back (32 → 24 → 16), meeting each run side-on.
             const offset=8*d/TURN_EDGE;
             const view=Math.sin(zLap)>0?8+offset:24-offset;
-            index=MOTION_LAYOUT.turnStart+Math.round(view)%MOTION_LAYOUT.turnFrames;
+            place=turnAt(view);
           }
-          else index=fastGait?Math.floor(motionPhase*32)%32:walkIndex(Math.floor(motionPhase*32));
+          else place=cycleAt(motionPhase*32,fastGait?step=>((step%32)+32)%32:walkIndex);
         }
+        const index=place.index;
         // The toward and away drawings face the viewer: a mirror on them is a
         // ghost, not a turn.
         if(index>=MOTION_LAYOUT.turnStart&&index<MOTION_LAYOUT.walkMidStart)face=1;
-        index=Math.max(0,Math.min(MOTION_LAYOUT.frames-1,index));const from=sourceRig(artName,index);
+        const from=map?placeRig(artName,place):sourceRig(artName,index);
         // Interpolate the leg joints between authored stride drawings, as in
         // the park: animation advances each display frame without new textures.
         // The walk is 32 drawings (16 authored + 16 in-betweens at 112..127), so its
-        // legs blend between neighbouring drawings; toward/away still use 16.
+        // legs blend between neighbouring drawings; toward/away use four.
         const walking=(index>=MOTION_LAYOUT.walkStart&&index<MOTION_LAYOUT.turnStart)||index>=MOTION_LAYOUT.walkMidStart;
         const depthKind=index>=MOTION_LAYOUT.towardStart&&index<MOTION_LAYOUT.walkMidStart;
         const cycle=index<32||walking?32:depthKind?16:0;
-        const gaitFrame=(depthKind?approachProgress*2:motionPhase)*cycle;
+        const gaitFrame=(depthKind?depthWalked*2:motionPhase)*cycle;
         const target=from.map(point=>[...point] as [number,number]);
         const strideEase=reduced.matches?1:smooth01(0,1,Math.min(1,(now-movementStartedAt)/160));
-        if(cycle){const f=gaitFrame,part=(f-Math.floor(f))*strideEase,base=index-Math.floor(f)%cycle,nextRig=sourceRig(artName,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle);for(let j=4;j<16;j++){target[j][0]+=(nextRig[j][0]-from[j][0])*part;target[j][1]+=(nextRig[j][1]-from[j][1])*part;}}
+        if(cycle&&!map&&!(depthKind&&hasFlow(artName))){const f=gaitFrame,part=(f-Math.floor(f))*strideEase,base=index-Math.floor(f)%cycle,nextRig=sourceRig(artName,walking?walkIndex(Math.floor(f)+1):base+(Math.floor(f)+1)%cycle);for(let j=4;j<16;j++){target[j][0]+=(nextRig[j][0]-from[j][0])*part;target[j][1]+=(nextRig[j][1]-from[j][1])*part;}}
         if(walking)registerWalkStance(artName,gaitFrame,target,strideEase);
         writeRig(uniforms.strideFrom.value,uniforms.strideTo.value,from,target);
-        canvas.dataset.strideBlend=String(cycle?gaitFrame%1:0);canvas.dataset.pivoting=String(pivoting&&!movement);
-        uniforms.art.value=atlas.texture;uniforms.artTile.value.set(...tileUv(index));uniforms.locomotion.value=1;uniforms.running.value=index<32?1:0;
+        canvas.dataset.strideBlend=String(map?place.part:cycle?gaitFrame%1:0);canvas.dataset.motionMap=String(!!map);canvas.dataset.pivoting=String(pivoting&&!movement);
+        uniforms.art.value=atlas.texture;showPlace(uniforms,place,map);shownTile=map&&place.part>.5?place.next:index;uniforms.locomotion.value=1;uniforms.running.value=index<32?1:0;
         if(index<32)uniforms.runNeck.value.set(...runNeckFor(index));
         // Every authored view uses one fit, rather than changing the dog's
         // size and the floor clamp on each stride/turn drawing.
@@ -675,7 +705,7 @@ function IllustratedStage(props: Props & {url:string}) {
           ?Math.min(size*gaitFit(artName,index),Math.max(size,(camera.right-camera.left-.06)/(2*walkInk)))
           :size;
         skin.scale.set(face*fit,fit,1);skin.position.y=-.82+(MOTION_FLOOR-.5)*2*fit+floorLift;
-        hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);
+        hitAtlasFrame=index;canvas.dataset.motionFrame=String(index);canvas.dataset.shownFrame=String(shownTile);
       }
       // The distance he actually covered on the floor, after the floor has
       // clamped it. Advancing the stride from the unclamped intent makes his
@@ -695,7 +725,7 @@ function IllustratedStage(props: Props & {url:string}) {
         const y=.5+((.53-.5)*2*skin.scale.y-skin.position.y)/(camera.top-camera.bottom);
         pawTarget.current.style.left=`${x*100}%`;pawTarget.current.style.top=`${y*100}%`;
       }
-      bridge.draw(uniforms,skin,hitAtlasFrame>=0&&atlas?atlasDrawing(dog.id,artName,hitAtlasFrame,atlas.texture,atlas.shape)
+      bridge.draw(uniforms,skin,hitAtlasFrame>=0&&atlas?atlasDrawing(dog.id,artName,shownTile,atlas.texture,atlas.shape)
         :{key:shownPose,art:uniforms.art.value!,tile:[1,1,0,0],shape:shapes.get(shownPose)??null,face:poseFace(dog.id,shownPose)},now,!reduced.matches,hitAtlasFrame>=0?220:360);
       canvas.dataset.bridge=uniforms.bridge.value.toFixed(2);
       renderer.info.reset();renderer.render(scene,camera);
@@ -709,7 +739,7 @@ function IllustratedStage(props: Props & {url:string}) {
     };
     renderer.compile(scene,camera);
     frame=requestAnimationFrame(animate);
-    return()=>{disposed=true;motionRequests.abort();clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stopHiddenTrick);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();shapes.forEach(t=>t.dispose());atlas?.shape.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
+    return()=>{disposed=true;motionRequests.abort();clearTimeout(atlasTimer);clearTimeout(optionalPoseTimer);atlas?.texture.dispose();atlas?.map?.dispose();if(touchTimer.current)clearTimeout(touchTimer.current);cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stopHiddenTrick);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);textures.forEach(t=>t.dispose());masks.clear();geometry.dispose();material.dispose();shapes.forEach(t=>t.dispose());atlas?.shape.dispose();floorGeometry.dispose();floorMaterial.dispose();toyGeometry.dispose();toyMaterial.dispose();renderer.dispose();canvas.remove();};
   },[dog.id,url,failed]);
 
   if(failed||!url)return <>{fallback}</>;
@@ -724,8 +754,9 @@ function IllustratedStage(props: Props & {url:string}) {
     dirty:{Icon:Broom,text:'A little cleanup?',action:((props.petState.poopCount??0)+life.peeCount>0?'clean':'groom') as 'clean'|'groom'},
     content:{Icon:Heart,text:'',action:undefined},
   }[mood];
-  // A CALL IS LOUDER THAN A MOOD. When he asks for something, the stage says
-  // so in his own words and offers the one thing that would answer him.
+  // ONE SOURCE OF ADVICE. nextStep() decides what comes first, for the care
+  // panel and for the stage alike; the stage only says it in the dog's words.
+  const step=nextStep(props.petState,dog.name,Date.now(),true,props.starts==='bowl');
   const callNeeds={
     hungry:{Icon:Utensils,text:'Hungry — feed me',action:'feed' as Interaction},
     dirty:{Icon:Broom,text:'Messy — clean me',action:((props.petState.poopCount??0)+life.peeCount>0?'clean':'groom') as Interaction},
@@ -736,9 +767,8 @@ function IllustratedStage(props: Props & {url:string}) {
     bored:{Icon:Bone,text:'Bored — play with me',action:'play' as Interaction},
   };
   const call=props.petState.call;
-  const calling=call&&!asleep&&(mood!=='sick'||call.reason==='sick')&&
-    (mood!=='tired'||!['bored','lonely','tantrum'].includes(call.reason))?callNeeds[call.reason]:null;
-  const status=calling??(mood==='content'?null:needs);
+  const calling=call&&(step.why==='call'||call.reason===mood)?callNeeds[call.reason]:null;
+  const status=(calling?.text?calling:null)??(mood==='content'?null:needs);
   const StatusIcon=status?.Icon as React.ElementType;
   const ambientText:Record<string,string>={looking:'What was that?',yawning:'A little yawn…','ear-twitch':'Did I hear you?','head-tilt':'Hmm?','tail-wag':'Happy you’re here',shake:'Shake it off!',scratch:'An itchy spot…','paw-screen':'Are you there?','nose-nudge':'Hello, you.','play-bow':'Come play!',watching:'Keeping you company',sniffing:'So many interesting smells…',wandering:'A little wander',sitting:'Watching the world',trotting:'A quick dash!',stretching:'Biiig stretch',resting:'Just resting my paws',sighing:'Sigh…',bored:'Got anything fun?',toilet:'Sniff… need to go!',toileting:'Oops…',tired:'Time for a nap',sick:'Taking it easy',sleeping:'Dreaming…'};
   /** ONE THING, ONE PLACE. While the dog sleeps the daily status already
@@ -746,9 +776,11 @@ function IllustratedStage(props: Props & {url:string}) {
       bottom said the same words again, in the same moment, at the other
       corner of the picture. The caption keeps its job — narrating a moment
       — and stays out of the way when the status is already telling it. */
-  const ambientCaption=touchMessage||(toileting?'Oops…':(mood==='sleeping'&&!calling?'':ambientText[ambient]));
-  return <div className="relative w-full h-full overflow-hidden select-none illustrated-stage" data-mood={mood}>
-    {(()=>{const s=homeScene(isHome(props.petState.home)?props.petState.home:'house');return <div className="home-scene" aria-hidden="true"><div className="home-wall" dangerouslySetInnerHTML={{__html:s.wall}}/><div className="home-floor" dangerouslySetInnerHTML={{__html:s.floor}}/></div>;})()}
+  const starts=props.starts??null;
+  const broughtText=starts==='toys'?`${dog.name} brought you some toys`:starts==='bowl'?`${dog.name} pushed the bowl over`:'';
+  const ambientCaption=touchMessage||(!toileting&&['watching','looking','head-tilt','nose-nudge','sitting','paw-screen'].includes(ambient)&&broughtText)||(toileting?'Oops…':(mood==='sleeping'&&!calling?'':ambientText[ambient]));
+  return <div className="relative w-full h-full overflow-hidden select-none illustrated-stage" data-mood={mood} data-daylight={daylight(Date.now())}>
+    {(()=>{const s=homeScene(isHome(props.petState.home)?props.petState.home:'house');return <div className="home-scene" style={{'--now':clockMinutes(Date.now())} as React.CSSProperties} data-home={isHome(props.petState.home)?props.petState.home:'house'} data-asleep={!!props.petState.sleep?.asleep} aria-hidden="true"><div className="home-wall" dangerouslySetInnerHTML={{__html:s.wall}}/><div className="home-floor" dangerouslySetInnerHTML={{__html:s.floor}}/>{s.lamp&&<div className="home-wall home-light" dangerouslySetInnerHTML={{__html:s.lamp}}/>}<div className="home-wall home-keepsakes" dangerouslySetInnerHTML={{__html:keepsakeWall(isHome(props.petState.home)?props.petState.home:'house',props.petState)}}/>{!game&&!finding&&<div className="home-floor home-props">{homeProps(props.petState).map(p=><svg key={p.name} className={`home-prop home-prop--${p.name}`} data-prop={p.name} data-level={p.level} data-brought={starts===p.name} viewBox={p.box} dangerouslySetInnerHTML={{__html:p.art}}/>)}</div>}</div>;})()}
     <div ref={mount} className="dog-art-layer w-full h-full cursor-pointer" role="img" aria-label={`${dog.name}, illustrated dog. Enter or space to pet.`} tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pet();}}}/>
     {!ready&&<p data-workspace-loading="true" role="status" className="absolute inset-x-0 top-10 flex justify-center pointer-events-none"><span className="label">{dog.name} is waking up…</span></p>}
     {game&&dock(<div className="catch-hud flex items-center justify-between text-[11px]">
@@ -763,13 +795,12 @@ function IllustratedStage(props: Props & {url:string}) {
       onReact={hit=>runTrick(hit?'wiggle':'tilt',true)}
       onClose={()=>{closeFinding();stopFun();}}
       onComplete={won=>{closeFinding();stopFun();showCheer(won?'Clever nose!':'Good sniffing practice!');latest.current.onMiniGameComplete?.(won,'find-treat');}}/>}
-    {!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
+    {ready&&!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
     {!game&&!finding&&cheer&&<div key={cheer.id} className="dog-cheer" aria-hidden="true">{[0,1,2].map(i=><Heart key={i} className="dog-love" style={{animationDelay:`${i*.12}s`,left:`${42+i*7}%`}} size={17} fill="currentColor"/>)}</div>}
     {!game&&!finding&&trick?.kind==='highfive'&&highFiveReady&&<button ref={pawTarget} className="paw-target" type="button" aria-label={`Give ${dog.name} a high five`} onClick={highFive}><Hand size={25} aria-hidden="true"/></button>}
-    {!game&&!finding&&!cheer&&status&&<div className={`dog-daily-status dog-daily-status--${calling?'call':mood}`} role="status">{status.action?<button type="button" data-tap-through="canvas" disabled={!!props.interactionTrigger} aria-label={`${status.action} ${dog.name}: ${status.text}`} onClick={()=>latest.current.onCare?.(status.action!)}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:mood==='tired'?<button type="button" onClick={()=>latest.current.onBed?.()}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:<span><StatusIcon size={16} aria-hidden="true"/>{status.text}</span>}</div>}
+    {ready&&!game&&!finding&&!cheer&&status&&<div className={`dog-daily-status dog-daily-status--${calling?'call':mood}`} role="status">{status.action?<button type="button" data-tap-through="canvas" disabled={!!props.interactionTrigger} aria-label={`${status.action} ${dog.name}: ${status.text}`} onClick={()=>latest.current.onCare?.(status.action!)}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:mood==='tired'?<button type="button" onClick={()=>latest.current.onBed?.()}><StatusIcon size={16} aria-hidden="true"/>{status.text}</button>:<span><StatusIcon size={16} aria-hidden="true"/>{status.text}</span>}</div>}
     {toileting&&!asleep&&!props.petState.sick&&<span className="dog-pee-drops" aria-label="Having a wee"><Droplets size={20}/></span>}
-    {asleep&&<svg className="dog-blanket" viewBox="0 0 300 90" aria-label="Tucked into a blanket"><path d="M12 25 Q80 8 142 24 Q216 5 286 30 L280 82 L18 82 Z" fill="var(--bg-elevated)" stroke="var(--border-strong)" strokeWidth="2"/><path d="M14 33 Q90 17 147 34 Q218 16 284 38 M58 39 L64 76 M234 39 L230 76" fill="none" stroke="var(--border-dim)" strokeWidth="2"/></svg>}
-    {asleep&&<span className="absolute top-[22%] left-[30%] data text-zinc-400" aria-label="Sleeping">z z</span>}
+    {asleep&&<span className="dog-snore absolute top-[43%] left-[50%] data" aria-label="Sleeping">z z</span>}
 
     {Array.from({length:Math.min(3,props.petState.poopCount||0)},(_,i)=><button key={i} className="illustration-mess" style={{left:`${65+i*9}%`}} onClick={()=>latest.current.onClean?.()} aria-label="Clean mess"><svg viewBox="0 0 40 36" width="30" height="28"><path d="M6 32Q-2 23 12 21Q3 12 19 11Q13 5 23 2Q22 11 27 14Q36 16 29 22Q44 26 34 32Z" fill="#786049" stroke="#33291f" strokeWidth="2"/></svg></button>)}
     {Array.from({length:life.peeCount},(_,i)=><button key={`pee-${i}`} type="button" className="illustration-puddle" style={{left:`${58-i*14}%`}} onClick={()=>latest.current.onClean?.()} aria-label="Clean puddle" title="Clean puddle"><svg viewBox="0 0 64 32" width="48" height="28" aria-hidden="true"><path d="M5 20C1 13 12 11 19 12C14 2 37 2 41 11C62 6 67 20 55 25C38 31 12 30 5 20Z" fill="#dfc577" stroke="#9b7a36" strokeWidth="1.5"/><path d="M12 20Q25 24 42 19M35 13l5-1" fill="none" stroke="#fff4c3" strokeWidth="2"/></svg></button>)}

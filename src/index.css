@@ -673,7 +673,7 @@
 .dog-daily-status--sick {color:#9b3347;}
 /* A waiting call uses one steady accent; motion belongs to the dog. */
 .dog-daily-status--call>span,.dog-daily-status--call>button {background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent-hover);}
-.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;color:var(--text-muted);font-size:11px;line-height:1.2;}
+.dog-stage-captions {position:absolute;inset:auto 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;font-size:12px;line-height:1.2;}
 .dog-ambient-caption {flex:1;min-width:0;overflow-wrap:anywhere;}
 .dog-stage-captions .dog-pet-hint {margin-left:auto;max-width:45%;text-align:right;overflow-wrap:anywhere;}
 .illustration-puddle {position:absolute;top:calc(var(--dog-floor,90%) - 12px);padding:2px;min-width:48px;min-height:36px;z-index:4;}
@@ -798,7 +798,9 @@ html {font-synthesis:none;}
 .cockpit-workspace--wide .region-record {grid-column:9/13;grid-row:2;}
 .command-bar {gap:4px;padding:4px;position:relative;}
 .command-bar.icon-commands>div:first-child {gap:4px;}
-.command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent) {width:34px;min-width:34px;min-height:34px;height:34px;padding:3px;}
+.command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent) {width:auto;min-width:34px;min-height:34px;height:auto;padding:1px;flex-direction:column;gap:0;}
+.command-bar .btn svg {width:18px;height:18px;flex:none;}
+.command-label {font-size:12px;line-height:1;letter-spacing:0;}
 @media(max-width:639px){
  .command-bar>button:first-of-type {margin-left:auto;}
  .care-console .care-body {padding:5px;gap:3px;}
@@ -841,7 +843,7 @@ html {font-synthesis:none;}
  .care-details-long {display:none;}
  .care-details-short {display:inline;}
 }
-.care-details-close {display:block;margin-left:auto;min-height:32px;padding:2px 6px;}
+.care-details-close {display:block;margin-left:auto;min-width:44px;min-height:44px;padding:2px 6px;} /* a lone close button, not a dense cell (STYLE.md) */
 @container care-space (max-height:265px){
  .region-care:not(.care-detail-view)>.care-body .care-summary,
  .region-care:not(.care-detail-view)>.care-body .care-together,
@@ -857,7 +859,6 @@ html {font-synthesis:none;}
 .fetch-first {display:flex;align-items:center;gap:6px;padding:3px 6px;flex-wrap:wrap;font-size:14px;}
 .fetch-first>span {flex:1;min-width:140px;}
 .fetch-first button {min-height:32px;}
-.dog-blanket {position:absolute;bottom:9%;left:21%;width:58%;height:20%;z-index:3;pointer-events:none;}
 .care-extras-body {padding:6px 8px;gap:6px;font-size:14px;}
 .care-extras-body p {max-width:65ch;}
 .care-extra-actions,.wake-bark {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -881,10 +882,11 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.panel-head {padding:0 6px;flex-wrap:wrap;row-gap:0;}
 .care-console:not(.care-detail-view)>.panel-head>div:last-child {max-width:100%;flex-wrap:wrap;}
 .care-console:not(.care-detail-view)>.panel-head .care-details-toggle {display:block;font-size:12px;min-height:28px;padding:1px 4px;}
-/* 6px of air under the header rule: at 2px the meter digits touched the
+/* 5px of air under the header rule: at 2px the meter digits touched the
    line above them, which reads as a collision, not as a group. */
-.care-console:not(.care-detail-view)>.care-body {flex:none;padding:6px 6px 2px;gap:3px;}
-.care-console:not(.care-detail-view)>.care-body .care-now {padding-top:1px;}
+/* 2px of air above the advice, so tall letters clear the rule. */
+.care-console:not(.care-detail-view)>.care-body {flex:none;padding:5px 6px 2px;gap:2px;}
+.care-console:not(.care-detail-view)>.care-body .care-now {padding-top:2px;}
 .cockpit-workspace--tall:has(>.region-frame>.care-console) {grid-template-rows:minmax(0,1fr) auto auto;}
 .cockpit-workspace--tall:has(>.region-frame>.care-console)>.region-frame {container-type:normal;}
 .cockpit-workspace--wide {grid-template-rows:auto auto minmax(0,1fr);}
@@ -1104,7 +1106,7 @@ html {font-synthesis:none;}
    Desktop gives the stage two thirds; every control below is label + padding. */
 .cockpit-workspace--wide .region-stage {grid-column:1/9;}
 .cockpit-workspace--wide .region-care,.desktop-detail {grid-column:9/13;}
-.cockpit main>[role=tablist]>[role=tab] {min-height:32px;padding-block:2px;}
+.cockpit main>[role=tablist]>[role=tab] {min-height:32px;min-width:0;padding:2px 4px;font-size:12px;}
 .cockpit main>[role=tablist]>[role=tab] svg {width:18px;height:18px;}
 /* Six meters in one row whenever they fit: icon, number, bar. The bar says "percent". */
 .care-console:not(.care-detail-view)>.care-body .care-meter-value .text-faint {display:none;}
@@ -1112,7 +1114,7 @@ html {font-synthesis:none;}
    next meter's icon on phones while preserving hierarchy above the muted icon. */
 .care-console:not(.care-detail-view)>.care-body .care-meter-value>.data {font-size:clamp(13.5px,3.6cqi,17px);font-weight:600;font-variant-numeric:tabular-nums;}
 .care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:13px;height:13px;}
-.care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:14px minmax(0,1fr);gap:3px 2px;}
+.care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:14px minmax(0,1fr);gap:2px;}
 @container dog-care (min-width:21.25em){
  .care-console:not(.care-detail-view)>.care-body .care-meter-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 8px;}
  .care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:14px;height:14px;}
@@ -1120,13 +1122,13 @@ html {font-synthesis:none;}
 @container dog-care (min-width:37.5em){
  .care-console:not(.care-detail-view)>.care-body .care-meter-grid {gap:3px 10px;}
  .care-console:not(.care-detail-view)>.care-body .care-meter .meter-symbol svg {width:15px;height:15px;}
- .care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:16px minmax(0,1fr);gap:3px 3px;}
+ .care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:16px minmax(0,1fr);gap:2px 3px;}
 }
 /* The compact strip's advice: 13px, and a leading that lets TWO lines of it
-   fit the console's 102px budget. At 1.35 two lines were 35.1px and a long
-   dog name pushed the console half a pixel over the budget it has always
-   had. The sentence keeps both lines and the whole instruction. */
-.care-console:not(.care-detail-view)>.care-body .care-cue>p {font-size:13px;line-height:1.28;padding-bottom:1px;} /* 1px, not 2: two lines at 2px put the console a quarter-pixel over its 102px budget */
+   fit beside a 32px button. A taller row would put the console over the
+   102px budget it has always had. The sentence keeps both lines and the
+   whole instruction. */
+.care-console:not(.care-detail-view)>.care-body .care-cue>p {font-size:13px;line-height:1.18;padding-bottom:1px;}
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
 .region-coach>.panel-head button:not(.help-dot) {min-height:24px;padding:0 6px;font-size:11px;}
@@ -1151,7 +1153,11 @@ html {font-synthesis:none;}
    a single row with room to spare. */
 .dog-vocab {container-type:inline-size;container-name:dog-vocab;}
 .dog-vocab-row {display:grid;gap:4px;grid-template-columns:repeat(4,max-content);justify-content:start;}
-.dog-vocab-note {margin-top:2px;font-size:11px;line-height:1.2;color:var(--text-faint,var(--text-muted));}
+.practice-keys {display:none;}
+@media(hover:hover) and (pointer:fine){.practice-keys {display:inline;}}
+/* A short phone keeps the harder lesson's buttons on screen; Easy lesson leads back to the words. */
+@media(max-height:640px){.dog-vocab[data-harder=true]{display:none;}}
+.dog-vocab-note {font-size:11px;line-height:1.35;color:var(--text-muted);}
 @container dog-vocab (min-width:25rem){.dog-vocab-row{grid-template-columns:repeat(8,max-content);}}
 .practice-real-notes {padding:2px 6px;}
 .practice-real-notes summary {min-height:24px;font-size:11px;}
@@ -1192,7 +1198,7 @@ html {font-synthesis:none;}
 .record-scroll {mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),transparent);padding-bottom:20px;}
 @media print {.record-scroll {mask-image:none;padding-bottom:0;}}
 /* Capturing: the first word. */
-.capture-game {display:flex;flex-direction:column;gap:4px;padding:4px 6px;border-top:1px solid var(--border);}
+.capture-game {flex:none;display:flex;flex-direction:column;gap:4px;padding:4px 6px;border-top:1px solid var(--border);}
 .capture-progress {display:flex;align-items:baseline;gap:8px;}
 .capture-progress .data {font-size:12px;}
 .capture-meter {display:inline-flex;gap:1px;line-height:1;}
@@ -1263,6 +1269,84 @@ html {font-synthesis:none;}
 .home-wall {position:absolute;left:0;right:0;top:0;height:var(--seam);}
 .home-floor {position:absolute;left:0;right:0;top:var(--seam);bottom:0;}
 .home-scene svg {display:block;width:100%;height:100%;overflow:visible;}
+.home-prop {position:absolute;width:auto!important;overflow:visible;}
+.home-prop--bowl {left:8px;top:22%;height:clamp(20px,6cqh,48px)!important;}
+.home-prop--toys {right:52px;top:26%;height:clamp(20px,6cqh,48px)!important;}
+.home-prop--bed {left:50%;top:max(24px,12cqh);width:min(88%,85cqh)!important;height:auto!important;transform:translate(-50%,-66%);}
+.home-prop[data-brought=true] {transform:translate(var(--bring),60%);}
+.home-prop--bowl {--bring:20cqw;}
+.home-prop--toys {--bring:-26cqw;}
+/* The house has side walls: on a stage wider than its floor, his things come in from them. */
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
+@media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
+@keyframes bring {from {transform:none;}}
+.home-glow,.house-night {display:none;}
+/* The house breathes: clouds, leaves, curtains, a chime, dust in the sun. Slow, small, and off for reduced motion. */
+.home-scene :is(.house-curtain,.house-chime,.house-tree,.farm-swing,.farm-mill,.farm-peck,.farm-graze) {transform-box:fill-box;transform-origin:50% 0;}
+.home-scene .house-tree {transform-origin:50% 100%;}.home-scene .farm-mill {transform-origin:50% 50%;}.home-scene .farm-peck {transform-origin:20% 90%;}.home-scene .farm-graze {transform-origin:0 0;}
+/* A daytime nap closes the curtains; at night they stay open for the moon. */
+.house-drawn {transform:scaleX(0);transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-drawn {transform:none;}
+.apt-blind,.studio-blind,.school-blind {transform:scaleY(0);transform-origin:0 -292px;transition:transform 1.4s cubic-bezier(.4,0,.2,1);}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] :is(.apt-blind,.studio-blind,.school-blind) {transform:none;}
+.studio-blind {transform-origin:0 -266px;}
+.studio-steam {opacity:0;}
+.school-hand {transform-origin:92px -262px;transform:rotate(calc(var(--now)*6deg));}.school-hour {transform:rotate(calc(var(--now)*.5deg));}
+.house-beam {transition:opacity 1.4s;}
+.illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] .house-beam {opacity:.35;}
+@media(prefers-reduced-motion:reduce){.house-drawn,.house-beam,.apt-blind,.studio-blind,.school-blind {transition:none;}}
+.illustrated-stage[data-daylight=night] .house-night {display:inline;}
+.illustrated-stage[data-daylight=night] .house-beam {opacity:.32;}
+.illustrated-stage[data-daylight=night] :is(.house-bird,.house-cloud) {display:none;}
+.house-mote,.house-fly {opacity:0;}
+.illustrated-stage:is([data-daylight=dusk],[data-daylight=night]) .home-lamp path {fill:#f6dc8a;}
+@media(prefers-reduced-motion:no-preference){
+.house-cloud {animation:house-drift 60s ease-in-out infinite alternate;}.house-cloud--far {animation-duration:95s;animation-direction:alternate-reverse;}
+.house-curtain {animation:house-sway 7s ease-in-out infinite alternate;}.house-curtain--right {animation-duration:9s;animation-direction:alternate-reverse;}
+.house-chime {animation:house-swing 3.4s ease-in-out infinite alternate;}.house-tree {animation:house-lean 6s ease-in-out infinite alternate;}
+.house-mote {animation:house-float 15s linear infinite;}.house-fly {animation:house-glow 5s ease-in-out infinite;}
+.house-bird {animation:house-fly 38s linear infinite;}
+.farm-mill {animation:farm-turn 14s linear infinite;}.farm-swing {animation:house-swing 4.2s ease-in-out infinite alternate;}
+.farm-peck {animation:farm-peck 6s ease-in-out infinite;}.farm-graze {animation:farm-peck 11s ease-in-out infinite;}
+.apt-train {animation:apt-train 48s linear infinite;}.apt-plane {animation:apt-plane 44s linear infinite;}.apt-blink {animation:apt-blink 2.4s steps(2,jump-none) infinite;}
+.studio-steam {animation:studio-steam 5s ease-out infinite;}.studio-twinkle {animation:studio-twinkle 4s ease-in-out infinite alternate;}.studio-cat {animation:studio-cat 70s step-end infinite;}
+.school-globe {animation:school-globe 24s linear infinite;}}
+@keyframes school-globe {to {transform:translateX(48px);}}
+@keyframes studio-steam {from {transform:translateY(8px);opacity:0;} 30% {opacity:.85;} to {transform:translateY(-14px);opacity:0;}}
+@keyframes studio-twinkle {from {opacity:.6;} to {opacity:1;}}
+@keyframes studio-cat {from {opacity:1;} 60% {opacity:0;} 85% {opacity:1;}}
+@keyframes apt-train {from {transform:translateX(-2400px);} to {transform:translateX(90px);}}
+@keyframes apt-plane {from {transform:translate(-620px,-214px);opacity:0;} 6% {opacity:1;} 85%,to {transform:translate(24px,-286px);opacity:1;}}
+@keyframes apt-blink {from {opacity:1;} to {opacity:.15;}}
+@keyframes farm-turn {to {transform:rotate(1turn);}}
+@keyframes farm-peck {0%,52%,70%,100% {transform:none;} 58%,64% {transform:rotate(38deg);}}
+@keyframes house-drift {from {transform:translateX(-14px);} to {transform:translateX(46px);}}
+@keyframes house-sway {from {transform:skewX(-1.2deg);} to {transform:skewX(2.4deg);}}
+@keyframes house-swing {from {transform:rotate(-6deg);} to {transform:rotate(7deg);}}
+@keyframes house-lean {from {transform:skewX(-.8deg);} to {transform:skewX(1deg);}}
+@keyframes house-float {from {transform:translate(0,14px);opacity:0;} 20%,80% {opacity:.9;} to {transform:translate(18px,-34px);opacity:0;}}
+@keyframes house-glow {0%,100% {transform:none;opacity:0;} 50% {transform:translate(12px,-9px);opacity:1;}}
+@keyframes house-fly {0% {transform:translate(-160px,-236px);} 40%,100% {transform:translate(130px,-268px);}}
+/* The park keeps the same hours as the home. The dogs stay a little brighter than the lawn. */
+.park-world[data-daylight=dusk] :is(.park-scenery,.park-foreground-props) {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] :is(.park-scenery,.park-foreground-props) {filter:sepia(.32) brightness(.45);}
+.park-world[data-daylight=night] .illustrated-park>canvas {filter:brightness(.84);}
+.park-world[data-daylight=dusk] .park-simple>canvas {filter:sepia(.18) brightness(.9);}
+.park-world[data-daylight=night] .park-simple>canvas {filter:sepia(.32) brightness(.55);}
+.park-world[data-daylight=night] .park-dog-labels {fill:#fbfaee;}
+.park-world[data-daylight=night] .park-watch-title {color:#fbfaee;}
+/* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
+.illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
+.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f8c86a;--house-light:#f3a254;}
+.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;--house-light:#a9c4f2;}
+.illustrated-stage[data-daylight=dusk] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.18) brightness(.9);}
+.illustrated-stage[data-daylight=night] :is(.home-wall,.home-floor):not(.home-light) {filter:brightness(.45) saturate(1.05);}
+.illustrated-stage[data-daylight=night] .home-lamp {filter:brightness(.95);}
+.illustrated-stage[data-daylight=night] .dog-art-layer canvas {filter:brightness(.84);}
+.illustrated-stage:is([data-daylight=dusk],[data-daylight=night]) .home-glow {display:inline;}
+.dog-stage-captions,.dog-snore {color:color-mix(in srgb,var(--text-main) 65%,#000);} /* sits on the floor and wall themselves: darker than page text, for every dog's palette */
+.illustrated-stage[data-daylight=night] :is(.dog-stage-captions,.dog-snore,[data-workspace-loading] .label) {color:#fbfaee;}
 .home-pick {display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;}
 .home-pick select {min-height:32px;padding:2px 6px;border:1px solid var(--border-dim);background:var(--bg-surface);color:var(--text-main);font:inherit;}
 .home-pick {flex-wrap:wrap;}
@@ -1275,7 +1359,7 @@ html {font-synthesis:none;}
 
 /* The small "?": one sentence on hover, focus or tap. Fixed so no panel clips it. */
 @layer base {.help-dot,.think-bubble {border-radius:50%!important;}}
-.help-dot {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:20px;padding:0;border:1px solid var(--border-strong);border-radius:50%!important;font-size:11px;line-height:1;color:var(--text-muted,inherit);background:transparent;flex:none;cursor:help;}
+.help-dot {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-height:20px;padding:0;border:1px solid var(--border-strong);border-radius:50%!important;font-size:12px;line-height:1;color:var(--text-muted,inherit);background:transparent;flex:none;cursor:help;}
 .help-dot:hover,.help-dot:focus-visible {color:var(--accent);border-color:var(--accent);}
 .help-tip {position:fixed;z-index:60;width:min(20em,calc(100dvw - 16px));padding:8px 10px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--accent);font-size:12px;line-height:1.45;pointer-events:none;}
 /* Record folds to one row on wide screens: the papers are there when you want them. */
@@ -1422,7 +1506,7 @@ html {font-synthesis:none;}
 .cloud-save-dialog{max-width:36ch;padding:24px;}.cloud-save-dialog p{margin-top:12px;}
 
 /* A short lesson earns its own height, not the remaining desktop column. */
-.cockpit-workspace--wide .desktop-detail>.region-coach{flex:0 1 auto;height:auto;max-height:min(360px,100%);}
+.cockpit-workspace--wide .desktop-detail>.region-coach{flex:0 1 auto;height:auto;max-height:min(400px,100%);}
 .cockpit-workspace--wide .desktop-detail>.region-coach>.panel-body{flex:0 1 auto;padding-block:4px;}
 
 /* Explicit pantry/bedtime tasks stay beside the readout; never over the dog. */
@@ -1472,8 +1556,13 @@ html {font-synthesis:none;}
 @container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view)>.care-body .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
 @media(max-width:639px){.header-instruments .park-navigation{padding-inline:6px;}}
 @media(max-width:339px){
- .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){width:32px;min-width:32px;height:32px;min-height:32px;padding:2px;}
- .command-bar.icon-commands,.command-bar.icon-commands>div:first-child{gap:2px;}
+ .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){min-width:32px;min-height:32px;padding:0;}
+}
+/* Meds is a ninth button: only then does a narrow bar tighten to stay on one row. */
+@media(max-width:379px){
+ .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent){min-width:32px;padding:0;}
+ .command-bar.icon-commands:has(.lucide-pill),.command-bar.icon-commands:has(.lucide-pill)>div:first-child{gap:1px;}
+ .command-bar.icon-commands:has(.lucide-pill){padding-inline:2px;}
 }
 /* The eight behaviours are a GRID whose columns divide the count, so the
    last chip is never left alone on a row of its own. The rule that used to
@@ -1508,9 +1597,13 @@ html {font-synthesis:none;}
    second half to an ellipsis, and the button stays a real 32 px target. */
 /* Two lines is the compact advice budget. Keep a single-line update from
    shifting the canvas while the dog reacts. */
-.care-console:not(.care-detail-view)>.care-body .care-cue>p{block-size:calc(2lh + 1px);align-content:safe center;overflow:hidden;}
+.care-console:not(.care-detail-view)>.care-body .care-cue>p{block-size:calc(2lh + 1px);align-content:safe center;}
+/* Thai tone marks (and stacked Vietnamese accents) rise above the line box, so only advice that is hidden
+   behind "Read note" is cropped. A name with such marks drops the hairline
+   they would cross; its space stays, so the strip keeps its height. */
+.care-console:not(.care-detail-view)>.care-body .care-now[data-tall-marks]{border-top-color:transparent;}
 .care-cue>p>span{display:block;overflow-wrap:anywhere;}
-.care-cue>p[data-clipped="true"]{visibility:hidden;}
+.care-cue>p[data-clipped="true"]{visibility:hidden;overflow:hidden;}
 .care-cue-open{position:absolute;inset:0;min-height:32px;padding:0 2px;line-height:1.2;text-align:left;text-decoration:underline;}
 .care-cue-open[hidden]{display:none;}
 .care-cue-dialog p{line-height:1.5;overflow-wrap:anywhere;padding-bottom:3px;}
@@ -1578,6 +1671,30 @@ html {font-synthesis:none;}
 .first-play-dialog > button {min-height:44px;}
 
 /* WHAT THE DOG NOTICED: the week grid is a tide table in the dog's own palette ink; flat steps, no radius, no shadow. */
+.diary {display:grid;gap:4px;padding-top:5px;min-width:0;}
+.diary .label {margin:0;}
+.diary-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;}
+@container dog-care (min-width:30em) {.diary-plots {grid-template-columns:repeat(3,minmax(0,1fr));}}
+.diary-plot {margin:0;min-width:0;}
+.diary-plot:last-child {grid-column:-3/-1;}
+.diary-plot figcaption {display:flex;justify-content:space-between;font-size:12px;}
+.diary-plot svg {display:block;width:100%;height:44px;touch-action:pan-y;cursor:crosshair;overflow:visible;}
+.diary-plot path {vector-effect:non-scaling-stroke;fill:none;}
+.diary-axis,.diary-day {stroke:var(--border-dim);stroke-width:1;}
+.diary-line {stroke:var(--accent);stroke-width:2;}
+.diary-dot {stroke:var(--accent);stroke-width:6;stroke-linecap:round;}
+.diary-plot .diary-bar {fill:var(--accent);}
+.diary-empty {stroke:var(--text-faint);stroke-width:1.5;}
+.diary-scrub {display:flex;align-items:center;gap:8px;min-height:32px;font-size:12px;}
+.diary-scrub span {flex:none;min-width:84px;}
+.diary-scrub input {flex:1;min-width:0;accent-color:var(--accent);}
+.diary-words {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 16px;margin:0;padding:0;list-style:none;font-size:12px;}
+.diary-words li {display:grid;grid-template-columns:64px minmax(0,1fr) 56px;align-items:center;gap:8px;}
+.diary-kept {display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;padding:0;list-style:none;font-size:12px;}
+.diary-words .data {white-space:nowrap;}
+.diary-track {position:relative;height:6px;background:var(--accent-faint);}
+.diary-track i {display:block;height:100%;background:var(--accent);}
+.diary-track b {position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--text-main);}
 .noticed {display:grid;gap:4px;padding:0 0 6px;border-bottom:1px solid var(--border-dim);min-width:0;}
 .noticed .label {margin:0;}
 .noticed-sample {color:var(--accent-ink);background:var(--accent);padding:1px 4px;justify-self:start;position:sticky;top:0;} /* sticks only inside .noticed-sheet: in view while any sample grid row or sentence is, gone before the controls */

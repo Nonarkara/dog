@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const base = process.env.DOG_URL || 'http://127.0.0.1:4173/?mode=play';
-const openPark = (page) => page.getByRole('tab', { name: 'Commons' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
+const openPark = (page) => page.getByRole('tab', { name: 'Park' }).or(page.getByRole('button', { name: 'Open Commons park' })).first().click();
 const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
 (async () => {
