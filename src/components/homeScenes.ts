@@ -4,6 +4,7 @@ import {HOUSE,DEEP_BOX} from './houseScene';
 import {FARM} from './farmScene';
 import {APARTMENT} from './apartmentScene';
 import {STUDIO} from './studioScene';
+import {SCHOOL} from './schoolScene';
 import {dailyMood} from '../domain/dailyLife';
 import {keepsakes,KEEPSAKES_SHOWN,type KeepsakeId} from '../domain/keepsakes';
 /**
@@ -42,13 +43,7 @@ const SCENES:Record<HomeId,{wall:string;floor:string}>={
   farm:{wall:svg(DEEP_BOX,'xMidYMax meet',FARM.wall),floor:''},
   apartment:{wall:svg(DEEP_BOX,'xMidYMax meet',APARTMENT.wall),floor:''},
   studio:{wall:svg(DEEP_BOX,'xMidYMax meet',STUDIO.wall),floor:''},
-  school:{
-    wall:wall('#ece6cf',`<path d="M-4000-66H4000V0H-4000Z" fill="#bbc6a9" stroke="${INK}" stroke-width="2"/><path d="M-4000-66H4000" stroke="#77624e" stroke-width="5"/>
-<rect x="-176" y="-250" width="196" height="116" fill="#2f4a3a" stroke="#845a2f" stroke-width="7"/><text x="-78" y="-200" text-anchor="middle" fill="#fbfaee" style="font-family:var(--font-body,sans-serif);font-size:19px">Sit · Down · Paw</text><path d="M-140-174q24-8 46 0t46 0" fill="none" stroke="#fbfaee" stroke-width="2.5"/><path d="M-24-138h26" stroke="#fbfaee" stroke-width="5"/>
-<circle cx="140" cy="-212" r="24" fill="#fbfaee" ${LINE}/><path d="M140-212V-228M140-212l11 6" ${LINE}/>
-<path d="M90-54H220V-44H90Z" fill="#845a2f" ${LINE}/><path d="M102-44V0M208-44V0M102-18H208" ${LINE}/><circle cx="196" cy="-63" r="9" fill="#a8553a" ${LINE}/><path d="M196-72q2-6 6-8" ${LINE} fill="none"/><path d="M114-66H160V-54H114Z" fill="#e2c47c" ${LINE}/>`),
-    floor:floor('#d6cfb6',`${lines(12,i=>`<rect x="${-300+i*60}" y="${(i%2)*60}" width="30" height="60" fill="#cbc3a8"/>`)}${lines(12,i=>`<rect x="${-270+i*60}" y="${60-(i%2)*60}" width="30" height="60" fill="#cbc3a8"/>`)}`),
-  },
+  school:{wall:svg(DEEP_BOX,'xMidYMax meet',SCHOOL.wall),floor:''},
   office:{
     wall:wall('#e3e6e0',`<rect x="40" y="-250" width="150" height="120" fill="#deebed" stroke="#4f5550" stroke-width="5"/>${lines(9,i=>`<path d="M43 ${-242+i*13}H187" stroke="#c3cccb" stroke-width="6"/>`)}<path d="M180-250V-150" stroke="#4f5550" stroke-width="2"/>
 <rect x="-180" y="-240" width="90" height="64" fill="#eadbc0" stroke="#845a2f" stroke-width="4"/>${lines(4,i=>`<rect x="${-172+(i%2)*42}" y="${-233+Math.floor(i/2)*29}" width="30" height="23" fill="${['#e2c47c','#bbc6a9','#fbfaee','#e2c47c'][i]}" transform="rotate(${i%2?4:-5} ${-157+(i%2)*42} ${-221+Math.floor(i/2)*29})" ${LINE}/>`)}
@@ -70,6 +65,7 @@ const LAMPS:Partial<Record<HomeId,{at:string;art:string;far?:number}>>={
   house:{at:'cx="-196" cy="-124"',art:`<path d="M-196-112V-4M-214-4H-178M-196-112Q-218-112-222-136H-170Q-174-112-196-112Z" fill="#e2c47c" ${LINE}/>`},
   farm:{at:'cx="-175" cy="-192"',far:.45,art:`<path d="M-183-184V-200H-167V-184Z" fill="#fbfaee" ${LINE}/>`},
   studio:{at:'cx="48" cy="-222"',far:.75,art:`<path d="M48-290V-240M48-242Q31-240 28-222H68Q65-240 48-242Z" fill="#e2c47c" ${LINE}/>`},
+  school:{at:'cx="-63" cy="-284"',far:.6,art:`<path d="M-63-304V-296M-91-287Q-88-297-63-297T-35-287Z" fill="#e2c47c" ${LINE}/>`},
   apartment:{at:'cx="172" cy="-140"',art:`<path d="M172-128V-74M160-72H184M160-158H184L196-126H148Z" fill="#e2c47c" ${LINE}/>`},
 };
 /** What stands on the floor comes from his real state: food in the bowl while he is fed, toys out when he is bored, a bed under him when he sleeps. */
@@ -91,18 +87,20 @@ const KEEPSAKES:Record<KeepsakeId,string>={
  diploma:`<path d="M0 10H30V32H0Z" fill="#fbfaee" ${LINE}/><path d="M6 16H24M6 21H24" stroke="${INK}" stroke-width="1.5"/><path d="M20 26l-2 11 4-2 4 2-2-11Z" fill="#a8553a" ${LINE}/><circle cx="22" cy="26" r="4" fill="#e2c47c" ${LINE}/>`,
  collar:`<ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="#a8553a" stroke-width="3.5"/><circle cx="15" cy="32" r="5" fill="#e2c47c" ${LINE}/>`,
 };
-const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light};
+const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light,school:SCHOOL.light};
 const boxOf=(id:HomeId)=>LIGHT[id]?DEEP_BOX:'-200 -260 400 260';
 /** Each room's own free spot, in the wall's drawing units (the farm's lowest can meet a tail, so its newest hangs on top): a nail in the wall, a branch of the farm's tree, a cloud in heaven. */
-const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-262},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
-/** Three rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
-export const floorReach=(id:string|undefined)=>id==='farm'||id==='school'||id==='office'||id==='heaven'?null:{left:.72,right:.62};
+const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-288},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
+/** Four rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
+export const floorReach=(id:string|undefined)=>id==='farm'||id==='office'||id==='heaven'?null:{left:.72,right:.62};
 export function keepsakeWall(id:HomeId,state:PetState):string{
  const have=keepsakes(state).slice(-KEEPSAKES_SHOWN);if(!have.length)return '';
  const at=KEEP_AT[id],step=31;
  return svg(boxOf(id),'xMidYMax meet',dress(`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x-11} ${at.y+(at.newestUp?have.length-1-i:i)*step+2}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
 }
 const dress=(art:string)=>art.replaceAll('#f1e7d2','var(--home-wall, #f1e7d2)').replaceAll('#bbc6a9','var(--home-cloth, #bbc6a9)').replaceAll('#a9b994','var(--home-cloth, #a9b994)').replaceAll('#e2c47c','var(--home-cushion, #e2c47c)').replaceAll('#deebed','var(--home-sky, #deebed)');
+/** Minutes on a clock face, for the one on the school wall. */
+export const clockMinutes=(now:number)=>{const d=new Date(now);return d.getHours()%12*60+d.getMinutes();};
 export const homeScene=(id:HomeId)=>{
  const scene=SCENES[id];
  const lamp=LAMPS[id];

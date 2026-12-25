@@ -418,3 +418,17 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** `test-living-home` covers this room's motion, stillness, lamp, moon, blind, bowl and toys. Its wall check now always makes him walk, which closes the gap noted for the Apartment: with the limit removed it failed 2 of 2 runs, at -1.49 and -1.71 stage heights.
 - **Open, minor:** Oreo's ear covers 13 to 14% of the middle keepsake at 1440 and 1920, Expo 15% of the lowest at 1440; in Paolo's sideways zoomies a hind paw touches the skirting. `test-motion-depth` still fails now and then, here and on the live build.
 - **Not verified:** a real phone, Safari or Firefox; the walking range at ordinary sizes against live; three dogs walking sideways.
+
+### December 25 · the School becomes one classroom, with a clock that tells the time
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo, on the built page at eight sizes from 320x568 to 1920x1080, at morning, noon, dusk and night. The owner saw a picture and a film of it first and approved it.
+
+- **Changed:** the School is drawn to one vanishing point: tall windows down the left with a yard, a swing and trees outside, the blackboard ahead, the teacher's desk on the right. New: a pupil's desk, a turning globe, an apple, books, satchels on pegs. The wall clock shows the device's own time without redrawing the room. A daytime nap lowers the blinds. No AI-drawn image is used.
+- **Shared code:** `floorReach` now keeps him between the side walls here too. The stage carries the minutes of the hour as `--now`, which only this room's clock reads.
+- **After the owner's approval:** the panelling's rail was lowered, because the sleeping "z z" sat on its dark line at 1.59:1.
+- **Pass 1, REVISE:** at night the moon was drawn over a window bar, two stars sat on a tree and a bar, and the blackboard cut the top off the eraser. All fixed.
+- **Pass 2, PASS,** on those fixes at all eight sizes.
+- **Measured by the reviewer, before the last fixes:** captions 4.7:1 at worst; 62.5 to 62.7 page frames per second at 4x slowdown, new and live alike; the other six rooms' markup and compared styles match live.
+- **Tests:** `test-living-home` covers this room's motion, stillness, lamp, moon, blinds, bowl, toys, clock and side walls. It failed with the wall limit removed (-1.71 stage heights) and with the clock's minutes removed. In the full run 15 browser tests failed while the network was down and the computer was overloaded; 14 passed when run again, and `test-gait-size`, which had compared too few frames, passed on later runs here and on the live build.
+- **Open, minor:** resting Hachiku covers about two thirds of the lowest of three keepsakes on wide screens. No test covers the moon against the window bars.
+- **Not verified:** a real phone, Safari or Firefox; frame rate after the fixes; Mali, Oreo and Hachiku walking sideways.
