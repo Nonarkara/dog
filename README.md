@@ -137,6 +137,8 @@ npm run gate:live
 npm run test:law:live       # hard laws only; receipts are a local ratchet
 ```
 
+**Who publishes:** the laptop, for now. The Studio Mac has a job that publishes each green `main` and watches the live site; its publishing is off until its first supervised release. Never let both publish. Setup, commands and current state: [docs/studio-release.md](docs/studio-release.md).
+
 The design law for this repository is in [docs/design/SLOP-BINDING.md](docs/design/SLOP-BINDING.md); open findings are in [design/findings-2026-12.md](design/findings-2026-12.md).
 
 The 29 October Dog-Tamagotchi likeness, interaction and rendering audit is in [docs/tamagotchi-audit.md](docs/tamagotchi-audit.md).

@@ -40,6 +40,8 @@ jobs:
         run: npm run test:security
       - if: matrix.suite == 'game'
         run: npm run test:room
+      - if: matrix.suite == 'game'
+        run: bash scripts/studio/test-release-watch.sh
       - run: npm run build
       - if: matrix.suite == 'game'
         run: bash scripts/test-worker-boot.sh
