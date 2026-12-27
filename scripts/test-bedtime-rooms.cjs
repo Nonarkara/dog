@@ -4,6 +4,54 @@ const url = process.env.DOG_URL || 'http://127.0.0.1:4190/?mode=play';
 const key = 'canine_os_save_v3';
 const dog = 'expo-2021';
 
+// Own a dog: rooms are still bought once, on purpose, and kept.
+async function owned(browser) {
+    const key='canine_os_save_v3_owned_v1';
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await context.newPage();
+    const saved = () => page.evaluate(([key,id]) => JSON.parse(localStorage.getItem(key)).pets[id], [key,dog]);
+    const history = () => page.getByRole('button',{name:'History and care details'}).click();
+    await page.goto(new URL('/?mode=own',url).href);
+    await page.getByRole('button',{name:'Expo',exact:true}).click();
+    await page.getByRole('button',{name:/Bring Expo home/}).click();
+    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)||'{}').pets?.[id],[key,dog]);
+    await page.evaluate(([key,id]) => {
+      const save=JSON.parse(localStorage.getItem(key));
+      save.pets[id].game={...save.pets[id].game,coins:100};
+      localStorage.setItem(key,JSON.stringify(save));
+    }, [key,dog]);
+    await page.reload();
+    await page.locator('.toy-disclosure').waitFor();
+    assert.equal(await page.locator('.room-pick').count(),0,'An owned dog buys rooms in the details');
+    await history();
+    const details=page.getByRole('dialog');
+    const home=details.getByRole('combobox',{name:'Home',exact:true});
+    await home.selectOption('farm');
+    assert.equal((await saved()).game.coins,100);
+    await details.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await home.inputValue(),'house');
+    await home.selectOption('farm');
+    await details.locator('[data-buy-room]').click();
+    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='farm',[key,dog]);
+    assert.equal((await saved()).game.coins,50);
+    await home.selectOption('house');
+    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='house',[key,dog]);
+    await home.selectOption('farm');
+    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='farm',[key,dog]);
+    assert.equal((await saved()).game.coins,50);
+    await home.selectOption('heaven');
+    assert(await details.locator('[data-buy-room]').isDisabled());
+    assert.equal((await saved()).home,'farm');
+    await page.reload();
+    await history();
+    assert.equal(await home.inputValue(),'farm');
+    assert.equal((await saved()).game.coins,50);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Open food pantry'}).click();
+    await page.getByRole('button',{name:'Food & rewards'}).click();
+    assert(await page.locator('[data-next-room]').isVisible());
+    await context.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ channel:process.env.DOG_BUNDLED_CHROMIUM?'chromium':'chrome' });
   try {
@@ -59,29 +107,24 @@ const dog = 'expo-2021';
     await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].game.wakeBark,[key,dog]);
     await controls.getByRole('button',{name:'Close care extras'}).click();
 
+    // Play: every room is free to visit, straight from the picture.
+    const room=page.getByRole('combobox',{name:'Room',exact:true});
+    for(const id of ['apartment','studio','farm','school','office','heaven','house','school']){
+      await room.selectOption(id);
+      await page.waitForFunction(([key,dog,id])=>JSON.parse(localStorage.getItem(key)).pets[dog].home===id&&document.querySelector('.home-scene').dataset.home===id,[key,dog,id]);
+    }
+    // The longest room name, on the phones where paws come closest to the picker.
+    await room.selectOption('studio');
+    for(const [width,height] of [[320,568],[360,640],[390,664],[393,660],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(400);
+      const fit=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),p=r('.room-pick'),t=r('.toy-disclosure'),g=r('.illustrated-stage'),floor=g.top+parseFloat(document.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));return {clearOfToys:t.left-p.right>=4||t.top-p.bottom>=4,belowPaws:p.top>=floor-8,icon:p.width<=36&&p.right>=g.right-8&&p.bottom<=t.top-4};});
+      assert(fit.clearOfToys&&(fit.icon||fit.belowPaws),`${width}x${height}: the room picker leaves the paws and toys clear ${JSON.stringify(fit)}`);
+    }
+    assert.equal((await saved()).game.coins,100,'Visiting rooms in Play costs nothing');
     await history();
-    const details=page.getByRole('dialog');
-    const home=details.getByRole('combobox',{name:'Home',exact:true});
-    await home.selectOption('farm');
-    assert.equal((await saved()).game.coins,100);
-    await details.getByRole('button',{name:'Cancel',exact:true}).click();
-    assert.equal(await home.inputValue(),'house');
-    await home.selectOption('farm');
-    await details.locator('[data-buy-room]').click();
-    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='farm',[key,dog]);
-    assert.equal((await saved()).game.coins,50);
-    await home.selectOption('house');
-    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='house',[key,dog]);
-    await home.selectOption('farm');
-    await page.waitForFunction(([key,id])=>JSON.parse(localStorage.getItem(key)).pets[id].home==='farm',[key,dog]);
-    assert.equal((await saved()).game.coins,50);
-    await home.selectOption('heaven');
-    assert(await details.locator('[data-buy-room]').isDisabled());
-    assert.equal((await saved()).home,'farm');
-    await page.reload();
-    await history();
-    assert.equal(await home.inputValue(),'farm');
-    assert.equal((await saved()).game.coins,50);
+    assert.equal(await page.getByRole('dialog').getByRole('combobox',{name:'Home',exact:true}).inputValue(),'studio');
+    assert(!/coins/.test(await page.getByRole('dialog').locator('.home-pick').first().innerText()),'Play shows no room prices');
     await page.keyboard.press('Escape');
 
     await page.setViewportSize({width:320,height:667});
@@ -94,8 +137,9 @@ const dog = 'expo-2021';
     assert(serve.y>=stage.y+stage.height&&serve.y+serve.height<=667,'Serve stays reachable below the dog');
     assert.equal(await pantry.locator('[data-next-room]').isVisible(),false);
     await pantry.getByRole('button',{name:'Food & rewards'}).click();
-    assert(await pantry.locator('[data-next-room]').isVisible());
-    console.log('PASS queued bedtime edits, saved preferences, room cancellation, purchase, free return, insufficient coins and short-phone pantry');
+    assert.equal(await pantry.locator('[data-next-room]').count(),0,'Nothing to save for in Play');
+    await owned(browser);
+    console.log('PASS queued bedtime edits, saved preferences, free rooms in Play, and for an owned dog room cancellation, purchase, free return, insufficient coins and short-phone pantry');
   } finally {
     await browser.close();
   }

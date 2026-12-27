@@ -7,6 +7,7 @@ import {followCount,followHours,followOn,setFollow} from '../domain/rhythm';
 import {memoryState,readRhythm,updateRhythm} from '../utils/rhythmStore';
 import {type CompanionGame,atDefaultHours,gameState,BEDTIME_EARLIEST,BEDTIME_LATEST,ownsHome,HOME_PRICES} from '../domain/companionGame';
 import {HOMES} from './homeScenes';
+import {playMode} from '../utils/playMode';
 const clock=(m:number)=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 const BEDTIMES=Array.from({length:(BEDTIME_LATEST-BEDTIME_EARLIEST)/30+1},(_,i)=>BEDTIME_EARLIEST+i*30);
 export type SleepPreference = Partial<Pick<CompanionGame,'wakeMinute'|'bedMinute'|'wakeBark'>>;
@@ -18,7 +19,7 @@ export function CareExtras({kind,dog,state,busy,onClose,onBuy,onFeed,onBed,onPre
  const manual=(c:SleepPreference)=>{updateRhythm(r=>setFollow(r,dog.id,false));setTick(n=>n+1);onPreference(c);};
  const follow=async(on:boolean)=>{updateRhythm(r=>setFollow(r,dog.id,on));setTick(n=>n+1);if(on&&fh){const saved=await onPreference({wakeMinute:fh.wake,bedMinute:fh.bed});if(saved)onNote?.(`Your hours: up ${clock(fh.wake)}, bed ${clock(fh.bed)}.`);}};
  const foodGuide=useRef<HTMLDialogElement>(null),guideTitle=useId();
- const nextRoom=kind==='food'?HOMES.filter(h=>!ownsHome(state,h.id)).sort((a,b)=>HOME_PRICES[a.id]-HOME_PRICES[b.id])[0]:undefined;
+ const nextRoom=kind==='food'?HOMES.filter(h=>!ownsHome(state,h.id,playMode()==='play')).sort((a,b)=>HOME_PRICES[a.id]-HOME_PRICES[b.id])[0]:undefined;
  return <section className={`panel region-care care-extras care-extras--${kind}`} aria-label={kind==='food'?'Food pantry':'Bedtime'}>
   <header className="panel-head">
    {kind==='food'?<>

@@ -1114,6 +1114,7 @@ console.log('\nCOINS AND EVENINGS');
   const t=new Date(2026,10,3,12).getTime(),base=createPetState(t),rich={...base,game:{...gameState(base),coins:100}} as PetState;
   ok('the house is free and owned from the start',ownsHome(base,'house')&&!ownsHome(base,'farm'));
   ok('unknown room keys do not change the saved dog or balance', ['unlisted','constructor'].every(id=>moveHome(base,id).state===base));
+  ok('in Play every room opens at once and costs nothing',Object.keys(HOME_PRICES).every(id=>{const r=moveHome(base,id,true);return ownsHome(base,id,true)&&r.moved&&r.state.home===id&&gameState(r.state).coins===gameState(base).coins;})&&!ownsHome(base,'constructor',true));
   const poor=moveHome(base,'heaven');
   ok('a room you cannot afford is not bought and says what it costs',!poor.moved&&poor.state===base&&/90 paw coins/.test(poor.note));
   const farm=moveHome(rich,'farm');

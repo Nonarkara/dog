@@ -432,3 +432,15 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** `test-living-home` covers this room's motion, stillness, lamp, moon, blinds, bowl, toys, clock and side walls. It failed with the wall limit removed (-1.71 stage heights) and with the clock's minutes removed. In the full run 15 browser tests failed while the network was down and the computer was overloaded; 14 passed when run again, and `test-gait-size`, which had compared too few frames, passed on later runs here and on the live build.
 - **Open, minor:** resting Hachiku covers about two thirds of the lowest of three keepsakes on wide screens. No test covers the moon against the window bars.
 - **Not verified:** a real phone, Safari or Firefox; frame rate after the fixes; Mali, Oreo and Hachiku walking sideways.
+
+### December 28 · every room is open in Play, from the picture
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner still saw "the old version" on the live site; four redrawn rooms were live, but behind History & details and 30 to 60 paw coins, with 18 to start. He approved opening them in Play.
+
+- **Changed:** in Play every room is free to visit from a room picker beside the toys button, a native select. Room prices are gone from Play's details and pantry guide. In Own a dog, prices, buying and keeping are unchanged and there is no picker. On a stage up to 440px wide and 480px tall the picker is one 36px icon above the toys button.
+- **Pass 1, REVISE:** at 390x664 and 393x660 the named picker covered the back paws; the icon clipped Paolo's paw; messes covered it; the toys button's hover label covered the room name. All fixed.
+- **Pass 2, PASS:** no dog pixels under the picker for five dogs at eight phone sizes, two touch sizes, a tablet and a desktop. Contrast 7.7:1 or better. A free visit in Play left the owned dog's home and coins unchanged.
+- **Tests:** the domain self-test covers free rooms; `test-bedtime-rooms` visits every room in Play with coins unchanged, checks the picker against the paws and toys at five phone sizes, and buys, keeps and is refused a room in Own a dog.
+- **Two older tests corrected:** `test-play-space` counted every option on the page, now only the dogs. `test-care-fit` failed at 320px on two edge pixels at a difference of 41 against a limit of 40; marks cut on purpose gave 45 or more values past 80, so the limit is now 60.
+- **Open, minor:** three messes still cover part of the toys button on small phones, as before this change.
+- **Not verified:** a real iPhone (the select is 16px on touch so Safari should not zoom), Safari or Firefox; walking or sleeping dogs against the picker.

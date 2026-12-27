@@ -16,6 +16,7 @@ import {logCare,grantWish,wishFor,revealCharacter,birthday,growthLabel,CHARACTER
 import {sound} from './utils/proceduralAudio';
 import {CareExtras} from './components/CareExtras';
 import {TOUCH_PREFERENCES,atDefaultHours,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
+import type {HomeId} from './components/homeScenes';
 import {recordSources} from './utils/recordProvenance';
 import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { DogProfile } from './types/dog';
@@ -755,6 +756,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     }else say(result.note);
   };
 
+  const moveRoom=(home:HomeId)=>{let note='';void commitPet(s=>{const r=moveHome(s,home,playMode()==='play');note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});};
   const handleBed = async () => {
     if(isAddDogOpen)return;
     if(interactionBusy.current)return;
@@ -880,7 +882,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
       case 'care':
 
         if(labelsVisible)return <ControlLegend onClose={closeLabels}/>;
-        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} bowlOut={starts==='bowl'} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();return !!next;}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={home=>{let note='';void commitPet(s=>{const r=moveHome(s,home);note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});}} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
+        return isDogMenuOpen?<DogChooser dogs={dogs} activeId={activeDogId} onClose={closeDogChooser} onSelect={id=>{selectDog(id);closeDogChooser();}} onEnroll={()=>{closeDogChooser();setIsAddDogOpen(true);}}/>:<CarePanel dog={currentDog} petState={petState} bowlOut={starts==='bowl'} onNotice={say} extras={careExtra?<CareExtras kind={careExtra} dog={currentDog} state={petState} busy={isInteracting} onNote={say} onClose={()=>setCareExtra(null)} onBuy={async()=>{let note='';const saved=await commitPet(base=>{const result=buyFood(base);note=result.note;return result.state;});if(saved)say(note);}} onFeed={()=>handleInteract('feed')} onBed={handleBed} onPreference={async change=>{const next=await commitPet(base=>({...base,game:{...gameState(base,currentDog.id),...change}}));if(next&&change.wakeBark===true)sound.bark();return !!next;}}/>:undefined} onPantry={()=>{firstGuide.close();setNote(null);setCareExtra(careExtra==='food'?null:'food');setLabelsVisible(false);setIsDogMenuOpen(false);}} onHome={moveRoom} onPalette={palette=>handleUpdateCurrentDog(dog=>({...dog,avatarConfig:{...dog.avatarConfig,palette}}))} busy={isInteracting} onAct={followCareSuggestion}/>;
       case 'coach':
         return (
           <RegionError label="Coach"><Suspense fallback={<RegionLoading label="Coach" />}>
@@ -1056,6 +1058,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                     starts={starts}
                     onCare={handleInteract}
                     onBed={handleBed}
+                    onRoom={playMode()==='play'?moveRoom:undefined}
                     onMiniGameComplete={handleMiniGameComplete}
                     carePending={pendingAction!==null}
                     interactionTrigger={interactionTrigger}
