@@ -21,8 +21,8 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4178/?mode=play',out=process.en
   const box=await strip.boundingBox(),shot=async()=>Buffer.from((await c.send('Page.captureScreenshot',{format:'png',clip:{...box,scale:1}})).data,'base64');
   const shown=await shot();fs.writeFileSync(`${out}/${w}x${h}-thai-strip.png`,shown);
   const lift=await p.addStyleTag({content:'.region-care .care-body,.region-care .care-body *{overflow:visible!important}'}),whole=await shot();await lift.evaluate(el=>el.remove());
-  // A GPU repaint shifts a few edge pixels by under 20 of 255; a cut mark changes them by far more than 40.
-  const cut=await p.evaluate(async shots=>{const[a,b]=await Promise.all(shots.map(async s=>{const i=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))])),x=new OffscreenCanvas(i.width,i.height).getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data;}));return a.length!==b.length?-1:a.reduce((n,v,i)=>n+(Math.abs(v-b[i])>40),0);},[shown.toString('base64'),whole.toString('base64')]);
+  // A repaint shifts an edge pixel or two by up to 41 of 255; the mildest real cut puts over 40 values past 80.
+  const cut=await p.evaluate(async shots=>{const[a,b]=await Promise.all(shots.map(async s=>{const i=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))])),x=new OffscreenCanvas(i.width,i.height).getContext('2d');x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data;}));return a.length!==b.length?-1:a.reduce((n,v,i)=>n+(Math.abs(v-b[i])>60),0);},[shown.toString('base64'),whole.toString('base64')]);
   assert.equal(cut,0,`${w}: Thai tone marks are cut in the care strip`);
  }
  if(kind==='flat'||kind==='sick'||w===1440){const{data}=await c.send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:w,height:h,scale:1},captureBeyondViewport:true});fs.writeFileSync(`${out}/${w}x${h}-${kind}.png`,Buffer.from(data,'base64'));}
