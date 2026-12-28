@@ -1277,8 +1277,8 @@ html {font-synthesis:none;}
 .home-prop--bowl {--bring:20cqw;}
 .home-prop--toys {--bring:-26cqw;}
 /* The house has side walls: on a stage wider than its floor, his things come in from them. */
-:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school],[data-home=office]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
-:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school],[data-home=office]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school],[data-home=office],[data-home=heaven]) .home-prop--bowl {left:max(8px,calc(50cqw - 80cqh));--bring:min(20cqw,28cqh);}
+:is([data-home=house],[data-home=farm],[data-home=apartment],[data-home=studio],[data-home=school],[data-home=office],[data-home=heaven]) .home-prop--toys {right:max(52px,calc(50cqw - 70cqh));--bring:max(-26cqw,-36cqh);}
 @media(prefers-reduced-motion:no-preference){.home-prop[data-brought=true] {animation:bring .9s cubic-bezier(.2,.7,.3,1) both;}}
 @keyframes bring {from {transform:none;}}
 .home-glow,.house-night {display:none;}
@@ -1292,6 +1292,7 @@ html {font-synthesis:none;}
 .illustrated-stage:not([data-daylight=night]) .home-scene[data-asleep=true] :is(.apt-blind,.studio-blind,.school-blind,.office-blind) {transform:none;}
 .studio-blind {transform-origin:0 -266px;}
 .studio-steam {opacity:0;}
+.heaven-ball {transform:translate(-18px,-352px);}
 .office-train {transform:translate(-126px,-240px);}.office-crane {transform-origin:214px -262px;}
 .school-hand {transform-origin:92px -262px;transform:rotate(calc(var(--now)*6deg));}.school-hour {transform:rotate(calc(var(--now)*.5deg));}
 .house-beam {transition:opacity 1.4s;}
@@ -1314,6 +1315,10 @@ html {font-synthesis:none;}
 .studio-steam {animation:studio-steam 5s ease-out infinite;}.studio-twinkle {animation:studio-twinkle 4s ease-in-out infinite alternate;}.studio-cat {animation:studio-cat 70s step-end infinite;}
 .school-globe {animation:school-globe 24s linear infinite;}
 .office-train {animation:office-train 26s linear infinite alternate;}.office-crane {animation:office-crane 40s ease-in-out infinite alternate;}.office-blink {animation:apt-blink 2.4s steps(2,jump-none) infinite;}}
+@media(prefers-reduced-motion:no-preference){.heaven-float {animation:heaven-float 9s ease-in-out infinite alternate;}.heaven-ball {animation:heaven-ball 100s linear infinite;}.heaven-stars {animation:studio-twinkle 4s ease-in-out infinite alternate;}}
+.illustrated-stage[data-daylight=night] :is(.heaven-day,.heaven-ball) {display:none;}
+@keyframes heaven-float {from {transform:translateY(-3px);} to {transform:translateY(4px);}}
+@keyframes heaven-ball {from {transform:translate(-640px,-290px);opacity:0;} 5%,95% {opacity:1;} 50% {transform:translate(0,-324px);} to {transform:translate(640px,-290px);opacity:0;}}
 @keyframes office-train {0%,6% {transform:translate(-126px,-240px);} 66% {transform:translate(-46px,-240px);} 67% {transform:translate(-46px,-240px) rotate(45deg);} 88% {transform:translate(-26px,-220px) rotate(45deg);} 89% {transform:translate(-26px,-220px);} 97%,to {transform:translate(-14px,-220px);}}
 @keyframes office-crane {from {transform:scaleX(1);} to {transform:scaleX(.35);}}
 @keyframes school-globe {to {transform:translateX(48px);}}
@@ -1341,9 +1346,9 @@ html {font-synthesis:none;}
 .park-world[data-daylight=night] .park-dog-labels {fill:#fbfaee;}
 .park-world[data-daylight=night] .park-watch-title {color:#fbfaee;}
 /* The room's own hours. Afternoon is the drawing as it was made; the others dim or warm it, and the lamp stays bright. */
-.illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;}
-.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f8c86a;--house-light:#f3a254;}
-.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;--house-light:#a9c4f2;}
+.illustrated-stage[data-daylight=morning] {--home-sky:#e6e3d2;--home-open:#ece8d8;--cloud-far:#e6dfcf;--cloud-mid:#f3ecdc;--cloud-shade:#d8cfbc;}
+.illustrated-stage[data-daylight=dusk] {--home-sky:#e9b98e;--home-open:#ecc9a6;--home-sun:#f8c86a;--house-light:#f3a254;--cloud:#fbeedd;--cloud-mid:#f6dcc2;--cloud-far:#eec8a8;--cloud-shade:#e0b492;}
+.illustrated-stage[data-daylight=night] {--home-sky:#5a86de;--home-open:#6d95de;--home-sun:#fbfaee;--house-light:#a9c4f2;--cloud:#c3cff0;--cloud-mid:#a3b5e4;--cloud-far:#889fd9;--cloud-shade:#8ba0d6;}
 .illustrated-stage[data-daylight=dusk] :is(.home-wall,.home-floor):not(.home-light) {filter:sepia(.18) brightness(.9);}
 .illustrated-stage[data-daylight=night] :is(.home-wall,.home-floor):not(.home-light) {filter:brightness(.45) saturate(1.05);}
 .illustrated-stage[data-daylight=night] .home-lamp {filter:brightness(.95);}

@@ -456,3 +456,16 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** the Office joins every check in `test-living-home` that covers the drawn rooms: motion and stillness, lamp and moon, props on the floor, the dog kept between the walls, the nap blind.
 - **Open, minor:** the lamp's foot meets one paper block's outline by a pixel or two; on a sideways phone at night the stars gather in one pane.
 - **Not verified:** a real phone, Safari or Firefox, frame rate.
+
+### December 29 · Heaven becomes a dog's own sky
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner asked for Heaven, the last of the seven rooms to be redrawn.
+
+- **Changed:** the flat Heaven is drawn in depth like the other six. A golden gate with a lantern and a flag in the dog's colour on a hill of cloud, floating islands with a bone tree and a dog house, a hydrant, paw prints, and a winged tennis ball by day; moon, stars and a dog-shaped constellation by night. The old gate, clouds and coloured day stars are kept, redrawn. The clouds change colour with the hour.
+- **Removed:** the flat-room helpers in `homeScenes.ts`, which no room uses any more.
+- **Pass 1, REVISE:** a rainbow beside a gate in the clouds is the common image for a pet that has died, against the owner's rule that nobody dies here; it is gone. Clouds ending short on sideways phones, the ball crossing the moon and stars at night, the ball appearing in open sky, three stars touching other things, and an island cut by the edge at 1920. All fixed.
+- **Pass 2, PASS:** all six closed; nothing read as death or mourning to the reviewer.
+- **Measured in pass 1:** other six rooms' markup matches live at 1440x900, noon; no running animation with reduced motion; dogs' outlines 1.64:1 to 2.05:1 on the clouds by day, about 4:1 at night.
+- **Tests:** Heaven joins the checks in `test-living-home` for motion and stillness, lamp and moon, props on the floor. In the full run 69 of 84 browser tests passed while the computer was overloaded by another program; the other 15 and the surface law passed when run again on a calm computer, same build.
+- **Open, minor:** at 1440x900 the ball's wingtips are cut by the top edge mid-trip, the small dog house sits between some dogs' ears, and "Dreaming" covers the constellation's tail; at 390x844 the leftmost day star is cut by the edge.
+- **Not verified:** a real phone, Safari or Firefox, frame rate, walking dogs, measured caption contrast.
