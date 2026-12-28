@@ -444,3 +444,15 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Two older tests corrected:** `test-play-space` counted every option on the page, now only the dogs. `test-care-fit` failed at 320px on two edge pixels at a difference of 41 against a limit of 40; marks cut on purpose gave 45 or more values past 80, so the limit is now 60.
 - **Open, minor:** three messes still cover part of the toys button on small phones, as before this change.
 - **Not verified:** a real iPhone (the select is 16px on touch so Safari should not zoom), Safari or Firefox; walking or sleeping dogs against the picker.
+
+### December 28 · the Office becomes a planner's room
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner asked for the Office next, after five redrawn rooms.
+
+- **Changed:** the flat Office is drawn in depth like the other five. A transit map with a small train, the pin board, folder shelves, a trestle desk with a lamp and a paper city, a long window with a crane, moon and lit rooms by night, a blind for daytime naps. The old laptop, mug, chair and plant are gone; the owner was told.
+- **Pass 1, REVISE:** lit rooms drawn over the trees at night; sky and crane showing through the closed blind; trees and buildings ending short on a sideways phone; the lamp's foot over the paper city; a star cut by a bar; the train hiding a station ring; unfinished wall plans. All fixed.
+- **Pass 2, PASS:** each fix checked where it was found, all five dogs against the lamp, the crane at both ends of its turn, dusk and morning on a small phone, two dogs asleep at night.
+- **Measured:** sampled captions 5.3:1 or better; keepsakes clear the map and board at eight sizes; no running animation with reduced motion.
+- **Tests:** the Office joins every check in `test-living-home` that covers the drawn rooms: motion and stillness, lamp and moon, props on the floor, the dog kept between the walls, the nap blind.
+- **Open, minor:** the lamp's foot meets one paper block's outline by a pixel or two; on a sideways phone at night the stars gather in one pane.
+- **Not verified:** a real phone, Safari or Firefox, frame rate.

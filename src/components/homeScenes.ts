@@ -5,6 +5,7 @@ import {FARM} from './farmScene';
 import {APARTMENT} from './apartmentScene';
 import {STUDIO} from './studioScene';
 import {SCHOOL} from './schoolScene';
+import {OFFICE} from './officeScene';
 import {dailyMood} from '../domain/dailyLife';
 import {keepsakes,KEEPSAKES_SHOWN,type KeepsakeId} from '../domain/keepsakes';
 /**
@@ -44,13 +45,7 @@ const SCENES:Record<HomeId,{wall:string;floor:string}>={
   apartment:{wall:svg(DEEP_BOX,'xMidYMax meet',APARTMENT.wall),floor:''},
   studio:{wall:svg(DEEP_BOX,'xMidYMax meet',STUDIO.wall),floor:''},
   school:{wall:svg(DEEP_BOX,'xMidYMax meet',SCHOOL.wall),floor:''},
-  office:{
-    wall:wall('#e3e6e0',`<rect x="40" y="-250" width="150" height="120" fill="#deebed" stroke="#4f5550" stroke-width="5"/>${lines(9,i=>`<path d="M43 ${-242+i*13}H187" stroke="#c3cccb" stroke-width="6"/>`)}<path d="M180-250V-150" stroke="#4f5550" stroke-width="2"/>
-<rect x="-180" y="-240" width="90" height="64" fill="#eadbc0" stroke="#845a2f" stroke-width="4"/>${lines(4,i=>`<rect x="${-172+(i%2)*42}" y="${-233+Math.floor(i/2)*29}" width="30" height="23" fill="${['#e2c47c','#bbc6a9','#fbfaee','#e2c47c'][i]}" transform="rotate(${i%2?4:-5} ${-157+(i%2)*42} ${-221+Math.floor(i/2)*29})" ${LINE}/>`)}
-<path d="M-240-64H-70V-54H-240Z" fill="#77624e" ${LINE}/><path d="M-82-54V0M-160-54V0" ${LINE} fill="none"/><path d="M-200-64L-194-98H-138L-132-64Z" fill="#4f5550" ${LINE}/><path d="M-112-64V-80Q-112-86-106-86H-90Q-84-86-84-80V-64Z" fill="#fbfaee" ${LINE}/>
-<path d="M-62-104H-36V-48H-62Z" fill="#526449" ${LINE}/><path d="M-66-48H-32V-40H-66ZM-49-40V-10M-68 0L-49-10L-30 0" ${LINE} fill="#526449"/>${plant(170,.9)}`),
-    floor:floor('#c5cbc4',`${lines(40,i=>`<circle cx="${-290+(i*97)%580}" cy="${10+(i*53)%104}" r="1.8" fill="#b1b8b0"/>`)}`),
-  },
+  office:{wall:svg(DEEP_BOX,'xMidYMax meet',OFFICE.wall),floor:''},
   heaven:{
     wall:wall('var(--home-open,#eef3f6)',`${[[-150,-196,.9],[140,-226,.75],[-20,-246,.5],[180,-110,.6],[-190,-80,.65]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 20C-96 20-98-12-72-14C-74-40-40-50-24-32C-14-58 30-58 38-30C62-42 90-20 76 4C96 8 92 20 74 20Z" fill="#fbfaee" stroke="#d6e0e6" stroke-width="3"/></g>`).join('')}
 ${[[-80,-230],[70,-250],[110,-160],[-150,-126],[40,-190]].map(([x,y])=>`<path d="M${x} ${y-8}L${x+2.5} ${y-2.5}L${x+8} ${y}L${x+2.5} ${y+2.5}L${x} ${y+8}L${x-2.5} ${y+2.5}L${x-8} ${y}L${x-2.5} ${y-2.5}Z" fill="#e2c47c"/>`).join('')}
@@ -66,6 +61,7 @@ const LAMPS:Partial<Record<HomeId,{at:string;art:string;far?:number}>>={
   farm:{at:'cx="-175" cy="-192"',far:.45,art:`<path d="M-183-184V-200H-167V-184Z" fill="#fbfaee" ${LINE}/>`},
   studio:{at:'cx="48" cy="-222"',far:.75,art:`<path d="M48-290V-240M48-242Q31-240 28-222H68Q65-240 48-242Z" fill="#e2c47c" ${LINE}/>`},
   school:{at:'cx="-63" cy="-284"',far:.6,art:`<path d="M-63-304V-296M-91-287Q-88-297-63-297T-35-287Z" fill="#e2c47c" ${LINE}/>`},
+  office:{...OFFICE.lamp,far:.7},
   apartment:{at:'cx="172" cy="-140"',art:`<path d="M172-128V-74M160-72H184M160-158H184L196-126H148Z" fill="#e2c47c" ${LINE}/>`},
 };
 /** What stands on the floor comes from his real state: food in the bowl while he is fed, toys out when he is bored, a bed under him when he sleeps. */
@@ -87,12 +83,12 @@ const KEEPSAKES:Record<KeepsakeId,string>={
  diploma:`<path d="M0 10H30V32H0Z" fill="#fbfaee" ${LINE}/><path d="M6 16H24M6 21H24" stroke="${INK}" stroke-width="1.5"/><path d="M20 26l-2 11 4-2 4 2-2-11Z" fill="#a8553a" ${LINE}/><circle cx="22" cy="26" r="4" fill="#e2c47c" ${LINE}/>`,
  collar:`<ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="#a8553a" stroke-width="3.5"/><circle cx="15" cy="32" r="5" fill="#e2c47c" ${LINE}/>`,
 };
-const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light,school:SCHOOL.light};
+const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light,school:SCHOOL.light,office:OFFICE.light};
 const boxOf=(id:HomeId)=>LIGHT[id]?DEEP_BOX:'-200 -260 400 260';
 /** Each room's own free spot, in the wall's drawing units (the farm's lowest can meet a tail, so its newest hangs on top): a nail in the wall, a branch of the farm's tree, a cloud in heaven. */
-const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-288},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
-/** Four rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
-export const floorReach=(id:string|undefined)=>id==='farm'||id==='office'||id==='heaven'?null:{left:.72,right:.62};
+const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-288},office:{x:27,y:-290},heaven:{x:140,y:-212}};
+/** Five rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
+export const floorReach=(id:string|undefined)=>id==='farm'||id==='heaven'?null:{left:.72,right:.62};
 export function keepsakeWall(id:HomeId,state:PetState):string{
  const have=keepsakes(state).slice(-KEEPSAKES_SHOWN);if(!have.length)return '';
  const at=KEEP_AT[id],step=31;
