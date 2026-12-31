@@ -5,9 +5,11 @@ import {taughtWords} from '../domain/capture';
 export function WordBook({petState,onSay,name}:{petState:PetState;onSay?:(word:string)=>void;name:string}){
  const [word,setWord]=useState('');
  const learned=taughtWords(petState);
+ // A tall phone has room under the lesson, so the words are already open there.
+ const [roomy]=useState(()=>matchMedia('(max-width:1023px) and (min-height:741px)').matches);
  const send=(e:React.FormEvent)=>{e.preventDefault();const clean=word.trim().toLowerCase();if(!clean||!onSay)return;onSay(clean);setWord('');};
  return (
-      <details className="practice-attempts practice-attempts--fold border-hairline-t px-2 py-1.5">
+      <details open={roomy} className="practice-attempts practice-attempts--fold border-hairline-t px-2 py-1.5">
         <summary className="label">Words {name} knows</summary>
         {/* The way in. A word is only a word if someone can say it to him, and
             this is where the words live, so the saying lives here too. */}

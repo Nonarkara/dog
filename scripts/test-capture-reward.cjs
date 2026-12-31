@@ -67,7 +67,7 @@ const assert = require('node:assert/strict');
     assert(await association() >= .8, 'The word must reach the learned threshold through normal play');
     await page.reload();
     await page.getByRole('tab', { name: 'Coach', exact: true }).click();
-    await page.getByText('Words Expo knows', { exact: true }).click();
+    await page.locator('summary', { hasText: 'Words Expo knows' }).evaluate(s=>{if(!s.parentElement.open)s.click();});
     const canvas = page.locator('.stage-canvas canvas');
     await page.getByRole('button', { name: 'Say “Sit” to Expo', exact: true }).click();
     await page.waitForFunction(() => {

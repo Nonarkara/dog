@@ -160,12 +160,12 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
     /* lowMeans words render inside the value slot of a 49px-wide meter cell,
        so they stay short: a long word would wrap and change the care
        console's height, reflowing the whole cockpit below it. */
-    { key: 'fullness', label: 'Fullness', value: petState.needs.hunger, lowMeans: 'empty' },
-    { key: 'energy', label: 'Energy', value: petState.needs.energy, lowMeans: 'tired' },
-    { key: 'hygiene', label: 'Hygiene', value: petState.needs.hygiene, lowMeans: 'dirty' },
-    { key: 'happiness', label: 'Happiness', value: happiness(petState), lowMeans: isSick ? 'sick' : 'low' },
+    { key: 'fullness', label: 'Food', value: petState.needs.hunger, lowMeans: 'empty' },
+    { key: 'energy', label: 'Rest', value: petState.needs.energy, lowMeans: 'tired' },
+    { key: 'hygiene', label: 'Clean', value: petState.needs.hygiene, lowMeans: 'dirty' },
+    { key: 'happiness', label: 'Mood', value: happiness(petState), lowMeans: isSick ? 'sick' : 'low' },
     { key: 'trust', label: 'Trust', value: petState.trust, lowMeans: 'wary' },
-    { key: 'arousal', label: 'Arousal', value: petState.arousal, lowMeans: 'flat', inverted: true },
+    { key: 'arousal', label: 'Lively', value: petState.arousal, lowMeans: 'flat', inverted: true },
   ];
 
   const ready = readiness(petState);
@@ -189,10 +189,10 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
         <div className="flex min-w-0 items-center gap-1.5">
           <h2 className="label text-zinc-300">Care</h2>
           {!detailView&&playMode()==='own'&&<CloudSaveStatus/>}
-          <Help label="How care works" text="Six bars: food, energy, clean, happiness, trust, excitement. A red bar needs you. The line under Now says the one thing to do next."/>
+          <Help label="How care works" text="Six bars: food, rest, clean, mood, trust, lively. A red number needs you. The line under Now says the one thing to do next."/>
           {hasNoticed&&<button type="button" className="btn-quiet care-noticed" onClick={()=>{setDetailsOpen(true);details.current?.showModal();}}>Noticed ›</button>}
           <span className="care-identity text-[11px] text-zinc-500">
-            {dog.name} / {dog.breed}
+            {dog.name}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -221,7 +221,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
                 </div>
                 {/* Detailed care spells out warnings. The compact row keeps its
                     numbers, and the accessible meter gives both. */}
-                <div className="care-meter-value flex items-baseline gap-1">
+                <div className="care-meter-value flex items-baseline gap-1" aria-hidden={deltas[m.key]?undefined:true}>
                   {deltas[m.key] ? (
                     <span className="data care-meter-delta" aria-live="polite">{deltas[m.key]>0?'+':'−'}{Math.abs(deltas[m.key])}<span className="sr-only"> {m.label}</span></span>
                   ) : isLow && detailView ? (
@@ -233,6 +233,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
                     </>
                   )}
                 </div>
+                <span className="care-meter-word" aria-hidden="true">{m.label}</span>
                 <div
                   role="progressbar"
                   aria-valuenow={value}
@@ -288,7 +289,7 @@ export const CarePanel: React.FC<CarePanelProps> = ({ dog, petState, detailView=
           <dl className="care-history-times mt-1">
             {CARE_LOG.map((row) => (
               <div key={row.key} className="flex items-baseline justify-between gap-1 min-w-0">
-                <dt className="label truncate" title={row.label}>{React.createElement(({fed:Utensils,played:Smile,walked:Activity,groomed:Broom})[row.key]||Clock,{size:14,'aria-hidden':true})}<span className="sr-only">{row.label}</span></dt>
+                <dt className="label truncate" title={row.label}>{React.createElement(({fed:Utensils,played:Smile,walked:Activity,groomed:Broom})[row.key]||Clock,{size:14,'aria-hidden':true})}<span className={detailView?'ml-1':'sr-only'}>{row.label}</span></dt>
                 <dd className="data text-[10px] text-zinc-300 shrink-0">{since(row.at)}</dd>
               </div>
             ))}

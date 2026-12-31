@@ -7,7 +7,7 @@ export function describeAbsence(before:PetState,after:PetState):string|null{
  if(!Number.isFinite(elapsed)||elapsed<30*60_000)return null;
  const hours=elapsed/3_600_000,span=hours>=36?`${Math.round(hours/24)} days`:hours>=1?`${Math.round(hours)} h`:`${Math.round(elapsed/60_000)} min`;
  const bits:string[]=[];
- for(const[key,label]of [['hunger','food'],['energy','energy'],['hygiene','clean']]as const){const d=Math.round(after.needs[key]-before.needs[key]);if(d)bits.push(`${label} ${d>0?'+':'−'}${Math.abs(d)}`);}
+ for(const[key,label]of [['hunger','food'],['energy','rest'],['hygiene','clean']]as const){const d=Math.round(after.needs[key]-before.needs[key]);if(d)bits.push(`${label} ${d>0?'+':'−'}${Math.abs(d)}`);}
  const mess=(s:PetState)=>(s.poopCount??0)+dailyLife(s).peeCount,added=Math.max(0,mess(after)-mess(before));if(added)bits.push(`${added} new mess${added>1?'es':''}`);
  return `While you were away (${span}): ${bits.join(', ')||'nothing urgent changed'}.`;
 }
