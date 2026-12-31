@@ -99,6 +99,8 @@ self.addEventListener('fetch',event=>{
   const {request}=event;
   const url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==self.location.origin)return;
+  // Version checks always go to the network: a cached stamp would hide a deploy.
+  if(url.pathname==='/version.json')return;
   const mode=url.searchParams.get('mode'),source=url.searchParams.get('source');
   const ownedLaunch=request.mode==='navigate'&&url.pathname==='/'&&!url.searchParams.has('park')&&
     [...url.searchParams.keys()].every(key=>key==='mode'||key==='source')&&

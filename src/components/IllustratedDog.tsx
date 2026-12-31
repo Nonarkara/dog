@@ -34,8 +34,10 @@ interface Props extends PerformanceProps {
   interactionTrigger: AvatarInteractionTrigger; onInteractionEnd?: () => void;
   onCare?: (action: Interaction) => void;
   onBed?: () => void;
-  /** Set in Play only, where every room is free to visit. */
+  /** Play visits every room. Own a dog uses the same picker; locked rooms preview until bought. */
   onRoom?: (home:HomeId) => void;
+  /** Labels for the stage picker. Own a dog adds the coin price on a locked room. */
+  roomChoices?: {id:HomeId;label:string}[];
   onTeachFetch?:(behaviour:BehaviourName)=>void;
   onPet?: (part?:TouchPart) => Promise<PetReply|undefined>; onClean?: () => void; onMiniGameComplete?: (won: boolean,kind?:'catch'|'find-treat') => void;
   fallback: React.ReactNode;
@@ -797,7 +799,7 @@ function IllustratedStage(props: Props & {url:string}) {
       onReact={hit=>runTrick(hit?'wiggle':'tilt',true)}
       onClose={()=>{closeFinding();stopFun();}}
       onComplete={won=>{closeFinding();stopFun();showCheer(won?'Clever nose!':'Good sniffing practice!');latest.current.onMiniGameComplete?.(won,'find-treat');}}/>}
-    {ready&&!game&&!finding&&!toysOpen&&props.onRoom&&<label className="room-pick" title="Change room"><House size={16} aria-hidden="true"/><select aria-label="Room" value={isHome(props.petState.home)?props.petState.home:'house'} onChange={e=>props.onRoom?.(e.target.value as HomeId)}>{HOMES.map(h=><option key={h.id} value={h.id}>{h.label}</option>)}</select></label>}
+    {ready&&!game&&!finding&&!toysOpen&&props.onRoom&&<label className="room-pick" title="Change room"><House size={16} aria-hidden="true"/><select aria-label="Room" value={isHome(props.petState.home)?props.petState.home:'house'} onChange={e=>props.onRoom?.(e.target.value as HomeId)}>{(props.roomChoices??HOMES).map(h=><option key={h.id} value={h.id}>{h.label}</option>)}</select></label>}
     {ready&&!game&&!finding&&<div className="dog-toys" role="group" aria-label="Dog tricks and toys" data-open={toysOpen}><button type="button" className="btn-quiet toy-disclosure" aria-label="Tricks and toys" title="Tricks and toys" aria-expanded={toysOpen} onClick={()=>setToysOpen(o=>!o)}>{toysOpen?<X size={19}/>:<Shapes size={19}/>}</button>{toysOpen&&<>{([{kind:'highfive',label:'High five',Icon:Hand},{kind:'bow',label:'Play bow',Icon:ChevronsDown},{kind:'wiggle',label:'Happy wiggle',Icon:Music2},{kind:'zoomies',label:'Zoomies',Icon:Wind},{kind:'come',label:'Come closer',Icon:Footprints},{kind:'turn',label:'Turn around',Icon:RotateCw}] as const).map(({kind,label,Icon})=><button key={kind} type="button" className="btn-quiet" aria-label={label} title={trick?.kind===kind?undefined:label} disabled={!canPlay()||((kind==='come'||kind==='turn')&&!motionReady)} aria-pressed={trick?.kind===kind} onClick={()=>runTrick(kind)}><Icon size={19} aria-hidden="true"/></button>)}<button type="button" className="btn-quiet" aria-label="Find the treat" title="Find the treat" disabled={!canPlay()} onClick={startFinding}><Bone size={20} aria-hidden="true"/></button></>}</div>}
     {!game&&!finding&&cheer&&<div key={cheer.id} className="dog-cheer" aria-hidden="true">{[0,1,2].map(i=><Heart key={i} className="dog-love" style={{animationDelay:`${i*.12}s`,left:`${42+i*7}%`}} size={17} fill="currentColor"/>)}</div>}
     {!game&&!finding&&trick?.kind==='highfive'&&highFiveReady&&<button ref={pawTarget} className="paw-target" type="button" aria-label={`Give ${dog.name} a high five`} onClick={highFive}><Hand size={25} aria-hidden="true"/></button>}

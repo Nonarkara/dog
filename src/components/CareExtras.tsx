@@ -39,7 +39,7 @@ export function CareExtras({kind,dog,state,busy,onClose,onBuy,onFeed,onBed,onPre
     <header className="panel-head"><h2 id={guideTitle}>Food &amp; rewards</h2><form method="dialog"><button className="btn-quiet" aria-label="Close food guide" autoFocus><X size={18} aria-hidden="true"/></button></form></header>
     <p>A minute together earns 3 coins. Six coins buy three meals. The emergency bowl is free when your dog is very hungry.</p>
     <p>Keep regular meals and use tiny training rewards from the daily allowance.</p>
-    {nextRoom&&<p className="pantry-room" data-next-room>Saving for a room: {nextRoom.label} · {HOME_PRICES[nextRoom.id]} coins. Move in from History &amp; details.</p>}
+    {nextRoom&&<p className="pantry-room" data-next-room>Saving for a room: {nextRoom.label} · {HOME_PRICES[nextRoom.id]} coins. Visit it from the room picker, then buy to keep it.</p>}
    </dialog>
   </>:<>
    <div className="care-extra-actions"><button className="btn-accent" disabled={busy||state.sleep.asleep} onClick={onBed}><Moon size={18}/>Tuck {dog.name} in</button><label>Usual wake time <input type="time" min="04:00" max="10:00" value={time} onChange={e=>{const [h,m]=e.target.value.split(':').map(Number);if(Number.isFinite(h)&&Number.isFinite(m))manual({wakeMinute:h*60+m});}}/></label>
