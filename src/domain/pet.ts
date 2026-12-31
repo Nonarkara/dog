@@ -688,7 +688,7 @@ export function interact(
       credit('walk', 2);
       next.personality.boldness = clampTrait(base.personality.boldness + 0.03);
       next.weightKg = Math.max(15, (base.weightKg ?? 24.8) - 0.08);
-      note = `A sniff walk and a toilet break. ${name} comes back relieved. Arousal down, legs exercised — and ${t} on a walk is a different animal.`;
+      note = `A sniff walk and a toilet break. ${name} comes back relieved. Calmer now, legs exercised — and ${t} on a walk is a different animal.`;
       break;
     }
   }

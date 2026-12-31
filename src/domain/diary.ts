@@ -5,7 +5,7 @@ import type {PetState} from './types';
 /** One day with one dog: the lowest each need fell while you were here, and how many times you cared for him. */
 export interface DiaryDay {low:number[];care:number}
 export type DiaryDays=Record<string,DiaryDay>;
-export const DIARY_NEEDS=['Fullness','Energy','Hygiene','Happiness'] as const;
+export const DIARY_NEEDS=['Food','Rest','Clean','Mood'] as const;
 export const DIARY_SHOWN=14;
 const KEPT=28;
 const reading=(s:PetState)=>[s.needs.hunger,s.needs.energy,s.needs.hygiene,happiness(s)].map(n=>Math.round(Math.min(100,Math.max(0,n))));

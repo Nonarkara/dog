@@ -21,7 +21,7 @@ try{
  await p.getByRole('button',{name:'History and care details'}).click();assert(await p.getByRole('dialog',{name:'Oreo care details'}).isVisible());assert(await p.getByRole('dialog',{name:'Oreo care details'}).getByText('Virtual companion · Game: well',{exact:true}).isVisible());await p.getByRole('button',{name:'Close ×',exact:true}).click();
  // The word mechanic lives in the coach's word fold now; the old CommandBar
  // button that opened it was removed when the toolbar was streamlined.
- await p.getByRole('tab',{name:'Coach'}).click();const words=p.locator('summary',{hasText:'Words Oreo knows'});await words.click();assert(await p.getByRole('textbox',{name:'Say a word to Oreo'}).isVisible());await words.click();
+ await p.getByRole('tab',{name:'Coach'}).click();const words=p.locator('summary',{hasText:'Words Oreo knows'});await words.evaluate(s=>{if(!s.parentElement.open)s.click();});assert(await p.getByRole('textbox',{name:'Say a word to Oreo'}).isVisible());await words.click();
  const read=key=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  // The pantry path. The one-tap feed is NOT pressed first: a feed eats a
  // portion, and a fed dog (belly at 96) refuses the next meal, so the

@@ -31,7 +31,7 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto w-[calc(100%_-_24px)] max-w-lg max-h-[92dvh] overflow-hidden bg-transparent p-0 backdrop:bg-black/60"
+      className="m-auto w-[calc(100%_-_24px)] max-w-lg max-h-[92dvh] overflow-hidden bg-transparent p-0 care-details-dialog-shade"
       aria-labelledby="vitals-title"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => {
@@ -39,7 +39,7 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
       }}
     >
       <div className="panel w-full max-w-lg bg-[var(--bg-surface)] text-[var(--text-main)] border-hairline overflow-hidden flex flex-col max-h-[92dvh]">
-        <header className="panel-head flex items-center justify-between border-b border-[var(--border-dim)] px-3 py-2 shrink-0">
+        <header className="panel-head flex items-center justify-between border-b border-[var(--border-dim)] px-3 py-0 shrink-0">
           <div className="flex items-center gap-2">
             <Stethoscope size={16} className="text-accent" aria-hidden="true" />
             <h2 id="vitals-title" className="label text-[13px]">
@@ -70,7 +70,7 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
               <h3 id="heading-physique">Body</h3>
             </div>
 
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 border border-[var(--border-dim)] p-2 bg-[var(--bg-main)]">
+            <dl className="vitals-list">
               <div>
                 <dt className="text-[11px] text-faint">Bladder fullness</dt>
                 <dd className="data font-medium text-[14px]">{physique.bladderPercent}%</dd>
@@ -97,9 +97,9 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
               <h3 id="heading-psyche">Mood and learning</h3>
             </div>
 
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 border border-[var(--border-dim)] p-2 bg-[var(--bg-main)]">
+            <dl className="vitals-list">
               <div>
-                <dt className="text-[11px] text-faint">Excitement and calm practice</dt>
+                <dt className="text-[11px] text-faint">Lively and calm practice</dt>
                 <dd className="data font-medium text-[14px]">
                   {psyche.sympatheticTone}% · {psyche.parasympatheticTone}%
                 </dd>
@@ -129,11 +129,11 @@ export const VitalsModal: React.FC<VitalsModalProps> = ({ dog, petState, onClose
           </section>
           <details className="border-hairline-t pt-2">
             <summary className="cursor-pointer py-1.5">Simulated pulse, breathing and temperature</summary>
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+            <dl className="vitals-list">
               <div><dt>Pulse</dt><dd className="data">{physique.heartRateBpm} bpm</dd></div>
               <div><dt>Breathing</dt><dd className="data">{physique.respiratoryRate} breaths/min</dd></div>
               <div><dt>Temperature</dt><dd className="data">{physique.temperatureC}°C · {physique.temperatureF}°F</dd></div>
-              <div><dt>Fullness-based condition score</dt><dd className="data">{physique.bcsScore}/9</dd></div>
+              <div><dt>Food-based condition score</dt><dd className="data">{physique.bcsScore}/9</dd></div>
             </dl>
           </details>
         </div>

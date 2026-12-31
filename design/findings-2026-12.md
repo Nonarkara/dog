@@ -469,3 +469,17 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** Heaven joins the checks in `test-living-home` for motion and stillness, lamp and moon, props on the floor. In the full run 69 of 84 browser tests passed while the computer was overloaded by another program; the other 15 and the surface law passed when run again on a calm computer, same build.
 - **Open, minor:** at 1440x900 the ball's wingtips are cut by the top edge mid-trip, the small dog house sits between some dogs' ears, and "Dreaming" covers the constellation's tail; at 390x844 the leftmost day star is cut by the edge.
 - **Not verified:** a real phone, Safari or Firefox, frame rate, walking dogs, measured caption contrast.
+
+### December 31 · the front page opens on his room, and the meters say their names
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner asked for a full upgrade of the frontend.
+
+- **Changed, front page:** the dog stands in the drawn House, which follows the time of day; it was a bare page. The room uses what the choices leave; a phone on its side puts it beside them. Its drawing loads after the dog, and he still shows without it.
+- **Changed, care:** Food, Rest, Clean, Mood, Trust and Lively replace six icons, and are the words everywhere. The advice is the largest line on the strip. Care buttons fill a phone's width; from 640px the word sits beside its icon. The strip keeps its 102px limit.
+- **Changed, Coach, History, Vitals, Park:** on tall screens under 1024px the word list starts open; Close shares History's title row; Vitals is one line per fact; park names have an outline.
+- **Pass 1, REVISE:** front page buttons unreachable on short and sideways phones; "100" printed over a meter's name; Close touching a training heading; two names per meter. **Pass 2, REVISE:** overlapping text on a sideways phone, cut words in History at 320px. **Pass 3, REVISE:** focusing Restore pushed the sideways page up for good. All fixed.
+- **Pass 4, PASS:** Restore, the sideways reading panel and the button bar, healthy and sick, at three phone widths.
+- **Tests:** new `test-front-door`; it failed with the sideways fix removed and with the Restore fix removed. In the full run 81 of 85 browser tests passed. Three failures came from this change: a button 1px too tall, and two tests that expected the word list closed. `test-local-model` timed out. All four passed after the fixes; the other 81 were not all run again after the last button and Restore changes. The surface law passed twice.
+- **Receipt:** most screens use one or two fewer text sizes; those are recorded. `coach-watch` keeps its old limits, because the dog's "?" bubble comes and goes while it is measured, on the previous build too.
+- **Open, minor:** nine buttons sit 1px apart at 320 and 360px when he is sick; a failed sign-in with four providers at 320x568 leaves no space for the room, as before.
+- **Not verified:** a real phone, Safari or Firefox, real sign-in, Thai or Chinese names on the new front page.
