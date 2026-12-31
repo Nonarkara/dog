@@ -684,7 +684,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const handleInteract = async (action: CareAction,part?:TouchPart):Promise<PetReply|undefined> => {
     if(isAddDogOpen)return;
     if (interactionBusy.current) return;
-    if(action==='walk'&&activeRegion!=='commons'){if(petState.sick||petState.sleep.asleep){say(`${currentDog.name} needs rest before a walk.`);return;}setCareExtra(null);setActiveRegion('commons');say('Tap the ground to walk together. Come home after a little exploring.');return;}
+    if(action==='walk'&&activeRegion!=='commons'){if(petState.sick||petState.sleep.asleep){say(`${currentDog.name} needs rest before a walk.`);return;}setCareExtra(null);setActiveRegion('commons');say('Park walk: tap the ground to walk together. Come home after a little exploring.');return;}
     if(action==='pet'&&activeRegion!=='commons')firstGuide.show('pet');
     interactionBusy.current=true;
     const id=activeDogId;

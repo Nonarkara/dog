@@ -1050,27 +1050,6 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
       {/* ---- the head: what this region is, and its two controls -------- */}
       <header className="panel-head">
         <h2 className="label text-zinc-300 truncate" title={selectedRow?.name}>Park{selectedRow&&<span className="park-focus-name"> · {selectedRow.name}</span>}</h2>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <label className="btn btn-quiet min-h-0 px-1.5 py-1 text-[10px] cursor-pointer shrink-0">
-            <Upload size={11} aria-hidden="true" />
-            Import
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={handleImportVisitor}
-              className="hidden"
-              aria-label="Import a friend's exported dog JSON"
-            />
-          </label>
-          <button
-            onClick={()=>setClearPending(true)}
-            disabled={visitors.length === 0}
-            className="btn btn-quiet min-h-0 px-1.5 py-1 text-[10px] shrink-0"
-            aria-label="Clear the visitors from the park"
-          >
-            Clear
-          </button>
-        </div>
       </header>
 
       <div className="panel-body park-body">
@@ -1138,6 +1117,25 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
           <div className="park-roster-tools">
           <button type="button" className="park-view-toggle btn-quiet" onClick={()=>setLegacyScene(!legacyScene)}>{legacyScene?'Illustrated garden':'Simple 3D view'}</button>
           {walk.show&&<label className="follow-hours park-walk-together shrink-0"><input type="checkbox" checked={walk.on} onClick={()=>void walk.toggle()} onChange={()=>{}}/><span className="follow-box" aria-hidden="true"/><span>Walk together</span></label>}
+          <label className="btn btn-quiet park-import cursor-pointer shrink-0">
+            <Upload size={14} aria-hidden="true" />
+            Import a visitor
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportVisitor}
+              className="hidden"
+              aria-label="Import a friend's exported dog JSON"
+            />
+          </label>
+          <button
+            onClick={()=>setClearPending(true)}
+            disabled={visitors.length === 0}
+            className="btn btn-quiet shrink-0"
+            aria-label="Clear the visitors from the park"
+          >
+            Clear visitors
+          </button>
           </div>
           <ul className="min-h-0 overflow-hidden">
             {rows.map((row) => {

@@ -48,7 +48,7 @@ const BASE_ACTIONS = [
   { action: 'feed', label: 'Feed', icon: Utensils, key: '1' },
   { action: 'pet', label: 'Pet', icon: HandHeart, key: '2' },
   { action: 'play', label: 'Play', icon: Volleyball, key: '3' },
-  { action: 'walk', label: 'Walk', icon: Footprints, key: '4' },
+  { action: 'walk', label: 'Park walk', icon: Footprints, key: '4' },
   { action: 'groom', label: 'Clean', icon: Broom, key: '5' },
 ] satisfies { action: CareAction; label: string; icon: LucideIcon; key: string }[];
 
