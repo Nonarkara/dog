@@ -28,7 +28,7 @@ import {calmNeed} from './domain/calm';
 import {nextStep,STEP_LABEL,type StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
-import { dogTheme, DOG_THEMES } from './data/dogThemes';
+import { dogTheme } from './data/dogThemes';
 import { DEFAULT_DOGS } from './data/defaultDogs';
 import { ILLUSTRATIONS, illustrationFor } from './data/dogIllustrations';
 import {
@@ -168,6 +168,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   // Own a dog: a locked room can be visited on the stage without spending coins or changing the kept home.
   const [previewHome,setPreviewHome]=useState<HomeId|null>(null);
   const [newVersion,setNewVersion]=useState(false);
+  const [fetchIntro,setFetchIntro]=useState(false);
   const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
   const [activeDogId, setActiveDogId] = useState<string>(() => {const id=loadActiveDogId(householdDefaults()[0].id);return dogs.some(dog=>dog.id===id)?id:dogs[0].id;});
@@ -615,6 +616,13 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     if (noteTimer.current) window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(() => setNote(null), NOTE_TTL_MS);
   };
+  // Queue the play note behind the fetch introduction so only one note is on screen.
+  useEffect(()=>{
+    if(fetchIntro){if(noteTimer.current)window.clearTimeout(noteTimer.current);return;}
+    if(!note)return;
+    if(noteTimer.current)window.clearTimeout(noteTimer.current);
+    noteTimer.current=window.setTimeout(()=>setNote(null),NOTE_TTL_MS);
+  },[fetchIntro,note]);
 
   // FOLLOW MY HOURS: when a visit starts, once an owner-day, the dog takes the hours the owner keeps. Never mid-visit.
   visitStart.current=()=>{
@@ -1019,10 +1027,6 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
             {!starterAge&&currentDog.birthDate&&<><span className="text-zinc-600"> / </span><span className="data">{age.formattedCalendarAge} / {age.dogYears} dog years</span></>}
           </p>
 
-          <span title="Color palette for this dog; not a measured personality" className="hidden lg:inline text-[11px] text-faint shrink-0">
-            Palette · {DOG_THEMES[currentDog.avatarConfig.palette||currentDog.id]?.name || 'Your companion'}
-          </span>
-
           <button
             onClick={resetToFactoryDefaults}
             className="btn-quiet min-h-10 px-2 shrink-0"
@@ -1091,6 +1095,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                     onCare={handleInteract}
                     onBed={handleBed}
                     onRoom={pickRoom}
+                    onFetchIntro={setFetchIntro}
                     roomChoices={playMode()==='own'?HOMES.map(h=>({id:h.id,label:ownsHome(petState,h.id)?h.label:`${h.label} · ${HOME_PRICES[h.id]} coins`})):undefined}
                     onMiniGameComplete={handleMiniGameComplete}
                     carePending={pendingAction!==null}
@@ -1141,7 +1146,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               <button type="button" className="btn-quiet" aria-label="Not today" onClick={dismissAsk}><X size={13} aria-hidden="true"/></button>
             </div>}
             {recap&&returnStep&&<div className="bar bar--note return-recap">
-              <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
+              <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="return-changed"> What changed ›</span></button>
               {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}
               <button type="button" className="btn-quiet" aria-label="Dismiss return greeting" onClick={()=>setReturnRecap(null)}><X size={13} aria-hidden="true"/></button>
               <dialog ref={returnDetails} className="care-details-dialog return-details" aria-label="While you were away">
@@ -1153,7 +1158,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0">New version · <button type="button" className="btn-quiet version-reload" onClick={()=>location.reload()}>Reload</button></p>
               <button type="button" className="btn-quiet px-1.5 shrink-0" aria-label="Dismiss" onClick={()=>setNewVersion(false)}><X size={13} aria-hidden="true"/></button>
             </div>}
-            {stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
+            {stageNote&&!fetchIntro&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
               <div className="bar bar--note" role="status" key={stageNote.id}>
                 <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0 truncate" title={stageNote.text}>
                   {stageNote.text}

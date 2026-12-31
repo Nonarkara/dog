@@ -555,21 +555,23 @@ export const RecordPanel: React.FC<RecordPanelProps> = ({ dog, onUpdateDog, onAd
   };
   const identityFacts: { label: string; mono: boolean; value: React.ReactNode }[] = [
     { label: 'Microchip', mono: true, value: dog.microchipId || 'Not recorded' },
-    { label: 'Date of birth', mono: true, value: formatDate(dog.birthDate) },
-    { label: 'Calendar age', mono: true, value: age.formattedCalendarAge },
-    { label: 'Dog years', mono: true, value: dog.birthDate ? `about ${age.dogYears}` : 'Not recorded' },
-    {
-      label: 'Next birthday',
-      mono: false,
-      value: !dog.birthDate ? 'Not recorded' : age.isBirthdayToday ? (
-        <span className="font-body font-semibold text-accent">Today</span>
-      ) : (
-        <>
-          <span className="data">{age.daysUntilNextBirthday}</span>{' '}
-          <span className="font-body">days</span>
-        </>
-      ),
-    },
+    ...(dog.birthDate ? [
+      { label: 'Date of birth', mono: true, value: formatDate(dog.birthDate) },
+      { label: 'Calendar age', mono: true, value: age.formattedCalendarAge },
+      { label: 'Dog years', mono: true, value: `about ${age.dogYears}` },
+      {
+        label: 'Next birthday',
+        mono: false,
+        value: age.isBirthdayToday ? (
+          <span className="font-body font-semibold text-accent">Today</span>
+        ) : (
+          <>
+            <span className="data">{age.daysUntilNextBirthday}</span>{' '}
+            <span className="font-body">days</span>
+          </>
+        ),
+      },
+    ] : []),
     {
       label: 'Sex',
       mono: false,

@@ -9,7 +9,7 @@ copy it again and change the hash in the same commit.
 ## Precedence
 
 Human task and contrast → `STYLE.md` → this binding → `.non-slop/MSH.md` → the guide → framework defaults.
-Anything `STYLE.md` names (handwriting face, Wada palettes, 2D dogs, 34/32 px dense cells, ambient dog
+Anything `STYLE.md` names (handwriting face, Wada palettes, 2D dogs, 44 px care-screen targets, 32 px park cells, ambient dog
 motion) is a choice, not slop. Never strip it.
 
 ## House rules, as bound here
@@ -22,7 +22,7 @@ motion) is a choice, not slop. Never strip it.
 | Faces | `Non Architecture` (STYLE.md); banned list per workspace R5, plus looped Thai and Sarabun | `HL-font`, `banned-font` |
 | Text sizes | at most 3 per page, as tokens (after Phase 4 F1) | `HL-size` (report mode until F1), receipt `sizes` |
 | Accent | each dog's credited Wada palette replaces the single amber (STYLE.md); never `#3b82f6` | `HL-blue` |
-| Targets | 24 px floor; 32 px park cells, 34 px toolbar cells (STYLE.md); 44 px isolated primary actions | `target-floor`, receipt `dense`/`primary` |
+| Targets | 24 px floor; 32 px park cells; 44 px care-screen toolbar, tabs, header and note controls (STYLE.md); 44 px isolated primary actions | `target-floor`, receipt `dense`/`primary` |
 | Stacking | named z tokens (after Phase 4 F5) | `HL-z` (report mode until F5) |
 | Icons | no emoji as icons; no Sparkles/Wand2/Bot | `HL-emoji`, `HL-sparkle` |
 

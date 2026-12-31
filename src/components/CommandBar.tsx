@@ -204,7 +204,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
                 aria-label={busy ? `${GERUND[currentAction]} ${dog.name}` : `${currentLabel} ${dog.name}`}
                 title={`${currentLabel} ${dog.name} (${key})${isAttention ? ' · Attention needed' : ''}`}
                 className={[
-                  'btn px-2 text-[11px] whitespace-nowrap min-w-[34px] min-h-[34px] h-[34px]',
+                  'btn px-2 text-[11px] whitespace-nowrap min-w-[44px] min-h-[44px] h-[44px]',
                   busy ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
                   action === 'groom' && poops > 0
                     ? 'text-amber-400 border-amber-600/60'
@@ -228,7 +228,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
               disabled={isInteracting}
               aria-label={`Meds: give ${dog.name} medicine`}
               title="Meds: give medicine (M)"
-              className={`btn px-2.5 text-[11px] font-semibold whitespace-nowrap min-w-[34px] min-h-[34px] h-[34px] ${needsMedicine?'btn-accent':'btn-quiet border-hairline'}`}
+              className={`btn px-2.5 text-[11px] font-semibold whitespace-nowrap min-w-[44px] min-h-[44px] h-[44px] ${needsMedicine?'btn-accent':'btn-quiet border-hairline'}`}
             >
               <Pill size={20} aria-hidden="true" />
               <span className="command-label">Meds</span>
@@ -240,7 +240,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         <button
           type="button"
           onClick={openVitals}
-          className="btn btn-quiet border-hairline px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]"
+          className="btn btn-quiet border-hairline px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]"
           aria-label={`Inspect ${dog.name} game vitals`}
           title={`${dog.name} game vitals (V)`}
         >
@@ -254,7 +254,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           onClick={onBed}
           disabled={isInteracting}
           className={[
-            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]',
+            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]',
             asleep ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
             needsBed ? 'border-amber-500/80 text-amber-300' : '',
           ].join(' ')}
@@ -271,7 +271,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           onClick={onToggleLabels}
           disabled={isInteracting}
           className={[
-            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]',
+            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]',
             labelsVisible ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
           ].join(' ')}
           aria-label={`Help: show control labels for ${dog.name}`}

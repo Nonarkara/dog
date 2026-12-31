@@ -36,6 +36,7 @@ interface Props extends PerformanceProps {
   onBed?: () => void;
   /** Play visits every room. Own a dog uses the same picker; locked rooms preview until bought. */
   onRoom?: (home:HomeId) => void;
+  onFetchIntro?: (open:boolean) => void;
   /** Labels for the stage picker. Own a dog adds the coin price on a locked room. */
   roomChoices?: {id:HomeId;label:string}[];
   onTeachFetch?:(behaviour:BehaviourName)=>void;
@@ -109,6 +110,7 @@ function IllustratedStage(props: Props & {url:string}) {
   const cheerTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const [cheer,setCheer]=useState<{id:number;text:string}|null>(null);
   const [fetchConfused,setFetchConfused]=useState(false);
+  useEffect(()=>{props.onFetchIntro?.(fetchConfused);return()=>props.onFetchIntro?.(false);},[fetchConfused]);
   /** THE PROMISE THE BUTTON MAKES. Fetch opens only after sit, down, paw and
       come are taught, so the gate names the word the reader can teach NEXT
       and opens exactly that — a "Teach fetch" button that quietly landed on

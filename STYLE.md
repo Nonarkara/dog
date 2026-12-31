@@ -14,14 +14,12 @@ authored 2D illustrations, every care/training action, and the full park univers
 The procedural/custom 3D fallback remains available. Do not merge the parked
 3D ink/fur experiment as a substitute for the preferred illustrated dogs.
 
-Controls in the existing dense command toolbar use its established **34px**
-cell target, and compact park clusters use **32px** cells with distinct borders,
-accessible names and keyboard controls. This is the workspace's dense-control
-rule referenced in the owner's 4 November AGENTS instruction; do not inflate
-every adjacent chip to the separate 44px isolated-control rule. Standalone
-primary actions and dialog dismissal should use 44px where space permits.
-This density choice is a constraint, not a claim of universal mobile usability;
-retain independent phone/keyboard/enlarged-text checks.
+Care-screen controls — the command toolbar, region tabs, header icons, help
+dots, note dismissals and the room picker — use a **44px** touch target on
+phone and desktop, while keeping Non's handwriting labels and the drawn icons.
+Compact park clusters keep **32px** cells with distinct borders, accessible
+names and keyboard controls. Standalone primary actions and dialog dismissal
+use 44px. Retain independent phone/keyboard/enlarged-text checks.
 
 Motion: immediate response to care, short completion, joint in-betweens across
 available authored frames; stop on interruption or hidden page. Reduced-motion
