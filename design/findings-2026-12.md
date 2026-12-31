@@ -432,3 +432,40 @@ Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read
 - **Tests:** `test-living-home` covers this room's motion, stillness, lamp, moon, blinds, bowl, toys, clock and side walls. It failed with the wall limit removed (-1.71 stage heights) and with the clock's minutes removed. In the full run 15 browser tests failed while the network was down and the computer was overloaded; 14 passed when run again, and `test-gait-size`, which had compared too few frames, passed on later runs here and on the live build.
 - **Open, minor:** resting Hachiku covers about two thirds of the lowest of three keepsakes on wide screens. No test covers the moon against the window bars.
 - **Not verified:** a real phone, Safari or Firefox; frame rate after the fixes; Mali, Oreo and Hachiku walking sideways.
+
+### December 28 · every room is open in Play, from the picture
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner still saw "the old version" on the live site; four redrawn rooms were live, but behind History & details and 30 to 60 paw coins, with 18 to start. He approved opening them in Play.
+
+- **Changed:** in Play every room is free to visit from a room picker beside the toys button, a native select. Room prices are gone from Play's details and pantry guide. In Own a dog, prices, buying and keeping are unchanged and there is no picker. On a stage up to 440px wide and 480px tall the picker is one 36px icon above the toys button.
+- **Pass 1, REVISE:** at 390x664 and 393x660 the named picker covered the back paws; the icon clipped Paolo's paw; messes covered it; the toys button's hover label covered the room name. All fixed.
+- **Pass 2, PASS:** no dog pixels under the picker for five dogs at eight phone sizes, two touch sizes, a tablet and a desktop. Contrast 7.7:1 or better. A free visit in Play left the owned dog's home and coins unchanged.
+- **Tests:** the domain self-test covers free rooms; `test-bedtime-rooms` visits every room in Play with coins unchanged, checks the picker against the paws and toys at five phone sizes, and buys, keeps and is refused a room in Own a dog.
+- **Two older tests corrected:** `test-play-space` counted every option on the page, now only the dogs. `test-care-fit` failed at 320px on two edge pixels at a difference of 41 against a limit of 40; marks cut on purpose gave 45 or more values past 80, so the limit is now 60.
+- **Open, minor:** three messes still cover part of the toys button on small phones, as before this change.
+- **Not verified:** a real iPhone (the select is 16px on touch so Safari should not zoom), Safari or Firefox; walking or sleeping dogs against the picker.
+
+### December 28 · the Office becomes a planner's room
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner asked for the Office next, after five redrawn rooms.
+
+- **Changed:** the flat Office is drawn in depth like the other five. A transit map with a small train, the pin board, folder shelves, a trestle desk with a lamp and a paper city, a long window with a crane, moon and lit rooms by night, a blind for daytime naps. The old laptop, mug, chair and plant are gone; the owner was told.
+- **Pass 1, REVISE:** lit rooms drawn over the trees at night; sky and crane showing through the closed blind; trees and buildings ending short on a sideways phone; the lamp's foot over the paper city; a star cut by a bar; the train hiding a station ring; unfinished wall plans. All fixed.
+- **Pass 2, PASS:** each fix checked where it was found, all five dogs against the lamp, the crane at both ends of its turn, dusk and morning on a small phone, two dogs asleep at night.
+- **Measured:** sampled captions 5.3:1 or better; keepsakes clear the map and board at eight sizes; no running animation with reduced motion.
+- **Tests:** the Office joins every check in `test-living-home` that covers the drawn rooms: motion and stillness, lamp and moon, props on the floor, the dog kept between the walls, the nap blind.
+- **Open, minor:** the lamp's foot meets one paper block's outline by a pixel or two; on a sideways phone at night the stars gather in one pane.
+- **Not verified:** a real phone, Safari or Firefox, frame rate.
+
+### December 29 · Heaven becomes a dog's own sky
+
+Builder Opus 5.6. Reviewer: a separate agent that did not build it and only read the repo. The owner asked for Heaven, the last of the seven rooms to be redrawn.
+
+- **Changed:** the flat Heaven is drawn in depth like the other six. A golden gate with a lantern and a flag in the dog's colour on a hill of cloud, floating islands with a bone tree and a dog house, a hydrant, paw prints, and a winged tennis ball by day; moon, stars and a dog-shaped constellation by night. The old gate, clouds and coloured day stars are kept, redrawn. The clouds change colour with the hour.
+- **Removed:** the flat-room helpers in `homeScenes.ts`, which no room uses any more.
+- **Pass 1, REVISE:** a rainbow beside a gate in the clouds is the common image for a pet that has died, against the owner's rule that nobody dies here; it is gone. Clouds ending short on sideways phones, the ball crossing the moon and stars at night, the ball appearing in open sky, three stars touching other things, and an island cut by the edge at 1920. All fixed.
+- **Pass 2, PASS:** all six closed; nothing read as death or mourning to the reviewer.
+- **Measured in pass 1:** other six rooms' markup matches live at 1440x900, noon; no running animation with reduced motion; dogs' outlines 1.64:1 to 2.05:1 on the clouds by day, about 4:1 at night.
+- **Tests:** Heaven joins the checks in `test-living-home` for motion and stillness, lamp and moon, props on the floor. In the full run 69 of 84 browser tests passed while the computer was overloaded by another program; the other 15 and the surface law passed when run again on a calm computer, same build.
+- **Open, minor:** at 1440x900 the ball's wingtips are cut by the top edge mid-trip, the small dog house sits between some dogs' ears, and "Dreaming" covers the constellation's tail; at 390x844 the leftmost day star is cut by the edge.
+- **Not verified:** a real phone, Safari or Firefox, frame rate, walking dogs, measured caption contrast.

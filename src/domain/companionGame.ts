@@ -70,9 +70,11 @@ export function completeParkWalk(state:PetState,now:number,movingSeconds:number,
  * as owned, so no existing player loses the room they chose.
  */
 export const HOME_PRICES:Record<string,number>={house:0,apartment:30,studio:30,farm:50,school:60,office:60,heaven:90};
-export const ownsHome=(state:PetState,id:string)=>(HOME_PRICES[id]??Infinity)===0||state.home===id||gameState(state).homes.includes(id);
-export function moveHome(state:PetState,id:string):{state:PetState;moved:boolean;note:string}{
+/** `free` is Play, where every room is open to visit. Saving up belongs to a dog you own. */
+export const ownsHome=(state:PetState,id:string,free=false)=>(free&&Object.hasOwn(HOME_PRICES,id))||(HOME_PRICES[id]??Infinity)===0||state.home===id||gameState(state).homes.includes(id);
+export function moveHome(state:PetState,id:string,free=false):{state:PetState;moved:boolean;note:string}{
  if(!Object.hasOwn(HOME_PRICES,id))return {state,moved:false,note:''};
+ if(free)return {state:{...state,home:id as PetState['home']},moved:true,note:''};
  const price=HOME_PRICES[id];
  const g=gameState(state);
  // The room being left stays owned, even one an older save chose before rooms had prices.

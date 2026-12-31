@@ -5,6 +5,8 @@ import {FARM} from './farmScene';
 import {APARTMENT} from './apartmentScene';
 import {STUDIO} from './studioScene';
 import {SCHOOL} from './schoolScene';
+import {OFFICE} from './officeScene';
+import {HEAVEN} from './heavenScene';
 import {dailyMood} from '../domain/dailyLife';
 import {keepsakes,KEEPSAKES_SHOWN,type KeepsakeId} from '../domain/keepsakes';
 /**
@@ -29,14 +31,6 @@ export const isHome=(v:unknown):v is HomeId=>HOMES.some(h=>h.id===v);
 
 const INK='#614c37', LINE='stroke="#614c37" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
 const svg=(box:string,align:string,body:string)=>`<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="${box}" preserveAspectRatio="${align}">${body}</svg>`;
-// The wall's bottom edge (y=0) is the seam; the floor's top edge (y=0) is the same seam.
-const wall=(fill:string,body:string)=>svg('-200 -260 400 260','xMidYMax meet',`<rect x="-4000" y="-4000" width="8000" height="4000" fill="${fill}"/>${body}`);
-const floor=(fill:string,body:string)=>svg('-200 0 400 120','xMidYMin slice',`<rect x="-4000" y="0" width="8000" height="4000" fill="${fill}"/><path d="M-4000 1H4000" stroke="${INK}" stroke-width="2"/>${body}`);
-const lines=(n:number,f:(i:number)=>string)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const tree=(x:number,y:number,s:number)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 63Q-4 5-16-60H18Q4 6 16 63Z" fill="#77624e" stroke="${INK}" stroke-width="2"/><path d="M-83-55C-113-95-62-144-27-132C-2-169 47-154 55-126C105-134 121-76 92-57C105-20 49-4 26-20C-12 6-60-9-63-30C-89-24-102-42-83-55Z" fill="#386344" stroke="#294434" stroke-width="2"/><path d="M-65-79Q-35-125 4-104M24-124q43-5 55 37" fill="none" stroke="#526449" stroke-width="7"/></g>`;
-const plant=(x:number,s=1)=>`<g transform="translate(${x} 0) scale(${s})"><path d="M-20-44H20L15 0H-15Z" fill="#c27a52" ${LINE}/><path d="M0-44C-4-84-36-96-44-86C-28-82-13-66-4-46M2-44C6-88 31-110 42-99C27-92 13-73 5-46M0-46C0-92 4-118 11-126" fill="none" stroke="#386344" stroke-width="6"/></g>`;
-const pane=(x:number,y:number,w:number,h:number,frame:string)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#deebed" stroke="${frame}" stroke-width="6"/><path d="M${x+w/2} ${y}V${y+h}M${x} ${y+h/2}H${x+w}" stroke="${frame}" stroke-width="4"/><path d="M${x+10} ${y+h*.32}l16-16M${x+w/2+10} ${y+h*.82}l13-13" stroke="#fbfaee" stroke-width="3"/>`;
-const skirting=(fill:string)=>`<path d="M-4000-10H4000V0H-4000Z" fill="${fill}" stroke="${INK}" stroke-width="2"/>`;
 
 const SCENES:Record<HomeId,{wall:string;floor:string}>={
   house:{wall:svg(DEEP_BOX,'xMidYMax meet',HOUSE.wall),floor:svg('-200 0 400 120','xMidYMin slice',HOUSE.floor)},
@@ -44,19 +38,8 @@ const SCENES:Record<HomeId,{wall:string;floor:string}>={
   apartment:{wall:svg(DEEP_BOX,'xMidYMax meet',APARTMENT.wall),floor:''},
   studio:{wall:svg(DEEP_BOX,'xMidYMax meet',STUDIO.wall),floor:''},
   school:{wall:svg(DEEP_BOX,'xMidYMax meet',SCHOOL.wall),floor:''},
-  office:{
-    wall:wall('#e3e6e0',`<rect x="40" y="-250" width="150" height="120" fill="#deebed" stroke="#4f5550" stroke-width="5"/>${lines(9,i=>`<path d="M43 ${-242+i*13}H187" stroke="#c3cccb" stroke-width="6"/>`)}<path d="M180-250V-150" stroke="#4f5550" stroke-width="2"/>
-<rect x="-180" y="-240" width="90" height="64" fill="#eadbc0" stroke="#845a2f" stroke-width="4"/>${lines(4,i=>`<rect x="${-172+(i%2)*42}" y="${-233+Math.floor(i/2)*29}" width="30" height="23" fill="${['#e2c47c','#bbc6a9','#fbfaee','#e2c47c'][i]}" transform="rotate(${i%2?4:-5} ${-157+(i%2)*42} ${-221+Math.floor(i/2)*29})" ${LINE}/>`)}
-<path d="M-240-64H-70V-54H-240Z" fill="#77624e" ${LINE}/><path d="M-82-54V0M-160-54V0" ${LINE} fill="none"/><path d="M-200-64L-194-98H-138L-132-64Z" fill="#4f5550" ${LINE}/><path d="M-112-64V-80Q-112-86-106-86H-90Q-84-86-84-80V-64Z" fill="#fbfaee" ${LINE}/>
-<path d="M-62-104H-36V-48H-62Z" fill="#526449" ${LINE}/><path d="M-66-48H-32V-40H-66ZM-49-40V-10M-68 0L-49-10L-30 0" ${LINE} fill="#526449"/>${plant(170,.9)}`),
-    floor:floor('#c5cbc4',`${lines(40,i=>`<circle cx="${-290+(i*97)%580}" cy="${10+(i*53)%104}" r="1.8" fill="#b1b8b0"/>`)}`),
-  },
-  heaven:{
-    wall:wall('var(--home-open,#eef3f6)',`${[[-150,-196,.9],[140,-226,.75],[-20,-246,.5],[180,-110,.6],[-190,-80,.65]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 20C-96 20-98-12-72-14C-74-40-40-50-24-32C-14-58 30-58 38-30C62-42 90-20 76 4C96 8 92 20 74 20Z" fill="#fbfaee" stroke="#d6e0e6" stroke-width="3"/></g>`).join('')}
-${[[-80,-230],[70,-250],[110,-160],[-150,-126],[40,-190]].map(([x,y])=>`<path d="M${x} ${y-8}L${x+2.5} ${y-2.5}L${x+8} ${y}L${x+2.5} ${y+2.5}L${x} ${y+8}L${x-2.5} ${y+2.5}L${x-8} ${y}L${x-2.5} ${y-2.5}Z" fill="#e2c47c"/>`).join('')}
-<path d="M-176 0V-120M-112 0V-120M-176-120Q-144-160-112-120" fill="none" stroke="#e2c47c" stroke-width="4"/>${lines(4,i=>`<path d="M${-168+i*16} 0V-110" stroke="#e2c47c" stroke-width="2"/>`)}`),
-    floor:floor('#fbfaee',`<path d="M-4000 1H4000" stroke="#fbfaee" stroke-width="4"/>${lines(16,i=>`<path d="M${-320+i*40} 4q20-18 40 0" fill="#fbfaee" stroke="#d6e0e6" stroke-width="2.5"/>`)}${lines(8,i=>`<path d="M${-260+i*70} ${46+(i%2)*26}q16-10 32 0" fill="none" stroke="#d6e0e6" stroke-width="2.5"/>`)}`),
-  },
+  office:{wall:svg(DEEP_BOX,'xMidYMax meet',OFFICE.wall),floor:''},
+  heaven:{wall:svg(DEEP_BOX,'xMidYMax meet',HEAVEN.wall),floor:''},
 };
 // Inline SVG inherits the selected dog's palette. Keep wood, plants and sky
 // material colors; wall, upholstery and cushions carry the companion's identity.
@@ -66,6 +49,8 @@ const LAMPS:Partial<Record<HomeId,{at:string;art:string;far?:number}>>={
   farm:{at:'cx="-175" cy="-192"',far:.45,art:`<path d="M-183-184V-200H-167V-184Z" fill="#fbfaee" ${LINE}/>`},
   studio:{at:'cx="48" cy="-222"',far:.75,art:`<path d="M48-290V-240M48-242Q31-240 28-222H68Q65-240 48-242Z" fill="#e2c47c" ${LINE}/>`},
   school:{at:'cx="-63" cy="-284"',far:.6,art:`<path d="M-63-304V-296M-91-287Q-88-297-63-297T-35-287Z" fill="#e2c47c" ${LINE}/>`},
+  office:{...OFFICE.lamp,far:.7},
+  heaven:{...HEAVEN.lamp,far:.55},
   apartment:{at:'cx="172" cy="-140"',art:`<path d="M172-128V-74M160-72H184M160-158H184L196-126H148Z" fill="#e2c47c" ${LINE}/>`},
 };
 /** What stands on the floor comes from his real state: food in the bowl while he is fed, toys out when he is bored, a bed under him when he sleeps. */
@@ -87,16 +72,15 @@ const KEEPSAKES:Record<KeepsakeId,string>={
  diploma:`<path d="M0 10H30V32H0Z" fill="#fbfaee" ${LINE}/><path d="M6 16H24M6 21H24" stroke="${INK}" stroke-width="1.5"/><path d="M20 26l-2 11 4-2 4 2-2-11Z" fill="#a8553a" ${LINE}/><circle cx="22" cy="26" r="4" fill="#e2c47c" ${LINE}/>`,
  collar:`<ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="${INK}" stroke-width="7"/><ellipse cx="15" cy="18" rx="13" ry="9" fill="none" stroke="#a8553a" stroke-width="3.5"/><circle cx="15" cy="32" r="5" fill="#e2c47c" ${LINE}/>`,
 };
-const LIGHT:Partial<Record<HomeId,string>>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light,school:SCHOOL.light};
-const boxOf=(id:HomeId)=>LIGHT[id]?DEEP_BOX:'-200 -260 400 260';
+const LIGHT:Record<HomeId,string>={house:HOUSE.light,farm:FARM.light,apartment:APARTMENT.light,studio:STUDIO.light,school:SCHOOL.light,office:OFFICE.light,heaven:HEAVEN.light};
 /** Each room's own free spot, in the wall's drawing units (the farm's lowest can meet a tail, so its newest hangs on top): a nail in the wall, a branch of the farm's tree, a cloud in heaven. */
-const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-288},office:{x:-10,y:-262},heaven:{x:140,y:-212}};
-/** Four rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
-export const floorReach=(id:string|undefined)=>id==='farm'||id==='office'||id==='heaven'?null:{left:.72,right:.62};
+const KEEP_AT:Record<HomeId,{x:number;y:number;newestUp?:true}>={house:{x:124,y:-286},farm:{x:128,y:-277,newestUp:true},apartment:{x:36,y:-290},studio:{x:10,y:-280},school:{x:42,y:-288},office:{x:27,y:-290},heaven:{x:30,y:-306}};
+/** Five rooms have side walls. How far their floor reaches at his feet, left and right of the middle, in stage heights. */
+export const floorReach=(id:string|undefined)=>id==='farm'||id==='heaven'?null:{left:.72,right:.62};
 export function keepsakeWall(id:HomeId,state:PetState):string{
  const have=keepsakes(state).slice(-KEEPSAKES_SHOWN);if(!have.length)return '';
  const at=KEEP_AT[id],step=31;
- return svg(boxOf(id),'xMidYMax meet',dress(`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x-11} ${at.y+(at.newestUp?have.length-1-i:i)*step+2}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
+ return svg(DEEP_BOX,'xMidYMax meet',dress(`<path d="M${at.x} ${at.y}v${have.length*step-20}" stroke="${INK}" stroke-width="1.5"/>${have.map((k,i)=>`<g data-keepsake="${k.id}" transform="translate(${at.x-11} ${at.y+(at.newestUp?have.length-1-i:i)*step+2}) scale(.72)">${KEEPSAKES[k.id]}</g>`).join('')}`));
 }
 const dress=(art:string)=>art.replaceAll('#f1e7d2','var(--home-wall, #f1e7d2)').replaceAll('#bbc6a9','var(--home-cloth, #bbc6a9)').replaceAll('#a9b994','var(--home-cloth, #a9b994)').replaceAll('#e2c47c','var(--home-cushion, #e2c47c)').replaceAll('#deebed','var(--home-sky, #deebed)');
 /** Minutes on a clock face, for the one on the school wall. */
@@ -104,5 +88,5 @@ export const clockMinutes=(now:number)=>{const d=new Date(now);return d.getHours
 export const homeScene=(id:HomeId)=>{
  const scene=SCENES[id];
  const lamp=LAMPS[id];
- return {wall:dress(scene.wall),floor:dress(scene.floor),lamp:lamp?svg(boxOf(id),'xMidYMax meet',`${LIGHT[id]??''}<g class="home-glow"><circle ${lamp.at} r="${58*(lamp.far??1)}" fill="#f2df9e" opacity=".2"/><circle ${lamp.at} r="${38*(lamp.far??1)}" fill="#f6dc8a" opacity=".25"/><circle ${lamp.at} r="${22*(lamp.far??1)}" fill="#fbe9ad" opacity=".4"/></g><g class="home-lamp">${dress(lamp.art)}</g>`):''};
+ return {wall:dress(scene.wall),floor:dress(scene.floor),lamp:lamp?svg(DEEP_BOX,'xMidYMax meet',`${LIGHT[id]}<g class="home-glow"><circle ${lamp.at} r="${58*(lamp.far??1)}" fill="#f2df9e" opacity=".2"/><circle ${lamp.at} r="${38*(lamp.far??1)}" fill="#f6dc8a" opacity=".25"/><circle ${lamp.at} r="${22*(lamp.far??1)}" fill="#fbe9ad" opacity=".4"/></g><g class="home-lamp">${dress(lamp.art)}</g>`):''};
 };
