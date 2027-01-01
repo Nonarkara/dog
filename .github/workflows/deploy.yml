@@ -30,17 +30,32 @@ jobs:
         if: steps.token.outputs.skip != 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Skip unless this commit is still the tip of main
+        id: tip
         if: steps.token.outputs.skip != 'true'
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin main
+          tip=$(git rev-parse origin/main)
+          if [ "$HEAD_SHA" != "$tip" ]; then
+            echo "Skipping deploy: ${HEAD_SHA} is not the current origin/main tip (${tip})."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This commit is the current origin/main tip."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
         with:
           node-version: '24'
           cache: npm
-      - if: steps.token.outputs.skip != 'true'
+      - if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
         run: npm ci
-      - if: steps.token.outputs.skip != 'true'
+      - if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
         run: npm run build
       - name: Publish the green main build
-        if: steps.token.outputs.skip != 'true'
+        if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node node_modules/wrangler/bin/wrangler.js deploy --assets "$GITHUB_WORKSPACE/dist" --keep-vars
