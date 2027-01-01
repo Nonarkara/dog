@@ -1880,7 +1880,7 @@ html {font-synthesis:none;}
 .record-fold .panel-head button,.region-coach .btn,.region-coach .panel-head button,.training-tip>button {min-width:44px;min-height:44px;}
 .care-photo-toggle {width:44px;height:44px;}
 .room-preview button {min-height:44px;}
-.fetch-first button {min-height:44px;}
+.fetch-first button {min-width:44px;min-height:44px;}
 .record-fold-head>button:not(.help-dot) {min-height:44px;}
 .care-details-toggle,.region-care:not(.care-detail-view)>.care-body>.care-details-toggle {min-height:44px;}
 @media(max-width:339px){
