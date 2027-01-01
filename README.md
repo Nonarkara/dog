@@ -137,7 +137,7 @@ npm run gate:live
 npm run test:law:live       # hard laws only; receipts are a local ratchet
 ```
 
-**Who publishes:** the laptop, for now. The Studio Mac has a job that publishes each green `main` and watches the live site; its publishing is off until its first supervised release. Never let both publish. Setup, commands and current state: [docs/studio-release.md](docs/studio-release.md).
+**Who publishes:** the laptop, for now. A GitHub Actions deploy-on-merge workflow is in the repository and runs only if `CLOUDFLARE_API_TOKEN` is set; otherwise it skips. The Studio Mac job stays off. Pick one automatic publisher, never both. Setup, commands and current state: [docs/studio-release.md](docs/studio-release.md).
 
 The design law for this repository is in [docs/design/SLOP-BINDING.md](docs/design/SLOP-BINDING.md); open findings are in [design/findings-2026-12.md](design/findings-2026-12.md).
 

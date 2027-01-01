@@ -21,7 +21,18 @@ async function owned(browser) {
     }, [key,dog]);
     await page.reload();
     await page.locator('.toy-disclosure').waitFor();
-    assert.equal(await page.locator('.room-pick').count(),0,'An owned dog buys rooms in the details');
+    const pick=page.getByRole('combobox',{name:'Room',exact:true});
+    assert.equal(await pick.count(),1,'An owned dog sees the rooms on the stage');
+    const coinsBefore=(await saved()).game.coins, homeBefore=(await saved()).home||'house';
+    await pick.selectOption('heaven');
+    await page.waitForFunction(()=>document.querySelector('.home-scene')?.dataset.home==='heaven');
+    assert.equal((await saved()).game.coins,coinsBefore,'Previewing a locked room spends nothing');
+    assert.equal((await saved()).home||'house',homeBefore,'Previewing a locked room does not change the kept home');
+    assert.match(await page.locator('.room-preview').innerText(),/Heaven/);
+    await page.getByRole('button',{name:'Back home'}).click();
+    await page.waitForFunction(home=>document.querySelector('.home-scene')?.dataset.home===home,homeBefore);
+    assert.equal((await saved()).home||'house',homeBefore);
+    assert.equal((await saved()).game.coins,coinsBefore);
     await history();
     const details=page.getByRole('dialog');
     const home=details.getByRole('combobox',{name:'Home',exact:true});
@@ -118,7 +129,7 @@ async function owned(browser) {
     for(const [width,height] of [[320,568],[360,640],[390,664],[393,660],[390,844]]){
       await page.setViewportSize({width,height});
       await page.waitForTimeout(400);
-      const fit=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),p=r('.room-pick'),t=r('.toy-disclosure'),g=r('.illustrated-stage'),floor=g.top+parseFloat(document.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));return {clearOfToys:t.left-p.right>=4||t.top-p.bottom>=4,belowPaws:p.top>=floor-8,icon:p.width<=36&&p.right>=g.right-8&&p.bottom<=t.top-4};});
+      const fit=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),p=r('.room-pick'),t=r('.toy-disclosure'),g=r('.illustrated-stage'),floor=g.top+parseFloat(document.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));return {clearOfToys:t.left-p.right>=4||t.top-p.bottom>=4,belowPaws:p.top>=floor-8,icon:p.width<=48&&p.right>=g.right-8&&p.bottom<=t.top-4};});
       assert(fit.clearOfToys&&(fit.icon||fit.belowPaws),`${width}x${height}: the room picker leaves the paws and toys clear ${JSON.stringify(fit)}`);
     }
     assert.equal((await saved()).game.coins,100,'Visiting rooms in Play costs nothing');

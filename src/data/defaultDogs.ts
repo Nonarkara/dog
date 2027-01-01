@@ -402,13 +402,13 @@ const LEGACY_DOGS: DogProfile[] = [
 /** The requested household comes first. Existing companions and all records survive. */
 const expo = LEGACY_DOGS[0];
 const mali = LEGACY_DOGS.find(d => d.id === 'mali-2022')!;
-const companion = (id: string, name: string, breed: string, config: DogProfile['avatarConfig'], quirks: string[]): DogProfile => ({
+const companion = (id: string, name: string, breed: string, config: DogProfile['avatarConfig'], marks: string[], habits: string[], temperament: string[]): DogProfile => ({
   ...expo, id, name, callName: name, thaiName: '', breed, thaiBreed: '',
   // New companions are game characters. No invented clinical history or identifiers.
   birthDate: '', weightKg: 0, microchipId: '', primaryVetClinic: '', emergencyPhone: '',
   sex: 'male', isNeutered: false, primaryPhotoUrl: '', photos: [],
   vaccinations: [], parasiteControl: [], medicalHistory: [],
-  distinctiveMarks: quirks, personalityTraits: quirks, quirks,
+  distinctiveMarks: marks, personalityTraits: temperament, quirks: habits,
   favoriteFood: 'Small training treats', favoriteToy: 'Soft ball',
   coatColor: breed === 'French Bulldog' ? 'Black and white pied' : breed === 'Akita Inu' ? 'Cream' : 'Fawn and cream',
   metaverseTribe: 'The home pack', metaverseBio: `${name}, a virtual ${breed.toLowerCase()} companion.`,
@@ -428,15 +428,21 @@ export const DEFAULT_DOGS: DogProfile[] = [
   companion('oreo-frenchie', 'Oreo', 'French Bulldog', {
     pattern: 'spotted', baseColor: '#f5efe3', secondaryColor: '#fff8eb', maskColor: '#302c2b',
     furFluff: 0, earShape: 'pricked', tailShape: 'bob',
-  }, ['Tall bat ears', 'Short, broad muzzle', 'Pied black and white coat']),
+  }, ['Tall bat ears', 'Short, broad muzzle', 'Pied black and white coat'],
+    ['Sleeps on his back with his paws in the air', 'Snorts when a treat bag rustles', 'Follows the person who last opened the pantry'],
+    ['Bold greeter', 'Comic timing', 'Loyal shadow']),
   companion('paolo-pug', 'Paolo', 'Pug', {
     pattern: 'mask', baseColor: '#d8c5a3', secondaryColor: '#e9dfc9', maskColor: '#302c29',
     furFluff: 0, earShape: 'floppy', tailShape: 'curl',
-  }, ['Cream coat and broad, low body', 'Folded black ears and heavy forehead wrinkles', 'Flat dark jowls and a little tongue peeking out']),
+  }, ['Cream coat and broad, low body', 'Folded black ears and heavy forehead wrinkles', 'Flat dark jowls and a little tongue peeking out'],
+    ['Settles with a sigh against a warm lap', 'Tips his head at every kitchen sound', 'Carries one toy from room to room'],
+    ['Easy company', 'Watchful of snacks', 'Soft-hearted']),
   companion('shiba-chai', 'Hachiku', 'Akita Inu', {
     pattern: 'solid', baseColor: '#e2d6bb', secondaryColor: '#f5efdf', maskColor: '#51483b',
     furFluff: 0.4, earShape: 'pricked', tailShape: 'curl',
-  }, ['Hachikō-inspired cream Akita coat', 'Broad head, sturdy body and thick curled tail', 'One softly folded ear']),
+  }, ['Hachikō-inspired cream Akita coat', 'Broad head, sturdy body and thick curled tail', 'One softly folded ear'],
+    ['Waits by the door after a walk', 'Turns a full circle before lying down', 'Keeps one ear on the hallway'],
+    ['Quiet devotion', 'Slow to warm, then steadfast', 'Dignified with strangers']),
   // Bangal and Kofi retired from the playable household at the owner’s request.
 ];
 

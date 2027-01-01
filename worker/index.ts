@@ -23,6 +23,14 @@ export default {
     const url = new URL(request.url);
     const reply = (response: Response) => secureResponse(response, url);
 
+    if (url.pathname === "/version.json") {
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("Cache-Control", "no-store");
+      headers.set("Content-Type", "application/json");
+      return reply(new Response(asset.body, { status: asset.status, headers }));
+    }
+
     if (url.pathname === "/api/health") {
       return reply(new Response(JSON.stringify({ status: "ok", service: "dog-os", version: "1.0.0" }), {
         headers: { "Content-Type": "application/json" },

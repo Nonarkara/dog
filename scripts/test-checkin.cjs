@@ -284,7 +284,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
     await page.getByRole('button', { name: 'History and care details' }).click();
     const box = page.locator('.noticed').getByRole('checkbox', { name: 'Ask me one question a day' });
     await box.waitFor(); assert.equal(await box.isChecked(), true); assert.equal(await box.isDisabled(), false);
-    assert.equal(await box.evaluate((e) => e.getBoundingClientRect().height), 32);
+    assert.equal(await box.evaluate((e) => e.getBoundingClientRect().height), 44);
     await box.uncheck();
     await page.waitForFunction(([k]) => JSON.parse(localStorage.getItem(k)).asks === false, [KEY]);
     assert.equal(await box.isChecked(), false);

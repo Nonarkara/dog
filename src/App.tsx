@@ -15,8 +15,8 @@ import {scheduleCall,clearCall,rememberEndpoint} from './utils/push';
 import {logCare,grantWish,wishFor,revealCharacter,birthday,growthLabel,CHARACTER_TEXT,WISH_TEXT,type WishKind} from './domain/life';
 import {sound} from './utils/proceduralAudio';
 import {CareExtras} from './components/CareExtras';
-import {TOUCH_PREFERENCES,atDefaultHours,gameState,buyFood,discoverTouch,socialize,moveHome,type TouchPart} from './domain/companionGame';
-import type {HomeId} from './components/homeScenes';
+import {TOUCH_PREFERENCES,atDefaultHours,gameState,buyFood,discoverTouch,socialize,moveHome,ownsHome,HOME_PRICES,type TouchPart} from './domain/companionGame';
+import {HOMES,type HomeId} from './components/homeScenes';
 import {recordSources} from './utils/recordProvenance';
 import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { DogProfile } from './types/dog';
@@ -28,7 +28,7 @@ import {calmNeed} from './domain/calm';
 import {nextStep,STEP_LABEL,type StepAct} from './domain/nextStep';
 import { addTogether, answerCareCall, tickCall, CALL_FADES_MS } from './domain/attention';
 import type { CoatPattern } from './domain/coat';
-import { dogTheme, DOG_THEMES } from './data/dogThemes';
+import { dogTheme } from './data/dogThemes';
 import { DEFAULT_DOGS } from './data/defaultDogs';
 import { ILLUSTRATIONS, illustrationFor } from './data/dogIllustrations';
 import {
@@ -50,7 +50,7 @@ import { Help } from './components/Help';
 import {startsSomething} from './components/dogBehaviour';
 import {addActive,addOpen,answerAsk,askFor,askReply,followHours,followOn,learnedHours,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
 import {memoryState,readRhythm,updateRhythm} from './utils/rhythmStore';
-import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
+import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye, CircleHelp } from 'lucide-react';
 import {
   interact,
   communicate,
@@ -165,6 +165,10 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   // ONE QUESTION A DAY lives in the stage bar: it waits for a free bar, leaves after 60 seconds on screen, and has no other effect.
   const [askTick,setAskTick]=useState(0),[askSpent,setAskSpent]=useState(false),askShown=useRef(0),focusNote=useRef(false);
   const [returnRecap,setReturnRecap]=useState<{id:string;summary:string;greeting:string;story:string|null}|null>(null);
+  // Own a dog: a locked room can be visited on the stage without spending coins or changing the kept home.
+  const [previewHome,setPreviewHome]=useState<HomeId|null>(null);
+  const [newVersion,setNewVersion]=useState(false);
+  const [fetchIntro,setFetchIntro]=useState(false);
   const returnDetails=useRef<HTMLDialogElement>(null);
   const [dogs, setDogsView] = useState<DogProfile[]>(() => loadStoredDogs(householdDefaults()));
   const [activeDogId, setActiveDogId] = useState<string>(() => {const id=loadActiveDogId(householdDefaults()[0].id);return dogs.some(dog=>dog.id===id)?id:dogs[0].id;});
@@ -191,6 +195,27 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
 
   // This view mounts after account reconciliation. Cache its public art after
   // first paint so a later launch can open the same local dog during an outage.
+  // An open tab keeps the old bundle until reload. Check the stamp on focus, at most every few minutes.
+  useEffect(()=>{
+    if(portalPlay)return;
+    const seen=document.querySelector('meta[name="build"]')?.getAttribute('content')||'';
+    if(!seen)return;
+    let last=0;
+    const check=()=>{
+      if(document.visibilityState==='hidden')return;
+      const now=Date.now();
+      if(now-last<3*60*1000)return;
+      last=now;
+      fetch('/version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(body=>{
+        if(body&&typeof body.commit==='string'&&body.commit&&body.commit!==seen)setNewVersion(true);
+      }).catch(()=>{});
+    };
+    const onFocus=()=>check();
+    document.addEventListener('visibilitychange',check);
+    window.addEventListener('focus',onFocus);
+    return()=>{document.removeEventListener('visibilitychange',check);window.removeEventListener('focus',onFocus);};
+  },[]);
+
   useEffect(()=>{
     if(!import.meta.env.PROD||playMode()!=='own'||!('serviceWorker' in navigator))return;
     const art=ILLUSTRATIONS[activeDogId];
@@ -210,7 +235,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   },[activeDogId]);
   useEffect(()=>{const url=new URL(location.href);if(liveRoom)url.searchParams.set('park',liveRoom);else url.searchParams.delete('park');if(url.href!==location.href)history.replaceState(history.state,'',url);},[liveRoom]);
   const outing=useRef({id:activeDogId,distance:0,seconds:0});
-  useEffect(()=>{outing.current={id:activeDogId,distance:0,seconds:0};},[activeDogId]);
+  useEffect(()=>{outing.current={id:activeDogId,distance:0,seconds:0};setPreviewHome(null);},[activeDogId]);
   const recordWalk=(distance:number,seconds:number)=>{
     if(outing.current.id!==activeDogId)outing.current={id:activeDogId,distance:0,seconds:0};
     outing.current.distance+=distance;
@@ -592,6 +617,13 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     if (noteTimer.current) window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(() => setNote(null), NOTE_TTL_MS);
   };
+  // Queue the play note behind the fetch introduction so only one note is on screen.
+  useEffect(()=>{
+    if(fetchIntro){if(noteTimer.current)window.clearTimeout(noteTimer.current);return;}
+    if(!note)return;
+    if(noteTimer.current)window.clearTimeout(noteTimer.current);
+    noteTimer.current=window.setTimeout(()=>setNote(null),NOTE_TTL_MS);
+  },[fetchIntro,note]);
 
   // FOLLOW MY HOURS: when a visit starts, once an owner-day, the dog takes the hours the owner keeps. Never mid-visit.
   visitStart.current=()=>{
@@ -653,7 +685,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   const handleInteract = async (action: CareAction,part?:TouchPart):Promise<PetReply|undefined> => {
     if(isAddDogOpen)return;
     if (interactionBusy.current) return;
-    if(action==='walk'&&activeRegion!=='commons'){if(petState.sick||petState.sleep.asleep){say(`${currentDog.name} needs rest before a walk.`);return;}setCareExtra(null);setActiveRegion('commons');say('Tap the ground to walk together. Come home after a little exploring.');return;}
+    if(action==='walk'&&activeRegion!=='commons'){if(petState.sick||petState.sleep.asleep){say(`${currentDog.name} needs rest before a walk.`);return;}setCareExtra(null);setActiveRegion('commons');say('Park walk: tap the ground to walk together. Come home after a little exploring.');return;}
     if(action==='pet'&&activeRegion!=='commons')firstGuide.show('pet');
     interactionBusy.current=true;
     const id=activeDogId;
@@ -756,7 +788,11 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
     }else say(result.note);
   };
 
-  const moveRoom=(home:HomeId)=>{let note='';void commitPet(s=>{const r=moveHome(s,home,playMode()==='play');note=r.note;return r.state;}).then(saved=>{if(saved&&note)say(note);});};
+  const moveRoom=(home:HomeId)=>{let note='';void commitPet(s=>{const r=moveHome(s,home,playMode()==='play');note=r.note;return r.state;}).then(saved=>{if(saved){setPreviewHome(null);if(note)say(note);}});};
+  const pickRoom=(home:HomeId)=>{
+    if(playMode()==='play'||ownsHome(petState,home)){setPreviewHome(null);moveRoom(home);return;}
+    setPreviewHome(home);
+  };
   const handleBed = async () => {
     if(isAddDogOpen)return;
     if(interactionBusy.current)return;
@@ -975,15 +1011,16 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               className="btn-quiet min-h-10 px-2 text-[13px] whitespace-nowrap"
               title={currentDog.name}
             >
-              <Dog size={13} aria-hidden="true" className="shrink-0" />
+              <Dog size={13} aria-hidden="true" className="dog-switcher-mark shrink-0" />
               <span className="min-w-0 truncate">{currentDog.name}</span>
-              <ChevronDown size={13} aria-hidden="true" className="shrink-0" />
+              <ChevronDown size={13} aria-hidden="true" className="dog-switcher-mark shrink-0" />
             </button>
 
 
           </div>
 
           <div className="header-instruments">
+          <button type="button" className={`btn-quiet header-help ${labelsVisible?'btn-accent':''}`} aria-label={`Help: show control labels for ${currentDog.name}`} aria-pressed={labelsVisible} title="Control labels" onClick={()=>{firstGuide.close();toggleLabels();}}><CircleHelp size={19} aria-hidden="true"/></button>
           <button type="button" className={`btn-quiet park-navigation ${activeRegion==='commons'?'park-navigation--home':''}`} aria-label={activeRegion==='commons'?'Back to dog':'Open Commons park'} onClick={()=>togglePark()}><Trees size={20}/><span>{activeRegion==='commons'?'Home':'Park'}</span></button>
           <button type="button" className="btn-quiet companion-toggle" aria-label="Quiet companion view" title="Quiet companion view" aria-pressed={companionView} onClick={()=>{firstGuide.close();setCompanionView(v=>!v);if(activeRegion==='commons')togglePark();else setActiveRegion('care');setLabelsVisible(false);setIsDogMenuOpen(false);}}><Eye size={19}/></button>
           {/* The facts about the dog you are with. */}
@@ -991,10 +1028,6 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
             <span className="text-zinc-300">{currentDog.breed}</span>
             {!starterAge&&currentDog.birthDate&&<><span className="text-zinc-600"> / </span><span className="data">{age.formattedCalendarAge} / {age.dogYears} dog years</span></>}
           </p>
-
-          <span title="Color palette for this dog; not a measured personality" className="hidden lg:inline text-[11px] text-faint shrink-0">
-            Palette · {DOG_THEMES[currentDog.avatarConfig.palette||currentDog.id]?.name || 'Your companion'}
-          </span>
 
           <button
             onClick={resetToFactoryDefaults}
@@ -1036,9 +1069,14 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
             if(target){event.preventDefault();target.focus();}
           }}>Go to care controls</a>}
           <div className="panel-body">
-            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip||!!recap||askOn}>
+            <div className="stage-frame" data-feedback={!!stageNote||!!firstGuide.tip||!!recap||askOn||newVersion}>
 
               {petState.away&&<div className="stage-away" role="status"><p><strong>{currentDog.name} slipped out.</strong> After three quiet days your dog went looking for company. Go to the park and win back trust.</p><button type="button" className="btn-accent" onClick={()=>togglePark()}>Go to the park</button></div>}
+              {previewHome&&playMode()==='own'&&!petState.away&&<div className="room-preview" role="status">
+                <p>Visiting {HOMES.find(h=>h.id===previewHome)?.label??previewHome}. Yours for {HOME_PRICES[previewHome]} coins.</p>
+                <button type="button" className="btn-accent" data-buy-room disabled={isInteracting||Math.floor(gameState(petState).coins)<HOME_PRICES[previewHome]} onClick={()=>moveRoom(previewHome)}>{Math.floor(gameState(petState).coins)<HOME_PRICES[previewHome]?`Need ${HOME_PRICES[previewHome]-Math.floor(gameState(petState).coins)} more coins`:`Buy · ${HOME_PRICES[previewHome]} coins`}</button>
+                <button type="button" className="btn-quiet" onClick={()=>setPreviewHome(null)}>Back home</button>
+              </div>}
               <div className="stage-canvas">
               <RegionError label={`${currentDog.name}'s picture`}><Suspense fallback={<StageLoading name={currentDog.name} />}>
                 {(() => {
@@ -1046,7 +1084,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                     <IllustratedDog
                     key={currentDog.id}
                     dog={isAddDogOpen ? previewDog : dogWithoutModel}
-                    petState={petState}
+                    petState={previewHome&&playMode()==='own'?{...petState,home:previewHome}:petState}
                     pose={avatarPose}
                     poseRequest={poseRequest}
                     onPoseComplete={completePose}
@@ -1058,7 +1096,9 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                     starts={starts}
                     onCare={handleInteract}
                     onBed={handleBed}
-                    onRoom={playMode()==='play'?moveRoom:undefined}
+                    onRoom={pickRoom}
+                    onFetchIntro={setFetchIntro}
+                    roomChoices={playMode()==='own'?HOMES.map(h=>({id:h.id,label:ownsHome(petState,h.id)?h.label:`${h.label} · ${HOME_PRICES[h.id]} coins`})):undefined}
                     onMiniGameComplete={handleMiniGameComplete}
                     carePending={pendingAction!==null}
                     interactionTrigger={interactionTrigger}
@@ -1100,7 +1140,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
             </div>
 
             {/* Feedback uses the floor caption area without resizing the canvas. */}
-            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap||askOn?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap||askOn}>
+            <div className={`stage-note-slot ${firstGuide.tip&&!saveError&&!legacyWarning?'stage-note-slot--guide':''}${recap||askOn?' stage-note-slot--return':''}`} data-open={!!stageNote||!!firstGuide.tip||!!recap||askOn||newVersion}>
             {firstGuide.tip&&!saveError&&!legacyWarning&&<FirstPlayTip key={firstGuide.tip} tip={firstGuide.tip} onClose={firstGuide.close} response={petGuideReply} stage/>}
             {askDrawn&&<div className="bar bar--note ask-bar" role="group" aria-label="One question">
               <p>{askDrawn.ask.text}</p>
@@ -1108,7 +1148,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               <button type="button" className="btn-quiet" aria-label="Not today" onClick={dismissAsk}><X size={13} aria-hidden="true"/></button>
             </div>}
             {recap&&returnStep&&<div className="bar bar--note return-recap">
-              <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="sr-only"> Read what changed</span></button>
+              <button type="button" className="btn-quiet return-greeting" aria-haspopup="dialog" onClick={()=>returnDetails.current?.showModal()}><span>{recap.greeting}</span><span className="return-changed"> What changed ›</span></button>
               {returnStep.act&&<button type="button" className="btn-quiet return-action" onClick={()=>{setReturnRecap(null);followCareSuggestion(returnStep.act!);}}>{STEP_LABEL[returnStep.act]}</button>}
               <button type="button" className="btn-quiet" aria-label="Dismiss return greeting" onClick={()=>setReturnRecap(null)}><X size={13} aria-hidden="true"/></button>
               <dialog ref={returnDetails} className="care-details-dialog return-details" aria-label="While you were away">
@@ -1116,7 +1156,11 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                 <h2>{recap.greeting}</h2>{recap.story&&<p>{recap.story}</p>}<p>{recap.summary}</p><p>{returnStep.text}</p>
               </dialog>
             </div>}
-            {stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
+            {newVersion&&!recap&&!stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&<div className="bar bar--note" role="status">
+              <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0">New version · <button type="button" className="btn-quiet version-reload" onClick={()=>location.reload()}>Reload</button></p>
+              <button type="button" className="btn-quiet px-1.5 shrink-0" aria-label="Dismiss" onClick={()=>setNewVersion(false)}><X size={13} aria-hidden="true"/></button>
+            </div>}
+            {stageNote&&(!fetchIntro||!!saveError||!!legacyWarning)&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&(
               <div className="bar bar--note" role="status" key={stageNote.id}>
                 <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0 truncate" title={stageNote.text}>
                   {stageNote.text}
@@ -1306,7 +1350,6 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
       {/* ---- the controls ---------------------------------------------------- */}
       {activeRegion!=='commons'&&<CommandBar
         compactPreview={new URLSearchParams(location.search).get('care')==='compact'}
-        labelsVisible={labelsVisible}
         onToggleLabels={toggleLabels}
         dog={currentDog}
         petState={petState}

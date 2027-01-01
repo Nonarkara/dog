@@ -24,7 +24,6 @@ export type CareAction = Interaction;
 
 interface CommandBarProps {
   compactPreview?: boolean;
-  labelsVisible: boolean;
   onToggleLabels: () => void;
   dog: DogProfile;
   petState: PetState;
@@ -48,7 +47,7 @@ const BASE_ACTIONS = [
   { action: 'feed', label: 'Feed', icon: Utensils, key: '1' },
   { action: 'pet', label: 'Pet', icon: HandHeart, key: '2' },
   { action: 'play', label: 'Play', icon: Volleyball, key: '3' },
-  { action: 'walk', label: 'Walk', icon: Footprints, key: '4' },
+  { action: 'walk', label: 'Park walk', icon: Footprints, key: '4' },
   { action: 'groom', label: 'Clean', icon: Broom, key: '5' },
 ] satisfies { action: CareAction; label: string; icon: LucideIcon; key: string }[];
 
@@ -67,7 +66,6 @@ const GERUND: Record<CareAction, string> = {
 
 export const CommandBar: React.FC<CommandBarProps> = ({
   compactPreview = false,
-  labelsVisible,
   onToggleLabels,
   dog,
   petState,
@@ -182,7 +180,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
             closeTools();
           }
         }}
-        className={`command-bar no-print icon-commands ${labelsVisible ? 'labels-visible' : ''}`}
+        className="command-bar no-print icon-commands"
         role="group"
         aria-label="Care controls"
       >
@@ -204,7 +202,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
                 aria-label={busy ? `${GERUND[currentAction]} ${dog.name}` : `${currentLabel} ${dog.name}`}
                 title={`${currentLabel} ${dog.name} (${key})${isAttention ? ' · Attention needed' : ''}`}
                 className={[
-                  'btn px-2 text-[11px] whitespace-nowrap min-w-[34px] min-h-[34px] h-[34px]',
+                  'btn px-2 text-[11px] whitespace-nowrap min-w-[44px] min-h-[44px] h-[44px]',
                   busy ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
                   action === 'groom' && poops > 0
                     ? 'text-amber-400 border-amber-600/60'
@@ -228,7 +226,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
               disabled={isInteracting}
               aria-label={`Meds: give ${dog.name} medicine`}
               title="Meds: give medicine (M)"
-              className={`btn px-2.5 text-[11px] font-semibold whitespace-nowrap min-w-[34px] min-h-[34px] h-[34px] ${needsMedicine?'btn-accent':'btn-quiet border-hairline'}`}
+              className={`btn px-2.5 text-[11px] font-semibold whitespace-nowrap min-w-[44px] min-h-[44px] h-[44px] ${needsMedicine?'btn-accent':'btn-quiet border-hairline'}`}
             >
               <Pill size={20} aria-hidden="true" />
               <span className="command-label">Meds</span>
@@ -240,7 +238,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         <button
           type="button"
           onClick={openVitals}
-          className="btn btn-quiet border-hairline px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]"
+          className="btn btn-quiet border-hairline px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]"
           aria-label={`Inspect ${dog.name} game vitals`}
           title={`${dog.name} game vitals (V)`}
         >
@@ -254,7 +252,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
           onClick={onBed}
           disabled={isInteracting}
           className={[
-            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]',
+            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]',
             asleep ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
             needsBed ? 'border-amber-500/80 text-amber-300' : '',
           ].join(' ')}
@@ -263,23 +261,6 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         >
           <Moon size={20} aria-hidden="true" />
           <span className="command-label">Bed</span>
-        </button>
-
-        {/* Compact label reader: the phone has no hover and no `?` key. */}
-        <button
-          type="button"
-          onClick={onToggleLabels}
-          disabled={isInteracting}
-          className={[
-            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px] h-[34px]',
-            labelsVisible ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
-          ].join(' ')}
-          aria-label={`Help: show control labels for ${dog.name}`}
-          aria-pressed={labelsVisible}
-          title="Control labels"
-        >
-          <CircleHelp size={20} aria-hidden="true" />
-          <span className="command-label">Help</span>
         </button>
 
       </div>

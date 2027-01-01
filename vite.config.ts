@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -16,6 +17,48 @@ const portalHtml: Plugin = {
         .replace("Tama-Dog-Chi — dog.nonarkara.org", "Tama-Dog-Chi · Play")
         .replace("Save in your browser or sync across devices with an account.", "Play with the pack for this session.");
     },
+  },
+};
+
+function gitCommit() {
+  try { return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim(); }
+  catch { return process.env.GITHUB_SHA || 'dev'; }
+}
+
+const BUILD_COMMIT = gitCommit();
+const BUILD_AT = new Date().toISOString();
+const versionBody = () => JSON.stringify({ commit: BUILD_COMMIT, builtAt: BUILD_AT });
+
+// Stamp the commit into the document and emit /version.json so a live check
+// does not need a rebuild and hash comparison.
+const buildStamp: Plugin = {
+  name: 'build-stamp',
+  transformIndexHtml: {
+    order: 'pre',
+    handler(html) {
+      if (html.includes('name="build"')) return html;
+      return html.replace('<meta name="color-scheme" content="light" />',
+        `<meta name="color-scheme" content="light" />\n    <meta name="build" content="${BUILD_COMMIT}" />`);
+    },
+  },
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url?.split('?')[0] !== '/version.json') { next(); return; }
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(versionBody());
+    });
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url?.split('?')[0] !== '/version.json') { next(); return; }
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(versionBody());
+    });
+  },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: versionBody() });
   },
 };
 
@@ -49,7 +92,7 @@ export default defineConfig(({ mode }) => {
     base: portal ? "./" : "/",
     // Browser checks run on `vite preview`: give them the policy production sends, so a blocked request fails here first.
     preview: { headers: { "Content-Security-Policy": CSP_POLICY } },
-    plugins: [react(), tailwindcss(), ...(portal ? [portalHtml] : [ownedOffline])],
+    plugins: [react(), tailwindcss(), buildStamp, ...(portal ? [portalHtml] : [ownedOffline])],
     build: {
       outDir: portal ? "dist-portal" : "dist",
       copyPublicDir: !portal,

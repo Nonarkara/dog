@@ -47,7 +47,7 @@ const eightHours = 8 * 60 * 60 * 1000;
     assert.equal(await recap.count(), 1);
     assert.equal(await recap.getByRole('button', { name: 'Medicine', exact: true }).count(), 1);
     assert.equal(await revision(), before, 'Recap does not write a save');
-    await recap.getByRole('button', { name: /Read what changed/ }).tap();
+    await recap.getByRole('button', { name: /What changed/ }).tap();
     const details = page.getByRole('dialog', { name: 'While you were away' });
     await details.waitFor();
     assert.match(await details.innerText(), /8 h/);

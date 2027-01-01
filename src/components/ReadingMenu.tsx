@@ -35,6 +35,7 @@ const READINGS:Reading[]=[
       <p>Tama-Dog-Chi was built in about two weeks by several AI agents working in one repository. None of them wrote the rules. The rules came first: a written law for how a screen should be built, a production doctrine for how work gets verified, and one standing order that the agent which builds never audits its own work.</p>
       <p>Every change ships with the test that would catch it breaking. The layout is measured too: the receipt in <code>design/spatial-baseline.json</code> holds 156 measurements across the three surfaces this app has, taken at every width the CSS changes at. A hole with no reason written down fails the gate.</p>
       <p>The dog is drawn, not modelled. Every pose is a drawing and movement is a sequence of drawings. That is why the feet stay on the floor and the face does not swim when the dog turns.</p>
+      <p className="data">Build {(typeof document!=='undefined'&&document.querySelector('meta[name="build"]')?.getAttribute('content')||'dev').slice(0,7)}</p>
     </>,
   },
   {

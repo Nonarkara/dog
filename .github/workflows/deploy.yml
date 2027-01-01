@@ -1,0 +1,63 @@
+name: Deploy
+on:
+  workflow_run:
+    workflows: ["Companion checks"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: Deploy to Cloudflare
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Skip when the Cloudflare token is absent
+        id: token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set. Skipping deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.skip != 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Skip unless this commit is still the tip of main
+        id: tip
+        if: steps.token.outputs.skip != 'true'
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin main
+          tip=$(git rev-parse origin/main)
+          if [ "$HEAD_SHA" != "$tip" ]; then
+            echo "Skipping deploy: ${HEAD_SHA} is not the current origin/main tip (${tip})."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This commit is the current origin/main tip."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
+        with:
+          node-version: '24'
+          cache: npm
+      - if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
+        run: npm run build
+      - name: Publish the green main build
+        if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { echo "main moved during the build. Skipping."; exit 0; }
+          node node_modules/wrangler/bin/wrangler.js deploy --assets "$GITHUB_WORKSPACE/dist" --keep-vars

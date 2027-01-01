@@ -15,6 +15,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
 
 (async () => {
   const browser = await chromium.launch(process.env.DOG_BUNDLED_CHROMIUM ? {} : { channel: 'chrome' });
+  try {
   const errors = [], seen = [];
   const open = async (opts, init) => {
     const ctx = await browser.newContext({ serviceWorkers: 'block', reducedMotion: 'reduce', ...opts });
@@ -228,7 +229,13 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
       const r = (el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
       const label = document.querySelector('.park-walk-together'), input = label.querySelector('input'), head = document.querySelector('.region-commons>.panel-head'), tools = document.querySelector('.park-roster-tools');
       const sibs = [...tools.querySelectorAll('button')].map(r), headKids = [...head.querySelectorAll('h2,button,label')].map(r);
-      return { label: r(label), input: r(input), head: r(head), tools: r(tools), sibs, headKids, noteLines: (() => { const n = document.querySelector('.park-live-note'); if (!n) return 0; const rg = document.createRange(); rg.selectNodeContents(n); return new Set([...rg.getClientRects()].map((x) => Math.round(x.top))).size; })(), title: head.querySelector('h2').scrollWidth > head.querySelector('h2').clientWidth, vw: innerWidth, hscroll: document.documentElement.scrollWidth > innerWidth, text: label.innerText.trim(), wrapped: label.getBoundingClientRect().height > 40 };
+      const linesOf = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return new Set([...rg.getClientRects()].filter((x) => x.width > 0 && x.height > 0).map((x) => Math.round(x.top))).size; };
+      const textEl = [...label.querySelectorAll('span')].find((s) => s.textContent.trim() === 'Walk together') || label;
+      const textStyle = getComputedStyle(textEl);
+      const lineHeight = parseFloat(textStyle.lineHeight) || parseFloat(textStyle.fontSize) * 1.2;
+      const toolKids = [...tools.children].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
+      const toolsWrapped = toolKids.some((a, i) => toolKids.slice(i + 1).some((b) => a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
+      return { label: r(label), input: r(input), head: r(head), tools: r(tools), sibs, headKids, noteLines: (() => { const n = document.querySelector('.park-live-note'); if (!n) return 0; return linesOf(n); })(), title: head.querySelector('h2').scrollWidth > head.querySelector('h2').clientWidth, vw: innerWidth, hscroll: document.documentElement.scrollWidth > innerWidth, text: label.innerText.trim(), wrapped: linesOf(textEl) > 1 || textEl.scrollHeight > lineHeight * 1.5, toolsWrapped };
     });
     for (const on of [false, true]) {
       if (on) { await turnOn(page); await drive(page, 2); await note(page, 'Walking together.').waitFor(); }
@@ -240,7 +247,7 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
       for (const s of g.sibs) assert(s.x >= g.label.r - 0.5 || s.r <= g.label.x + 0.5, `the switch covers a neighbour at ${width}`);
       assert(g.head.h <= 40, `the park header grew to ${g.head.h} at ${width}`);
       if (on) assert(g.noteLines <= (width >= 768 ? 1 : 2), `the on-note is ${g.noteLines} lines at ${width}`);
-      assert(g.tools.h <= 40, `the drawer's tool row wrapped to ${g.tools.h} at ${width}`);
+      assert(!g.toolsWrapped, `the drawer's tool row wrapped at ${width}`);
       assert(g.headKids.every((k) => k.r <= g.vw + 0.5) && !g.title, `the park header is clipped at ${width}`);
       await page.screenshot({ path: path.join(shots, `walk-together-${width}-${on ? 'on' : 'off'}.png`) });
     }
@@ -249,6 +256,8 @@ const LEAK = /tdc_rhythm|"sec":\[|"opens"|"moved"/;
 
   for (const r of seen) assert(!LEAK.test(r.url) && !LEAK.test(r.body), `movement or memory left the device: ${r.url}`);
   assert.deepEqual(errors, [], 'page errors');
-  await browser.close();
   console.log('PASS walk together: no switch on desktop; on a phone it records moving seconds only in a park outing with the switch on and the page visible, counts one real walk per five moving minutes, honours permission refusal, finds no sensor, is forgotten with the memory, and sends nothing');
-})().catch((error) => { console.error(error); process.exitCode = 1; });
+  } finally {
+    await browser.close().catch(() => {});
+  }
+})().catch((error) => { console.error(error); process.exit(1); });

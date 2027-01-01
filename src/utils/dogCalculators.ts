@@ -318,6 +318,13 @@ export function normalizeDogs(parsed:unknown[],fallback:DogProfile[],strict=fals
             avatarConfig: { ...d.avatarConfig, baseColor: def.avatarConfig.baseColor,
               secondaryColor: def.avatarConfig.secondaryColor, maskColor: def.avatarConfig.maskColor } };
         }
+        // Older companion saves copied the same three lines into marks, habits and temperament.
+        if (['oreo-frenchie','paolo-pug','shiba-chai'].includes(d.id)
+          && JSON.stringify(d.distinctiveMarks)===JSON.stringify(d.quirks)
+          && JSON.stringify(d.personalityTraits)===JSON.stringify(d.quirks)
+          && JSON.stringify(d.quirks)===JSON.stringify(def.distinctiveMarks)) {
+          return { ...d, distinctiveMarks: def.distinctiveMarks, quirks: def.quirks, personalityTraits: def.personalityTraits };
+        }
         if (d.avatarConfig?.pattern) return d;
         return { ...d, coatColor: def.coatColor, avatarConfig: { ...def.avatarConfig, customModelUrl: d.avatarConfig?.customModelUrl } };
       });

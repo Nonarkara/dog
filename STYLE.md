@@ -6,7 +6,7 @@ Read the owner's canonical MSH, GLANCE-PATH-FOR-AI and KINETIC-GRIDS-FOR-AI in
 The product is an illustrated companion, with a column grid and a shared scene.
 The dog is the entry; compact needs, guidance and care actions sit at its exit.
 Room around the body earns its space by allowing authored actions and touch.
-Normal phone home and Pantry tasks target a hero at least half the viewport.
+Normal phone home and Pantry tasks target a hero at least half the viewport. A very small or sideways phone (under 360px wide, under 700px tall, or under 480px tall in any width) uses one row of 32px care controls, so the dog keeps half the screen upright and about a quarter sideways.
 Training and expanded record depth use the remaining instrument area honestly.
 
 Preserve NonArchitecture handwriting, dog-specific credited Wada palettes,
@@ -14,14 +14,12 @@ authored 2D illustrations, every care/training action, and the full park univers
 The procedural/custom 3D fallback remains available. Do not merge the parked
 3D ink/fur experiment as a substitute for the preferred illustrated dogs.
 
-Controls in the existing dense command toolbar use its established **34px**
-cell target, and compact park clusters use **32px** cells with distinct borders,
-accessible names and keyboard controls. This is the workspace's dense-control
-rule referenced in the owner's 4 November AGENTS instruction; do not inflate
-every adjacent chip to the separate 44px isolated-control rule. Standalone
-primary actions and dialog dismissal should use 44px where space permits.
-This density choice is a constraint, not a claim of universal mobile usability;
-retain independent phone/keyboard/enlarged-text checks.
+Care-screen controls — the command toolbar, region tabs, header icons, help
+dots, note dismissals and the room picker — use a **44px** touch target on
+phone and desktop (32px on a very small or sideways phone, above), while keeping Non's handwriting labels and the drawn icons.
+Compact park clusters keep **32px** cells with distinct borders, accessible
+names and keyboard controls. Standalone primary actions and dialog dismissal
+use 44px. Retain independent phone/keyboard/enlarged-text checks.
 
 Motion: immediate response to care, short completion, joint in-betweens across
 available authored frames; stop on interruption or hidden page. Reduced-motion

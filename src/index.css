@@ -645,8 +645,8 @@
 .cockpit .illustrated-stage>p {color:var(--text-main);}
 
 /* A small toy rail lives beside the dog, without changing the game frame. */
-.dog-toys {position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;z-index:5;}
-.cockpit .dog-toys button {width:36px;height:36px;min-height:36px;padding:4px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);}
+.dog-toys {position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:5;}
+.cockpit .dog-toys button {width:44px;height:44px;min-height:44px;padding:4px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);}
 .cockpit .dog-toys button[aria-pressed="true"] {background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 /* An icon names itself beside the strip on focus, hover or a held press; the strip stays one icon wide (F8). */
 /* The button stays static, so the caption's right edge is the strip's left edge (never over a second
@@ -725,6 +725,7 @@
 .stage-note-slot[data-open="true"] {height:34px;}
 .stage-note-slot .bar--note {position:static;inset:auto;width:100%;height:34px;padding:2px 6px;border:0;border-top:1px solid var(--border-dim);}
 .stage-note-slot .bar--note button {width:28px;min-width:28px;height:28px;min-height:28px;padding:2px;}
+.stage-note-slot .bar--note .version-reload {width:auto;min-width:0;height:auto;padding:0 4px;text-decoration:underline;}
 @media(prefers-reduced-motion:reduce){.stage-note-slot {transition:none;}}
 .stage-frame[data-feedback="true"] .dog-pet-hint {visibility:hidden;}
 .dog-pet-hint {transition:visibility 0s linear .2s;}
@@ -784,7 +785,7 @@ html {font-synthesis:none;}
 .park-navigation span {font-size:14px;}
 /* Text is scenery. The opaque dog is painted after it and owns its pixels. */
 .illustrated-stage {isolation:isolate;container-type:size;container-name:dog-stage;}
-@container dog-stage (max-height:320px){.dog-toys{display:grid;grid-template-columns:repeat(2,36px);}}
+@container dog-stage (max-height:320px){.dog-toys{display:grid;grid-template-columns:repeat(2,44px);}}
 .dog-art-layer {position:absolute;inset:0;z-index:2;}
 .illustrated-stage :is(.dog-daily-status,.dog-ambient-caption) {z-index:1;}
 .illustrated-stage .dog-daily-status {pointer-events:none;}
@@ -848,7 +849,7 @@ html {font-synthesis:none;}
  .region-care:not(.care-detail-view)>.care-body .care-summary,
  .region-care:not(.care-detail-view)>.care-body .care-together,
  .region-care:not(.care-detail-view)>.care-body>.care-history {display:none;}
- .region-care:not(.care-detail-view)>.care-body>.care-details-toggle {display:block;align-self:flex-start;min-height:32px;padding:1px 4px;font-size:14px;}
+ .region-care:not(.care-detail-view)>.care-body>.care-details-toggle {display:block;align-self:flex-start;min-height:44px;padding:1px 4px;font-size:14px;}
  .region-care:not(.care-detail-view)>.care-body {gap:3px;}
 }
 /* The circular ball is an explicit exception to the planar base rule. */
@@ -881,7 +882,12 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.care-body .care-now>.label {display:none;}
 .care-console:not(.care-detail-view)>.panel-head {padding:0 6px;flex-wrap:wrap;row-gap:0;}
 .care-console:not(.care-detail-view)>.panel-head>div:last-child {max-width:100%;flex-wrap:wrap;}
-.care-console:not(.care-detail-view)>.panel-head .care-details-toggle {display:block;font-size:12px;min-height:28px;padding:1px 4px;}
+@media (max-width:639px){
+  /* Noticed must not wrap the care head onto a second row and move the dog. */
+  .care-console:not(.care-detail-view)>.panel-head,
+  .care-console:not(.care-detail-view)>.panel-head>div {gap:0 2px;}
+}
+.care-console:not(.care-detail-view)>.panel-head .care-details-toggle {display:block;font-size:12px;min-height:44px;padding:1px 4px;}
 /* 5px of air under the header rule: at 2px the meter digits touched the
    line above them, which reads as a collision, not as a group. */
 /* 2px of air above the advice, so tall letters clear the rule. */
@@ -993,9 +999,10 @@ html {font-synthesis:none;}
 
 .park-pet-heart {fill:var(--accent);}
 .park-loading {position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none;}
-.region-commons>.panel-head {min-height:32px;padding:2px 8px;}
+.region-commons>.panel-head {min-height:35px;padding:2px 8px;}
 .region-commons>.panel-head :is(button,label) {min-height:28px;}
 .park-roster-tools {display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;}
+.park-roster-visitor-tools {display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:2px 0 4px;}
 .park-walk-together {min-height:32px;flex-wrap:nowrap;white-space:nowrap;font:600 12px var(--font-body);letter-spacing:.02em;} /* the view toggle's own size, weight and face beside it */
 .park-world {min-height:0;flex:1 1 0%;}
 .park-drawers {gap:6px;padding:3px 6px;min-height:38px;}
@@ -1097,9 +1104,9 @@ html {font-synthesis:none;}
 .entry-account button,.entry-account a {display:inline;min-height:0;padding:0;font-size:inherit;text-decoration:underline;}
 
 /* ---- He ran away: the empty home ---------------------------------------- */
-.stage-away {position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:var(--stage-ground);font-family:var(--font-body);font-size:16px;line-height:1.45;color:var(--text-main);}
-.stage-away p {margin:0;max-width:34ch;}
-.stage-away button {min-height:40px;padding:0 16px;}
+.stage-away {position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;background:transparent;font-family:var(--font-body);font-size:16px;line-height:1.45;color:var(--text-main);}
+.stage-away p {margin:0;max-width:34ch;padding:10px 12px;background:var(--bg-surface);border:1px solid var(--border-dim);}
+.stage-away button {min-height:44px;padding:0 16px;}
 
 /* ---- MSH: the dog is the hero; the instruments are its caption ----------
    Owner, 2026-10-31: care and coach were boxes far bigger than their words.
@@ -1125,13 +1132,13 @@ html {font-synthesis:none;}
  .care-console:not(.care-detail-view)>.care-body .care-meter {grid-template-columns:16px minmax(0,1fr);gap:2px 3px;}
 }
 /* The compact strip's advice: 13px, and a leading that lets TWO lines of it
-   fit beside a 32px button. A taller row would put the console over the
-   102px budget it has always had. The sentence keeps both lines and the
-   whole instruction. */
+   fit beside a 44px button. The sentence keeps both lines and the whole instruction. */
 .care-console:not(.care-detail-view)>.care-body .care-cue>p {font-size:13px;line-height:1.18;padding-bottom:1px;}
 /* Coach: one row of commands, label-sized actions, no stretched slabs. */
 .region-coach>.panel-head {padding:1px 6px;}
-.region-coach>.panel-head button:not(.help-dot) {min-height:24px;padding:0 6px;font-size:11px;}
+.region-coach>.panel-head {min-height:44px;overflow:visible;}
+.region-coach>.panel-head button:not(.help-dot) {min-height:44px;padding:0 6px;font-size:11px;}
+.desktop-detail,.record-fold {overflow:visible;}
 [data-practice-behaviour]>div:first-child {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px 6px;}
 [data-practice-behaviour]>div:first-child>button {flex:none;font-size:12px;padding:0 5px;}
 [data-practice-behaviour]>div {padding:3px 6px;}
@@ -1220,7 +1227,7 @@ html {font-synthesis:none;}
 /* A one-line note rides the floor strip below the paws, so the stage keeps its size. */
 .stage-note-slot {position:absolute;left:0;right:0;bottom:0;z-index:5;}
 .stage-frame[data-feedback="true"] .dog-stage-captions:not([data-cheering=true]) {visibility:hidden;}
-.stage-frame:has(.stage-note-slot[data-open=true]:not(.stage-note-slot--return)) .dog-stage-captions[data-cheering=true] {bottom:42px;}
+.stage-frame:has(.stage-note-slot[data-open=true]:not(.stage-note-slot--return)) .dog-stage-captions[data-cheering=true] {bottom:52px;}
 /* The desktop dog's column has a keyboard exit to its care tools. */
 .care-skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .care-skip:focus{position:absolute;inset:4px auto auto 4px;z-index:6;background:var(--bg-surface);color:var(--text-main);padding:6px 8px;}
@@ -1387,7 +1394,7 @@ html {font-synthesis:none;}
    fact starts about 115px down instead of 171. */
 .record-fold {container-type:inline-size;container-name:dog-record;position:relative;}
 .record-fold>.region-record>.panel-head h2,.record-fold>.region-record>.panel-head span.truncate {display:none;}
-.record-fold>.region-record>.panel-head {position:absolute;top:0;right:58px;height:34px;min-height:0;padding:0;border:0;background:none;display:flex;align-items:center;}
+.record-fold>.region-record>.panel-head {position:absolute;top:0;right:58px;height:44px;min-height:0;padding:0;border:0;background:none;display:flex;align-items:center;}
 .record-fold>.region-record>.panel-head>div:last-child {gap:4px;}
 /* The tools ride the toggle's row only when the row holds both (toggle ~118px + tools ~184px + dot);
    a narrower fold, or larger text, gives them their own row instead of laying them over the toggle. */
@@ -1431,9 +1438,9 @@ html {font-synthesis:none;}
 @container dog-coach-head (max-width:420px){
  .coach-head[data-mode=log] h2,.coach-head[data-mode=log] .label {display:none;}
 }
-/* The help dot draws at 20px and is touched at 24px. */
+/* The help dot draws at 20px and is touched at 44px. */
 .help-dot {position:relative;}
-.help-dot::after {content:'';position:absolute;inset:-3px;} /* 18px padding box + 3 each side = 24 */
+.help-dot::after {content:'';position:absolute;inset:-12px;} /* 20px visual, 44px touch */
 /* The help dot comes after the record in the document; it still sits at the end of the fold's row. */
 .record-fold>.help-dot {position:absolute;top:7px;right:6px;}
 .record-fold .record-fold-head {padding-right:32px;}
@@ -1478,19 +1485,26 @@ html {font-synthesis:none;}
 .practice-attempts--fold summary{cursor:pointer;min-height:28px;display:list-item;}
 .practice-attempts--fold[open]{max-height:160px;}
 .dog-toys[data-open=false]{display:flex;top:auto;bottom:48px;transform:none;}
-/* The room picker sits beside the toys button, in the same 36px row. */
-.room-pick{position:absolute;right:46px;bottom:48px;z-index:3;display:flex;align-items:center;height:36px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);font-size:14px;}
+/* The room picker sits beside the toys button, in the same 44px row. */
+.room-pick{position:absolute;right:56px;bottom:48px;z-index:3;display:flex;align-items:center;height:44px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);font-size:14px;}
 .room-pick>svg{position:absolute;left:8px;pointer-events:none;}
+.room-pick-word{display:none;}
 .room-pick select{height:100%;padding:0 6px 0 30px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;field-sizing:content;}
 @media (pointer:coarse){.room-pick{font-size:16px;}} /* iPhones zoom the page into a smaller list */
 .cockpit .room-pick+.dog-toys[data-open=false] button:not([aria-pressed=true])::after{right:0;bottom:calc(100% + 6px);} /* its name clears the room's */
 /* A short phone stage keeps the paws clear: the picker is one icon above the toys button. */
-@container dog-stage (max-width:440px) and (max-height:480px){
-  .room-pick{right:6px;bottom:88px;}
-  .room-pick select{width:34px;padding:0 0 0 34px;appearance:none;}
+@container dog-stage (max-width:440px){
+  /* Narrow stages keep a short handwritten word, so the house mark is not the only cue. */
+  .room-pick{right:6px;bottom:98px;width:48px;height:auto;min-height:44px;flex-direction:column;justify-content:center;gap:1px;padding:3px 0 2px;}
+  .room-pick>svg{position:static;}
+  .room-pick-word{display:block;font-size:12px;line-height:1;}
+  .room-pick select{position:absolute;inset:0;width:100%;height:100%;padding:0;color:transparent;appearance:none;}
   .cockpit .room-pick+.dog-toys[data-open=false] button:not([aria-pressed=true])::after{right:calc(100% + 6px);bottom:auto;}
 }
 .room-pick:focus-within{outline:2px solid var(--accent);outline-offset:2px;}
+.room-preview{position:absolute;left:8px;right:8px;top:8px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;background:var(--bg-surface);border:1px solid var(--border-dim);color:var(--text-main);font-size:14px;line-height:1.3;}
+.room-preview p{margin:0;flex:1 1 100%;min-width:0;}
+.room-preview button{min-height:36px;padding:4px 10px;}
 .companion-toggle{flex:none;padding:4px;min-height:36px;min-width:32px;}
 .companion-toggle[aria-pressed=true]{color:var(--accent);background:var(--bg-surface);}
 .cockpit--companion .cockpit-workspace:not(.cockpit-workspace--park){display:flex!important;flex-direction:column;}
@@ -1565,16 +1579,37 @@ html {font-synthesis:none;}
  .header-instruments>button{min-width:32px;min-height:34px;padding:4px 5px;}
  .park-navigation--home span{display:none;}
 }
-@media(max-width:479px){.owned-growth{display:none;}}
+@media(max-width:479px){
+ .owned-growth{display:none;}
+ /* Help is in the header. A long name yields, with an ellipsis, so Help and Reset stay on screen. */
+ .cockpit>header [aria-controls="dog-switcher"]{max-width:96px;min-width:0;}
+ .cockpit>header [aria-controls="dog-switcher"]>span{overflow:hidden;text-overflow:ellipsis;}
+}
+@media(max-width:379px){
+ /* Help now sits in the header. The dog's name yields width so Reset stays on screen. */
+ .header-instruments{gap:0;}
+ .cockpit>header [aria-controls="dog-switcher"]{max-width:84px;}
+ .cockpit>header .dog-switcher-mark:first-child{display:none;}
+ .header-instruments>button{min-width:40px!important;}
+}
 @media(max-width:359px){
  .cockpit>header>div{gap:3px;padding-inline:5px;}
  .app-brand{font-size:12px;}
- .cockpit>header [aria-controls="dog-switcher"]{padding-inline:4px;gap:2px;font-size:12px;max-width:96px;}
+ .cockpit>header [aria-controls="dog-switcher"]{padding-inline:4px;gap:2px;font-size:12px;max-width:58px;}
+ .cockpit>header .dog-switcher-mark{display:none;}
+ .cockpit>header>div{padding-inline:3px;}
 }
 /* One task header, one meter row: a short-phone pantry cannot become a second hero. */
 .care-console--extras>.panel-head{display:none;}
+@media (max-width:379px){
+  /* Pantry replaces the care strip. Matching its height keeps the dog still when a meal is served. */
+  .region-frame>.care-console--extras.region-care:has(.care-extras--food){min-height:125px;}
+  /* 44px pantry actions stay; the strip gives back a few pixels so a short phone still leaves the dog half the screen. */
+  .care-console--extras:has(.care-extras--food)>.care-body{padding-top:2px;padding-bottom:0;gap:1px;}
+  .care-console .care-extras--food>.panel-head{padding-block:0;}
+}
 .care-console .care-extras .panel-head{padding-block:1px;}
-.care-console .care-extras .panel-head button:not(.help-dot){min-height:32px;padding-block:2px;}
+.care-console .care-extras .panel-head button:not(.help-dot){min-width:44px;min-height:44px;padding-block:2px;}
 @container dog-care (min-width:17.5em) and (max-width:21.24em){.care-console:not(.care-detail-view)>.care-body .care-meter-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;}}
 @media(max-width:639px){.header-instruments .park-navigation{padding-inline:6px;}}
 @media(max-width:339px){
@@ -1744,13 +1779,12 @@ html {font-synthesis:none;}
 .noticed-remembers>p,.noticed-confirm,.noticed [role="status"] {line-height:1.4;overflow-wrap:anywhere;}
 .noticed [lang="th"] {line-height:1.6;letter-spacing:normal;}
 .noticed-confirm {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;}
-.care-noticed {position:relative;min-height:28px;padding:1px 4px;font-size:12px;text-decoration:underline;white-space:nowrap;}
-.care-noticed::after {content:'';position:absolute;left:-1px;right:-1px;top:-3px;bottom:-3px;} /* a 32px hit area; the row and the stage stay where they were */
-.follow-hours {position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:32px;padding-left:32px;}
-/* The native checkbox is the 32 px hit area; the 16 px square beside the words is only what you see of it. */
-.follow-hours>input {position:absolute;left:0;top:0;width:32px;height:32px;margin:0;opacity:0;cursor:pointer;}
+.care-noticed {position:relative;min-height:44px;padding:1px 4px;font-size:12px;text-decoration:underline;white-space:nowrap;}
+.follow-hours {position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:44px;padding-left:44px;}
+/* The native checkbox is the 44 px hit area; the 16 px square beside the words is only what you see of it. */
+.follow-hours>input {position:absolute;left:0;top:0;width:44px;height:44px;margin:0;opacity:0;cursor:pointer;}
 .follow-hours>input:disabled {cursor:default;}
-.follow-box {position:absolute;left:8px;top:8px;width:16px;height:16px;border:1px solid var(--text-muted);pointer-events:none;}
+.follow-box {position:absolute;left:14px;top:14px;width:16px;height:16px;border:1px solid var(--text-muted);pointer-events:none;}
 .follow-hours>input:checked+.follow-box {background:var(--accent);border-color:var(--accent);}
 .follow-hours>input:disabled+.follow-box {opacity:.5;}
 .follow-hours>input:checked+.follow-box::after {content:"";position:absolute;left:4px;top:0;width:4px;height:9px;border:solid var(--accent-ink);border-width:0 2px 2px 0;transform:rotate(45deg);}
@@ -1849,6 +1883,53 @@ html {font-synthesis:none;}
 @media(max-width:359px){.care-detail-view .care-history-times dt svg {display:none;}.care-detail-view .care-history-times dt span {margin:0;}}
 @media(max-width:359px){.care-detail-view>.panel-head h2 {display:none;}} /* his name is the title there */
 
+/* Care-screen touch targets: 44px on phone and desktop, handwriting labels kept. */
+.command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent),
+.command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:44px;min-height:44px;height:auto;}
+.cockpit main>[role=tablist]>[role=tab] {min-height:44px;}
+.cockpit:not(:has(.cockpit-workspace--park)) .header-instruments>button,.cockpit:not(:has(.cockpit-workspace--park)) .companion-toggle,.cockpit:not(:has(.cockpit-workspace--park))>header [aria-controls="dog-switcher"],.cockpit:not(:has(.cockpit-workspace--park))>header .btn-quiet {min-width:44px;min-height:44px;}
+.help-dot {position:relative;}
+.help-dot::after {inset:-12px;}
+.stage-note-slot[data-open="true"] {height:44px;}
+.stage-note-slot .bar--note {height:44px;}
+.stage-note-slot .bar--note:not(.ask-bar) button {width:44px;min-width:44px;height:44px;min-height:44px;}
+.stage-note-slot .bar--note.return-recap :is(button.return-greeting,button.return-action) {width:auto;min-width:44px;height:auto;min-height:44px;}
+.stage-note-slot:has(.ask-bar) {height:auto;}
+.stage-note-slot .ask-bar {height:auto;}
+.stage-note-slot .ask-bar>button[aria-label="Not today"] {position:relative;width:32px;min-width:32px;height:32px;min-height:32px;}
+.stage-note-slot .ask-bar>button[aria-label="Not today"]::after {content:'';position:absolute;inset:-6px;}
+.stage-note-slot .bar--note .version-reload {width:auto;min-width:44px;height:44px;}
+.stage-note-slot .return-recap {min-height:44px;}
+.stage-note-slot .return-recap :is(.return-greeting,.return-action) {min-height:44px;}
+.return-changed {text-decoration:underline;}
+.room-pick {min-height:44px;}
+.room-pick select {min-height:44px;}
+.care-extras .care-extra-actions>button,.care-extras .wake-bark,.care-extras select,.care-extras input[type=time],.pantry-guide-toggle {min-height:44px;}
+.care-extras .panel-head button:not(.help-dot) {min-width:44px;min-height:44px;}
+.header-help {min-width:44px;min-height:44px;}
+.dog-toys button,.toy-disclosure {width:44px;height:44px;min-width:44px;min-height:44px;}
+.growth-backup {min-height:44px;}
+.cloud-save-status {min-width:44px;min-height:44px;}
+.care-pantry-toggle,.care-photo-toggle,.care-reminder-toggle {min-width:44px;min-height:44px;}
+.care-details-toggle {min-height:44px;}
+.care-step-btn {min-height:44px;}
+.app-brand a {min-height:44px;}
+.record-fold [role=tablist]>[role=tab] {min-height:44px;}
+.record-fold .panel-head button:not(.help-dot),.region-coach .btn:not(.coach-realday-in button),.region-coach .panel-head button:not(.help-dot),.training-tip>button {min-width:44px;min-height:44px;}
+.coach-realday-in>button {position:relative;min-height:32px;height:32px;}
+.coach-realday-in>button::after {content:'';position:absolute;inset:-6px 0;}
+.care-photo-toggle {width:44px;height:44px;}
+.room-preview button {min-height:44px;}
+.fetch-first button {min-width:44px;min-height:44px;}
+.record-fold-head>button:not(.help-dot) {min-height:44px;}
+.care-details-toggle,.region-care:not(.care-detail-view)>.care-body>.care-details-toggle {min-height:44px;}
+@media(max-width:339px){
+  .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent){min-width:44px;min-height:44px;}
+}
+@media(max-width:379px){
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent){min-width:44px;min-height:44px;}
+}
+
 /* A dog's name stays readable over a bench, a ramp or a bowl. */
 .park-dog-labels {paint-order:stroke;stroke:var(--stage-ground);stroke-width:3px;stroke-linejoin:round;}
 .park-world[data-daylight=night] .park-dog-labels {stroke:#22303f;}
@@ -1856,3 +1937,54 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.care-body .care-meter-delta {font-size:13px;}
 @container dog-care (max-width:27em){.care-console:not(.care-detail-view)>.care-body .care-meter-value>.care-meter-delta {font-size:11px;}}
 @media(max-width:359px){.care-detail-view .care-meter-value>.data {font-size:14px;}}
+
+/* Sick adds Meds. Eight controls keep one row on a phone: still 44px tall, as wide as their words. */
+@media (max-width:479px){
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;}
+}
+
+/* On a very small or sideways phone the dog comes first: one row of 32px controls.
+   44px everywhere took his room from half the screen to a third and left Bed on a row of its own. */
+@media (max-width:359px),(max-width:639px) and (max-height:700px),(max-height:480px){
+  .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent),
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;min-height:32px;height:32px;}
+  .cockpit main>[role=tablist]>[role=tab] {min-height:32px;}
+  .region-care:not(.care-detail-view) :is(.care-step-btn,.care-noticed,.care-details-toggle,.care-pantry-toggle,.care-photo-toggle,.care-reminder-toggle,.cloud-save-status) {min-width:32px;min-height:32px;height:32px;}
+  .growth-caption .growth-backup {min-height:32px;}
+  /* Bedtime takes the whole room on these screens: no buttons on the sliver that is left. */
+  .cockpit-workspace:has(.care-extras--bed) .illustrated-stage :is(.room-pick,.dog-toys[data-open]) {display:none;}
+  .care-console:not(.care-detail-view)>.panel-head .care-details-toggle {min-height:28px;height:28px;}
+  .region-frame>.care-console--extras.region-care:has(.care-extras--food) {min-height:103px;}
+  .care-console .care-extras :is(.panel-head button:not(.help-dot),.care-extra-actions>button,select,input[type=time],.wake-bark,.pantry-guide-toggle) {min-width:32px;min-height:32px;}
+}
+/* Between phone and tablet the header stays one row: the breed gives way, not the dog's room. */
+@media (min-width:640px) and (max-width:767px){
+  .cockpit>header>div {flex-wrap:nowrap;}
+  .header-instruments {flex:1 1 0;}
+  .cockpit>header [aria-controls="dog-switcher"] {max-width:130px;min-width:0;}
+  .cockpit>header [aria-controls="dog-switcher"]>span {overflow:hidden;text-overflow:ellipsis;}
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;padding-inline:3px;gap:2px;}
+}
+/* The Real log header holds five controls in a narrow column: 32px ones, so a second row stays short. */
+@container dog-coach-head (max-width:420px){
+  .coach-head[data-mode=log] .coach-modes {gap:4px;}
+  .coach-head[data-mode=log] .coach-modes button.btn {height:32px;min-height:32px;padding-inline:3px;}
+}
+/* A sideways phone leaves a strip of room: its two buttons share one row, and a visit's card takes one line. */
+@container dog-stage (max-height:160px){
+  .room-pick,.dog-toys[data-open=false] {bottom:4px;}
+  .room-pick {right:56px;}
+}
+@container dog-stage (min-height:46px) and (max-height:160px){ /* 40px of its height is padding */
+  .room-pick,.dog-toys[data-open=false] {bottom:38px;} /* above a note */
+}
+@media (max-height:480px){
+  .room-preview {top:4px;padding-block:2px;}
+  .room-preview p {flex:1 1 auto;}
+  .stage-note-slot[data-open="true"],.stage-note-slot .bar--note {height:34px;min-height:0;}
+  .stage-note-slot .bar--note:not(.ask-bar) button,.stage-note-slot .bar--note.return-recap :is(button.return-greeting,button.return-action) {min-width:32px;height:32px;min-height:32px;}
+}
+/* On a short screen the growth line lies on his floor, so it lights up with the other captions at night. */
+@media (max-height:600px) and (max-width:800px){
+  .region-stage>.panel-body:has(>.stage-game-dock:empty):has([data-daylight=night] .home-scene)>.growth-caption {color:#fbfaee;}
+}

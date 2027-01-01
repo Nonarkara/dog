@@ -7,7 +7,7 @@ const ink=`(el)=>{const r=document.createRange();r.selectNodeContents(el);return
   const b=await chromium.launch({channel:'chrome',headless:true,args:process.env.DOG_NATIVE_GL?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   try{
     await Promise.all([[320,568],[390,844],[1024,768],[1440,900]].map(async([w,h])=>{
-      const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(60000);
+      const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(60000);await p.clock.setFixedTime(new Date(2027,0,2,13));
       for(const path of ['','?mode=own']){
         await p.goto(base+path,{waitUntil:'domcontentloaded'});
         await p.waitForSelector('.entry-dog .home-floor svg');

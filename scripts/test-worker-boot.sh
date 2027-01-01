@@ -19,5 +19,6 @@ curl -sf "http://localhost:$PORT/api/health" | grep -q '"status":"ok"' || { echo
 curl -sI "http://localhost:$PORT/api/health" | grep -qi '^Strict-Transport-Security:' || { echo "worker-boot: health missing HSTS"; exit 1; }
 curl -sI "http://localhost:$PORT/" | grep -qi '^Content-Security-Policy:' || { echo "worker-boot: document missing enforcing CSP (run_worker_first?)"; exit 1; }
 curl -sI "http://localhost:$PORT/" | grep -qi '^X-Content-Type-Options: nosniff' || { echo "worker-boot: document missing nosniff"; exit 1; }
+curl -sf "http://localhost:$PORT/version.json" | grep -q '"commit"' || { echo "worker-boot: /version.json missing commit"; exit 1; }
 curl -sf "http://localhost:$PORT/api/health" > /dev/null
 echo "worker-boot: PASS (workerd starts, health+document headers present)"

@@ -5,8 +5,13 @@ watches the live site. Hosting stays on Cloudflare: if the Studio is off, the si
 running, but nothing is published and nobody is watching.
 
 **Who publishes now: the laptop** (`npm run deploy`). Publishing from the Studio is off.
-It takes over after its first successful release; then change this line and the README,
-and stop deploying from the laptop. Two publishers can roll each other back.
+
+The owner must pick **one** automatic publisher, never two:
+
+1. **GitHub Actions** (this repository now carries `.github/workflows/deploy.yml`). After Companion checks pass on `main`, the workflow deploys with Wrangler. It runs only when the `CLOUDFLARE_API_TOKEN` repository secret exists, and skips cleanly otherwise. Until that secret is added, the laptop remains the live publisher.
+2. **The Studio Mac job** described below. Leave it off while Actions is the chosen publisher.
+
+Two publishers can roll each other back. Do not enable the Studio job while the Actions deploy is the chosen path, and do not add the Cloudflare token if the Studio job is later turned on.
 
 ## What it does
 
