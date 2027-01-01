@@ -1965,6 +1965,11 @@ html {font-synthesis:none;}
   .cockpit>header [aria-controls="dog-switcher"]>span {overflow:hidden;text-overflow:ellipsis;}
   .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;padding-inline:3px;gap:2px;}
 }
+/* The Real log header holds five controls in a narrow column: 32px ones, so a second row stays short. */
+@container dog-coach-head (max-width:420px){
+  .coach-head[data-mode=log] .coach-modes {gap:4px;}
+  .coach-head[data-mode=log] .coach-modes button.btn {height:32px;min-height:32px;padding-inline:3px;}
+}
 /* A sideways phone leaves a strip of room: its two buttons share one row, and a visit's card takes one line. */
 @container dog-stage (max-height:160px){
   .room-pick,.dog-toys[data-open=false] {bottom:4px;}
