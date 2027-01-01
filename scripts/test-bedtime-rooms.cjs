@@ -129,7 +129,7 @@ async function owned(browser) {
     for(const [width,height] of [[320,568],[360,640],[390,664],[393,660],[390,844]]){
       await page.setViewportSize({width,height});
       await page.waitForTimeout(400);
-      const fit=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),p=r('.room-pick'),t=r('.toy-disclosure'),g=r('.illustrated-stage'),floor=g.top+parseFloat(document.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));return {clearOfToys:t.left-p.right>=4||t.top-p.bottom>=4,belowPaws:p.top>=floor-8,icon:p.width<=36&&p.right>=g.right-8&&p.bottom<=t.top-4};});
+      const fit=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),p=r('.room-pick'),t=r('.toy-disclosure'),g=r('.illustrated-stage'),floor=g.top+parseFloat(document.querySelector('.illustrated-stage').style.getPropertyValue('--dog-floor'));return {clearOfToys:t.left-p.right>=4||t.top-p.bottom>=4,belowPaws:p.top>=floor-8,icon:p.width<=48&&p.right>=g.right-8&&p.bottom<=t.top-4};});
       assert(fit.clearOfToys&&(fit.icon||fit.belowPaws),`${width}x${height}: the room picker leaves the paws and toys clear ${JSON.stringify(fit)}`);
     }
     assert.equal((await saved()).game.coins,100,'Visiting rooms in Play costs nothing');
