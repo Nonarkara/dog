@@ -248,10 +248,9 @@ const seed = () => {
     await entry.waitFor();
     const [a, b] = [await box(none.page), await box(some.page)];
     for (const k of ['x', 'y', 'width', 'height']) assert(Math.abs(a[k] - b[k]) <= 1, `${width}: the stage moved ${k} ${a[k]} -> ${b[k]}`);
-    // The control is 32px tall to a finger while the row and the stage stay put: hit-test 1px outside its drawn 28px, top and bottom.
+    // The care-head entry is a 44px touch target, and the stage stays put when it appears.
     const eb = await entry.boundingBox();
-    for (const y of [eb.y - 1, eb.y + eb.height + 1]) assert.equal(await some.page.evaluate(([x, yy]) => document.elementFromPoint(x, yy)?.textContent, [eb.x + eb.width / 2, y]), 'Noticed ›', `${width}: no hit area at y=${y}`);
-    assert(Math.abs(eb.height - 28) <= 1, `${width}: the control changed height (${eb.height})`);
+    assert(eb.height >= 44 && eb.width >= 44, `${width}: Noticed is ${eb.width}x${eb.height}, a touch target is at least 44px`);
     await entry.click();
     await some.page.getByRole('heading', { name: 'Noticed' }).waitFor();
     assert.equal(await some.page.locator('dialog[open]').count() >= 1, true);
