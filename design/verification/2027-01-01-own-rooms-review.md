@@ -51,6 +51,19 @@ The reviewer did not write the change. Findings: none.
 
 Kept on purpose: the 320px care bar may still wrap, as STYLE.md allows. The 44px care targets stay, so the stage is a little shorter than main's smaller controls.
 
+## Follow-up, long names, Rooms size, and the 44px question switch
+
+Verdict: PASS
+Auditor: independent-review-agent
+URL: http://127.0.0.1:4190
+Widths: 390x844, 320x568
+
+The reviewer did not write the change. Findings: none.
+
+- At 390 and 320, a long English name truncates with an ellipsis. Help and Reset stay on screen. The button title keeps the full stored name.
+- The narrow picker label Rooms is 12px and fits the 48px control.
+- The daily-question checkbox is 44px.
+
 ## Unverified by the reviewer
 
 The reviewer did not spend coins through a full buy in their own session, and did not wait for a real deploy to trip the reload note. Those two paths were exercised separately in browser play on this branch: Apartment bought for 30 coins, and the reload note appeared after `/version.json` returned a different commit.
