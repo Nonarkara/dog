@@ -1155,7 +1155,7 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
                 <h2>{recap.greeting}</h2>{recap.story&&<p>{recap.story}</p>}<p>{recap.summary}</p><p>{returnStep.text}</p>
               </dialog>
             </div>}
-            {newVersion&&!stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&<div className="bar bar--note" role="status">
+            {newVersion&&!recap&&!stageNote&&(!firstGuide.tip||!!saveError||!!legacyWarning)&&<div className="bar bar--note" role="status">
               <p className="text-[12px] leading-snug text-zinc-100 flex-1 min-w-0">New version · <button type="button" className="btn-quiet version-reload" onClick={()=>location.reload()}>Reload</button></p>
               <button type="button" className="btn-quiet px-1.5 shrink-0" aria-label="Dismiss" onClick={()=>setNewVersion(false)}><X size={13} aria-hidden="true"/></button>
             </div>}
