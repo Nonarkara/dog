@@ -26,6 +26,14 @@ None that require a revision.
 
 Non Architecture handwriting, the 44px care targets named in `STYLE.md`, each dog's credited palette, care cue chips, and the runaway note over the drawn room.
 
+## Follow-up, picker without the dog drawing
+
+Verdict: PASS
+Auditor: independent-review-agent
+Widths: 1280, 390
+
+The picker stays on the stage while the dog is waking, and on the WebGL fallback. Play can switch rooms. Own a dog can preview a locked room. No findings.
+
 ## Unverified by the reviewer
 
 The reviewer did not spend coins through a full buy in their own session, and did not wait for a real deploy to trip the reload note. Those two paths were exercised separately in browser play on this branch: Apartment bought for 30 coins, and the reload note appeared after `/version.json` returned a different commit.
