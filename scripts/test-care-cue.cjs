@@ -42,7 +42,7 @@ async function run() {
         await page.evaluate(() => document.fonts.ready);
         const stage = page.locator('.stage-frame').first();
         const normal = await stage.boundingBox();
-        if (width === 320) assert(normal.height >= 220, `Normal home stage is ${normal.height}px`);
+        if (width === 320) assert(normal.height >= height / 2, `Normal home stage is ${normal.height}px`);
         const label = name === names[0] ? 'english' : 'thai';
         if (output) await page.screenshot({ path: path.join(output, `${width}-normal-${label}.png`) });
         await page.addStyleTag({ content: '.region-care .care-step p, .care-cue-dialog p { font-size: 26px !important; } .region-care .care-cue-open, .region-care .care-step-btn, .care-cue-dialog .btn-quiet { font-size: 26px !important; }' });

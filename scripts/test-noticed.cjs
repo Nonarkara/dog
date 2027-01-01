@@ -248,9 +248,9 @@ const seed = () => {
     await entry.waitFor();
     const [a, b] = [await box(none.page), await box(some.page)];
     for (const k of ['x', 'y', 'width', 'height']) assert(Math.abs(a[k] - b[k]) <= 1, `${width}: the stage moved ${k} ${a[k]} -> ${b[k]}`);
-    // The care-head entry is a 44px touch target, and the stage stays put when it appears.
+    // The care-head entry is a 44px touch target (32px on a very small phone), and the stage stays put when it appears.
     const eb = await entry.boundingBox();
-    assert(eb.height >= 44 && eb.width >= 44, `${width}: Noticed is ${eb.width}x${eb.height}, a touch target is at least 44px`);
+    const least = width < 360 ? 32 : 44; assert(eb.height >= least && eb.width >= 44, `${width}: Noticed is ${eb.width}x${eb.height}, a touch target is at least ${least}px`);
     await entry.click();
     await some.page.getByRole('heading', { name: 'Noticed' }).waitFor();
     assert.equal(await some.page.locator('dialog[open]').count() >= 1, true);

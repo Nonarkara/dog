@@ -58,4 +58,6 @@ jobs:
         if: steps.token.outputs.skip != 'true' && steps.tip.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node node_modules/wrangler/bin/wrangler.js deploy --assets "$GITHUB_WORKSPACE/dist" --keep-vars
+        run: |
+          [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { echo "main moved during the build. Skipping."; exit 0; }
+          node node_modules/wrangler/bin/wrangler.js deploy --assets "$GITHUB_WORKSPACE/dist" --keep-vars

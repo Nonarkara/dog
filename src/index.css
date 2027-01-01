@@ -885,7 +885,7 @@ html {font-synthesis:none;}
 @media (max-width:639px){
   /* Noticed must not wrap the care head onto a second row and move the dog. */
   .care-console:not(.care-detail-view)>.panel-head,
-  .care-console:not(.care-detail-view)>.panel-head>div {flex-wrap:nowrap;gap:2px;}
+  .care-console:not(.care-detail-view)>.panel-head>div {gap:0 2px;}
 }
 .care-console:not(.care-detail-view)>.panel-head .care-details-toggle {display:block;font-size:12px;min-height:44px;padding:1px 4px;}
 /* 5px of air under the header rule: at 2px the meter digits touched the
@@ -1227,7 +1227,7 @@ html {font-synthesis:none;}
 /* A one-line note rides the floor strip below the paws, so the stage keeps its size. */
 .stage-note-slot {position:absolute;left:0;right:0;bottom:0;z-index:5;}
 .stage-frame[data-feedback="true"] .dog-stage-captions:not([data-cheering=true]) {visibility:hidden;}
-.stage-frame:has(.stage-note-slot[data-open=true]:not(.stage-note-slot--return)) .dog-stage-captions[data-cheering=true] {bottom:42px;}
+.stage-frame:has(.stage-note-slot[data-open=true]:not(.stage-note-slot--return)) .dog-stage-captions[data-cheering=true] {bottom:52px;}
 /* The desktop dog's column has a keyboard exit to its care tools. */
 .care-skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .care-skip:focus{position:absolute;inset:4px auto auto 4px;z-index:6;background:var(--bg-surface);color:var(--text-main);padding:6px 8px;}
@@ -1588,7 +1588,9 @@ html {font-synthesis:none;}
 @media(max-width:379px){
  /* Help now sits in the header. The dog's name yields width so Reset stays on screen. */
  .header-instruments{gap:0;}
- .cockpit>header [aria-controls="dog-switcher"]{max-width:68px;}
+ .cockpit>header [aria-controls="dog-switcher"]{max-width:84px;}
+ .cockpit>header .dog-switcher-mark:first-child{display:none;}
+ .header-instruments>button{min-width:40px!important;}
 }
 @media(max-width:359px){
  .cockpit>header>div{gap:3px;padding-inline:5px;}
@@ -1903,8 +1905,7 @@ html {font-synthesis:none;}
 .room-pick {min-height:44px;}
 .room-pick select {min-height:44px;}
 .care-extras .care-extra-actions>button,.care-extras .wake-bark,.care-extras select,.care-extras input[type=time],.pantry-guide-toggle {min-height:44px;}
-.care-extras .panel-head button:not(.help-dot),.care-extras .help-dot {min-width:44px;min-height:44px;}
-.care-extras .help-dot {width:44px;height:44px;}
+.care-extras .panel-head button:not(.help-dot) {min-width:44px;min-height:44px;}
 .header-help {min-width:44px;min-height:44px;}
 .dog-toys button,.toy-disclosure {width:44px;height:44px;min-width:44px;min-height:44px;}
 .growth-backup {min-height:44px;}
@@ -1936,3 +1937,49 @@ html {font-synthesis:none;}
 .care-console:not(.care-detail-view)>.care-body .care-meter-delta {font-size:13px;}
 @container dog-care (max-width:27em){.care-console:not(.care-detail-view)>.care-body .care-meter-value>.care-meter-delta {font-size:11px;}}
 @media(max-width:359px){.care-detail-view .care-meter-value>.data {font-size:14px;}}
+
+/* Sick adds Meds. Eight controls keep one row on a phone: still 44px tall, as wide as their words. */
+@media (max-width:479px){
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;}
+}
+
+/* On a very small or sideways phone the dog comes first: one row of 32px controls.
+   44px everywhere took his room from half the screen to a third and left Bed on a row of its own. */
+@media (max-width:359px),(max-width:639px) and (max-height:700px),(max-height:480px){
+  .command-bar.icon-commands :is(button.btn,button.btn-quiet,button.btn-accent),
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;min-height:32px;height:32px;}
+  .cockpit main>[role=tablist]>[role=tab] {min-height:32px;}
+  .region-care:not(.care-detail-view) :is(.care-step-btn,.care-noticed,.care-details-toggle,.care-pantry-toggle,.care-photo-toggle,.care-reminder-toggle,.cloud-save-status) {min-width:32px;min-height:32px;height:32px;}
+  .growth-caption .growth-backup {min-height:32px;}
+  /* Bedtime takes the whole room on these screens: no buttons on the sliver that is left. */
+  .cockpit-workspace:has(.care-extras--bed) .illustrated-stage :is(.room-pick,.dog-toys[data-open]) {display:none;}
+  .care-console:not(.care-detail-view)>.panel-head .care-details-toggle {min-height:28px;height:28px;}
+  .region-frame>.care-console--extras.region-care:has(.care-extras--food) {min-height:103px;}
+  .care-console .care-extras :is(.panel-head button:not(.help-dot),.care-extra-actions>button,select,input[type=time],.wake-bark,.pantry-guide-toggle) {min-width:32px;min-height:32px;}
+}
+/* Between phone and tablet the header stays one row: the breed gives way, not the dog's room. */
+@media (min-width:640px) and (max-width:767px){
+  .cockpit>header>div {flex-wrap:nowrap;}
+  .header-instruments {flex:1 1 0;}
+  .cockpit>header [aria-controls="dog-switcher"] {max-width:130px;min-width:0;}
+  .cockpit>header [aria-controls="dog-switcher"]>span {overflow:hidden;text-overflow:ellipsis;}
+  .command-bar.icon-commands:has(.lucide-pill) :is(button.btn,button.btn-quiet,button.btn-accent) {min-width:32px;padding-inline:3px;gap:2px;}
+}
+/* A sideways phone leaves a strip of room: its two buttons share one row, and a visit's card takes one line. */
+@container dog-stage (max-height:160px){
+  .room-pick,.dog-toys[data-open=false] {bottom:4px;}
+  .room-pick {right:56px;}
+}
+@container dog-stage (min-height:46px) and (max-height:160px){ /* 40px of its height is padding */
+  .room-pick,.dog-toys[data-open=false] {bottom:38px;} /* above a note */
+}
+@media (max-height:480px){
+  .room-preview {top:4px;padding-block:2px;}
+  .room-preview p {flex:1 1 auto;}
+  .stage-note-slot[data-open="true"],.stage-note-slot .bar--note {height:34px;min-height:0;}
+  .stage-note-slot .bar--note:not(.ask-bar) button,.stage-note-slot .bar--note.return-recap :is(button.return-greeting,button.return-action) {min-width:32px;height:32px;min-height:32px;}
+}
+/* On a short screen the growth line lies on his floor, so it lights up with the other captions at night. */
+@media (max-height:600px) and (max-width:800px){
+  .region-stage>.panel-body:has(>.stage-game-dock:empty):has([data-daylight=night] .home-scene)>.growth-caption {color:#fbfaee;}
+}

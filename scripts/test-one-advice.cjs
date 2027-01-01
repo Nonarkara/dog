@@ -24,11 +24,11 @@ const url=process.env.DOG_URL||'http://127.0.0.1:4173/?mode=play';
   assert.equal(panel.trim(),word,`${name}: the care panel should offer ${word}`);
   await p.context().close();}));
  for(const wide of [320,340,360,375]){const p=await open(wide,568,d=>{d.sick=true;d.sickSince=noon;});assert(await p.locator('.command-label',{hasText:'Meds'}).isVisible());assert(await p.locator('.command-bar').evaluate(e=>e.scrollWidth<=e.clientWidth&&e.lastElementChild.getBoundingClientRect().right<=innerWidth),`A sick dog adds a button and the bar still fits ${wide}`);
-  const rows=await p.locator('.command-bar .btn').evaluateAll(b=>new Set(b.map(e=>Math.round(e.getBoundingClientRect().top))).size);assert(rows<=2,`${wide}: the bar stays within two rows`);assert(await p.locator('.command-bar .btn').evaluateAll(b=>b.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;})),`${wide}: every care button is at least 44px`);await p.context().close();}
+  const rows=await p.locator('.command-bar .btn').evaluateAll(b=>new Set(b.map(e=>Math.round(e.getBoundingClientRect().top))).size);assert.equal(rows,1,`${wide}: the bar stays on one row`);assert(await p.locator('.command-bar .btn').evaluateAll(b=>b.every(e=>{const r=e.getBoundingClientRect();return r.width>=31.9&&r.height>=31.9;})),`${wide}: every care button is at least 32px`);await p.context().close();}
  await Promise.all([[320,568],[390,844],[1440,900]].map(async([w,h])=>{
   const p=await open(w,h);
-  const bad=await p.locator('.command-label').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect(),q=e.closest('button').getBoundingClientRect();return{t:e.textContent,over:r.width>q.width-1||r.bottom>q.bottom,h:q.height};}).filter(x=>x.over||x.h<44));
-  assert.deepEqual(bad,[],`${w}: every toolbar label fits its 44px cell`);
+  const bad=await p.locator('.command-label').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect(),q=e.closest('button').getBoundingClientRect();return{t:e.textContent,over:r.width>q.width-1||r.bottom>q.bottom,h:q.height};}).filter(x=>x.over||x.h<(innerWidth<360?32:44)));
+  assert.deepEqual(bad,[],`${w}: every toolbar label fits its cell`);
   if(w<1024){const tabs=p.locator('#region-tab-care,#region-tab-coach,#region-tab-record,#region-tab-commons');assert.deepEqual(await tabs.allInnerTexts(),['Care','Coach','Record','Park']);assert(await tabs.evaluateAll(t=>t.every(e=>e.scrollWidth<=e.clientWidth+1)),'Tab labels fit');assert(await tabs.last().evaluate(e=>e.getBoundingClientRect().right<=innerWidth),`${w}: the last tab is on screen`);await p.locator('#region-tab-coach').click();}
   await p.locator('.capture-game').waitFor();
   const gaps=await p.locator('.command-bar .btn').evaluateAll(b=>b.slice(1).map((e,i)=>{const a=b[i].getBoundingClientRect(),c=e.getBoundingClientRect();return Math.abs(a.top-c.top)<2?c.left-a.right:4;}));assert(Math.min(...gaps)>=3.9,`${w}: buttons keep 4px apart, got ${gaps}`);
