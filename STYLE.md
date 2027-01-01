@@ -6,7 +6,7 @@ Read the owner's canonical MSH, GLANCE-PATH-FOR-AI and KINETIC-GRIDS-FOR-AI in
 The product is an illustrated companion, with a column grid and a shared scene.
 The dog is the entry; compact needs, guidance and care actions sit at its exit.
 Room around the body earns its space by allowing authored actions and touch.
-Normal phone home and Pantry tasks target a hero at least half the viewport.
+Normal phone home and Pantry tasks target a hero at least half the viewport. On a 320px phone the 44px care bar wraps onto a second row, and the dog keeps the room that remains.
 Training and expanded record depth use the remaining instrument area honestly.
 
 Preserve NonArchitecture handwriting, dog-specific credited Wada palettes,

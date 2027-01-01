@@ -197,6 +197,7 @@ export const App: React.FC<{ signedIn?: boolean }> = ({ signedIn = false }) => {
   // first paint so a later launch can open the same local dog during an outage.
   // An open tab keeps the old bundle until reload. Check the stamp on focus, at most every few minutes.
   useEffect(()=>{
+    if(portalPlay)return;
     const seen=document.querySelector('meta[name="build"]')?.getAttribute('content')||'';
     if(!seen)return;
     let last=0;

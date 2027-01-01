@@ -1117,6 +1117,8 @@ export const CommonsPanel: React.FC<CommonsPanelProps> = ({ myDog, onPet,onClean
           <div className="park-roster-tools">
           <button type="button" className="park-view-toggle btn-quiet" onClick={()=>setLegacyScene(!legacyScene)}>{legacyScene?'Illustrated garden':'Simple 3D view'}</button>
           {walk.show&&<label className="follow-hours park-walk-together shrink-0"><input type="checkbox" checked={walk.on} onClick={()=>void walk.toggle()} onChange={()=>{}}/><span className="follow-box" aria-hidden="true"/><span>Walk together</span></label>}
+          </div>
+          <div className="park-roster-visitor-tools">
           <label className="btn btn-quiet park-import cursor-pointer shrink-0">
             <Upload size={14} aria-hidden="true" />
             Import a visitor

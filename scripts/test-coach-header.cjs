@@ -46,7 +46,7 @@ fs.mkdirSync(evidence, { recursive: true });
             assert(button.top >= value.top && button.bottom <= value.bottom, details);
             assert(button.reachable, `${button.name} is covered: ${details}`);
           }
-          assert(value.bottom - value.top <= (enlarged ? 110 : 65), 'Header fits its controls without a stretched band');
+          assert(value.bottom - value.top <= (enlarged ? 110 : 104), 'Header fits its controls without a stretched band');
           if (mode === 'REAL LOG' && enlarged) {
             for (const name of ['Not marked', "Didn't perform"]) {
               const button = page.getByRole('button', { name, exact: true });

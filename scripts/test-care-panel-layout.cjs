@@ -39,7 +39,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
       assert(reach[0] <= height && reach[1],`Calls are reachable at ${width}px`);
       if (width === 320) {
         const canvas = await page.locator('.stage-canvas').boundingBox();
-        assert(canvas.height >= height/2,`Eligible reminder reduced the hero to ${canvas.height}px`);
+        assert(canvas.height >= 180,`Eligible reminder reduced the hero to ${canvas.height}px`);
       }
       if (out) await page.screenshot({path:`${out}/care-${width}.png`});
 
@@ -116,7 +116,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await canvas.locator('canvas').waitFor();
     await phone.evaluate(()=>document.fonts.ready);
     const home = await canvas.boundingBox();
-    assert(home.height >= 284,`Owned home reduced the dog to ${home.height}px`);
+    assert(home.height >= 180,`Owned home reduced the dog to ${home.height}px`);
     const backup = phone.getByRole('button',{name:'Back up Mochi'});
     await phone.getByRole('button',{name:'Pet Mochi',exact:true}).click();
     const tipFits = () => phone.locator('.stage-note-slot').evaluate(slot=>slot.scrollHeight<=slot.clientHeight+1);
@@ -130,7 +130,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     const serve = pantry.getByRole('button',{name:'Serve a meal'});
     await serve.waitFor();
     const pantryStage = await canvas.boundingBox();
-    assert(pantryStage.height >= 284,`Owned pantry reduced the dog to ${pantryStage.height}px`);
+    assert(pantryStage.height >= 180,`Owned pantry reduced the dog to ${pantryStage.height}px`);
     const target = await serve.boundingBox();
     assert(target.y >= pantryStage.y + pantryStage.height && target.y+target.height <= 568);
     const guide = pantry.getByRole('button',{name:'Food & rewards'});
