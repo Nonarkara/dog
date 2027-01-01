@@ -24,7 +24,6 @@ export type CareAction = Interaction;
 
 interface CommandBarProps {
   compactPreview?: boolean;
-  labelsVisible: boolean;
   onToggleLabels: () => void;
   dog: DogProfile;
   petState: PetState;
@@ -67,7 +66,6 @@ const GERUND: Record<CareAction, string> = {
 
 export const CommandBar: React.FC<CommandBarProps> = ({
   compactPreview = false,
-  labelsVisible,
   onToggleLabels,
   dog,
   petState,
@@ -182,7 +180,7 @@ export const CommandBar: React.FC<CommandBarProps> = ({
             closeTools();
           }
         }}
-        className={`command-bar no-print icon-commands ${labelsVisible ? 'labels-visible' : ''}`}
+        className="command-bar no-print icon-commands"
         role="group"
         aria-label="Care controls"
       >
@@ -263,23 +261,6 @@ export const CommandBar: React.FC<CommandBarProps> = ({
         >
           <Moon size={20} aria-hidden="true" />
           <span className="command-label">Bed</span>
-        </button>
-
-        {/* Compact label reader: the phone has no hover and no `?` key. */}
-        <button
-          type="button"
-          onClick={onToggleLabels}
-          disabled={isInteracting}
-          className={[
-            'btn px-2 text-[11px] whitespace-nowrap shrink-0 min-w-[44px] min-h-[44px] h-[44px]',
-            labelsVisible ? 'btn-accent opacity-100' : 'btn-quiet border-hairline',
-          ].join(' ')}
-          aria-label={`Help: show control labels for ${dog.name}`}
-          aria-pressed={labelsVisible}
-          title="Control labels"
-        >
-          <CircleHelp size={20} aria-hidden="true" />
-          <span className="command-label">Help</span>
         </button>
 
       </div>

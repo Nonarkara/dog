@@ -50,7 +50,7 @@ import { Help } from './components/Help';
 import {startsSomething} from './components/dogBehaviour';
 import {addActive,addOpen,answerAsk,askFor,askReply,followHours,followOn,learnedHours,markSaid,ownerDay,rhythmGreeting,setFollow} from './domain/rhythm';
 import {memoryState,readRhythm,updateRhythm} from './utils/rhythmStore';
-import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye } from 'lucide-react';
+import { Dog, Plus, X, ChevronDown, RotateCcw, Heart, GraduationCap, BookOpen, Trees, ShieldCheck, Download, Eye, CircleHelp } from 'lucide-react';
 import {
   interact,
   communicate,
@@ -1011,15 +1011,16 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
               className="btn-quiet min-h-10 px-2 text-[13px] whitespace-nowrap"
               title={currentDog.name}
             >
-              <Dog size={13} aria-hidden="true" className="shrink-0" />
+              <Dog size={13} aria-hidden="true" className="dog-switcher-mark shrink-0" />
               <span className="min-w-0 truncate">{currentDog.name}</span>
-              <ChevronDown size={13} aria-hidden="true" className="shrink-0" />
+              <ChevronDown size={13} aria-hidden="true" className="dog-switcher-mark shrink-0" />
             </button>
 
 
           </div>
 
           <div className="header-instruments">
+          <button type="button" className={`btn-quiet header-help ${labelsVisible?'btn-accent':''}`} aria-label={`Help: show control labels for ${currentDog.name}`} aria-pressed={labelsVisible} title="Control labels" onClick={()=>{firstGuide.close();toggleLabels();}}><CircleHelp size={19} aria-hidden="true"/></button>
           <button type="button" className={`btn-quiet park-navigation ${activeRegion==='commons'?'park-navigation--home':''}`} aria-label={activeRegion==='commons'?'Back to dog':'Open Commons park'} onClick={()=>togglePark()}><Trees size={20}/><span>{activeRegion==='commons'?'Home':'Park'}</span></button>
           <button type="button" className="btn-quiet companion-toggle" aria-label="Quiet companion view" title="Quiet companion view" aria-pressed={companionView} onClick={()=>{firstGuide.close();setCompanionView(v=>!v);if(activeRegion==='commons')togglePark();else setActiveRegion('care');setLabelsVisible(false);setIsDogMenuOpen(false);}}><Eye size={19}/></button>
           {/* The facts about the dog you are with. */}
@@ -1349,7 +1350,6 @@ updateRhythm(r=>markSaid(r,'ask',day));setAskTick(n=>n+1);};
       {/* ---- the controls ---------------------------------------------------- */}
       {activeRegion!=='commons'&&<CommandBar
         compactPreview={new URLSearchParams(location.search).get('care')==='compact'}
-        labelsVisible={labelsVisible}
         onToggleLabels={toggleLabels}
         dog={currentDog}
         petState={petState}

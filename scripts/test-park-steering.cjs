@@ -1,4 +1,5 @@
 // Direct steering interrupts an actual chase; Watch and affection stay available.
+// Park time is advanced in fixed 16 ms steps, so a slow machine cannot shorten the walk.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
 
@@ -20,13 +21,16 @@ const assert = require('node:assert/strict');
       const canvas = document.querySelector('.park-world canvas');
       return canvas?.dataset.motionReady==='true' && Number(canvas.dataset.visibleDogs)>=4;
     });
+    await page.clock.pauseAt(await page.evaluate(()=>Date.now())+1000);
+    const step = async (frames=1) => { for (let i=0;i<frames;i++) await page.clock.runFor(16); };
     const findDog = page.getByRole('button',{name:'Find my dog',exact:true});
     await findDog.click();
     await page.getByRole('button',{name:'Play chase with Expo',exact:true}).click();
     await page.getByRole('button',{name:'Watch the park full screen',exact:true}).click();
     const stopWatching = page.getByRole('button',{name:'Stop watching',exact:true});
     await stopWatching.waitFor();
-    await page.waitForFunction(()=>Number(document.querySelector('.park-world canvas')?.dataset.speed)>58);
+    for (let i=0;i<180 && !(Number(await page.locator('.park-world canvas').getAttribute('data-speed'))>58);i++) await step();
+    assert(Number(await page.locator('.park-world canvas').getAttribute('data-speed'))>58,'The watched chase reaches a run');
 
     const canvas = page.locator('.park-world canvas');
     const data = ()=>canvas.evaluate(c=>({...c.dataset}));
@@ -35,7 +39,7 @@ const assert = require('node:assert/strict');
     const direction = key==='d'?1:-1;
     await page.keyboard.down(key);
     try {
-      await page.waitForTimeout(1600);
+      await step(100); // 1.6 s of park time
     } finally {
       await page.keyboard.up(key);
     }
@@ -50,7 +54,6 @@ const assert = require('node:assert/strict');
     await findDog.click();
     const pet = page.getByRole('button',{name:'Pet Expo',exact:true});
     await pet.click({trial:true});
-    await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+250)));
     const affection = async()=>JSON.parse((await data()).dogBoxes).find(dog=>dog.id==='you-expo-2021')?.pet;
     await pet.dispatchEvent('click');
     await page.clock.runFor(240);
